@@ -136,6 +136,30 @@ def approved(review_rows, pr):
     )
 
 
+def automated_review(rows, merged_at):
+    """Require two successes from the same Actions run, before publication."""
+    pending = {"Noosphere / integrity", "Noosphere / AI review"}
+    links = set()
+    for row in rows:
+        name = row.get("context")
+        if name not in pending or row.get("created_at", "") > merged_at:
+            continue
+        actor = row.get("creator") or {}
+        target = row.get("target_url") or ""
+        if (
+            actor.get("login") != "github-actions[bot]"
+            or actor.get("type") != "Bot"
+            or row["state"] != "success"
+            or not re.fullmatch(r"https://github\.com/" + REPO + r"/actions/runs/[1-9]\d*", target)
+        ):
+            return None
+        links.add(target)
+        pending.remove(name)
+        if not pending:
+            return next(iter(links)) if len(links) == 1 else None
+    return None
+
+
 def review_receipts(sha):
     receipts = []
     for pr in request(f"commits/{sha}/pulls"):
@@ -148,7 +172,16 @@ def review_receipts(sha):
             continue
         number = pr["number"]
         reviewers = approved(pages(f"pulls/{number}/reviews?per_page=100"), pr)
-        receipts.append({"pr": number, "reviewers": reviewers})
+        receipt = {"pr": number, "reviewers": reviewers}
+        try:
+            run = automated_review(
+                pages(f"commits/{pr['head']['sha']}/statuses?per_page=100"), pr["merged_at"]
+            )
+            if run:
+                receipt["automation"] = run
+        except NETWORK_ERRORS:
+            print("No automated review receipt available.", file=sys.stderr)
+        receipts.append(receipt)
     return receipts
 
 

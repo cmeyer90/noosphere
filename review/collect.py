@@ -62,7 +62,9 @@ def collect(number, head, base):
         diff["status"] == "ahead" and diff["merge_base_commit"]["sha"] == base,
         "Update the proposed branch from the latest main before review.",
     )
-    trusted = github.owned(pr) and (pr["head"].get("repo") or {}).get("full_name") == github.REPO
+    trusted = (github.owned(pr) or pr.get("author_association") == "COLLABORATOR") and (
+        pr["head"].get("repo") or {}
+    ).get("full_name") == github.REPO
     entries = changed_entries(manifest(base), manifest(head))
     file_rules(entries, trusted)
     check(pr["changed_files"] == len(entries), "GitHub and Git disagree about the number of files.")

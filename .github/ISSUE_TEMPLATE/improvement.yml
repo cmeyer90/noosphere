@@ -1,0 +1,22 @@
+name: Suggest an improvement
+description: Request a change to navigation, accessibility, tooling or how the library works.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please keep this issue public and non-sensitive. [Report security concerns privately](https://github.com/cmeyer90/noosphere/security/advisories/new).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is difficult today?
+      description: Name the page, tool or review step and what you wanted to do.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What would help?
+      description: Describe the smallest change and how a maintainer could test it.
+    validations:
+      required: true

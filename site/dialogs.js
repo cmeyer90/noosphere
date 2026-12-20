@@ -86,7 +86,7 @@ export function howItWorks(db) {
  <h3>Check the evidence</h3>
  <p>Each source includes a page, section or figure to look for. The original finding and guide are public files on GitHub. A different contributor can recheck them or publish a correction.</p>
  <h3>Look for disagreement</h3>
- <p>Automated checks validate the files. A GitHub review records a separate person’s approval of a revision. If findings disagree, the library shows both accounts. The starter articles were prepared with AI assistance and await independent review.</p>
+ <p>Software checks the records and AI compares the claims with source passages. An independent review means a different person approved the revision on GitHub. If findings disagree, the library shows both accounts. The starter articles were prepared with AI assistance and await independent review.</p>
  <div class="actions"><a class="primary" href="#coverage">See coverage ${icon('arrow', 16)}</a><a href="./answers.json" class="text-link">All records (JSON)</a></div>
  </div>`
   )

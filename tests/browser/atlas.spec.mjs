@@ -308,3 +308,46 @@ test('triaged work in progress opens the PR instead of suggesting duplicate work
   await page.click('[data-page=tasks]')
   await expect(page.locator('.queue-item')).toHaveCount(0)
 })
+
+test('the review policy and public reading copies are accessible', async ({ page }) => {
+  await open(page, 'question/biodiversity/levels')
+  await expect(page.locator('.reading-copy')).toHaveAttribute(
+    'href',
+    'https://www.cbd.int/doc/legal/cbd-en.pdf#page=8'
+  )
+  await expect(page.locator('.reader-sources .source-card').first()).toHaveAttribute(
+    'rel',
+    /nofollow ugc/
+  )
+  await page.goto('./#question/aps/purpose')
+  await expect(page.locator('.reading-copy')).toHaveAttribute(
+    'href',
+    'https://pmc.ncbi.nlm.nih.gov/articles/PMC12382538/'
+  )
+  await page.goto('./#about')
+  await expect(page.getByRole('heading', { name: 'Who checks an answer?' })).toBeVisible()
+  await expect(page.getByText('Report a security concern privately')).toHaveAttribute(
+    'href',
+    /\/security\/advisories\/new$/
+  )
+})
+test('a published review shows machine checks separately from a reviewer', async ({ page }) => {
+  await page.route('**/atlas.json', async (route) => {
+    const json = await (await route.fetch()).json()
+    json.github.provenance['gw150914-detection'] = {
+      sha: '1'.repeat(40),
+      reviews: [
+        {
+          pr: 501,
+          reviewers: ['reviewer'],
+          automation: 'https://github.com/cmeyer90/noosphere/actions/runs/12',
+        },
+      ],
+    }
+    await route.fulfill({ json })
+  })
+  await open(page, 'question/gravitational-waves/detectors')
+  await page.locator('.record summary').click()
+  await expect(page.locator('.record a[href$="/pull/501"]')).toContainText('Reviewed in PR')
+  await expect(page.locator('.record a[href$="/actions/runs/12"]')).toContainText('AI and integrity')
+})

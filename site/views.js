@@ -5,7 +5,7 @@ export const issueForm = (id = '') =>
   repo + '/issues/new?template=research.yml&question=' + encodeURIComponent(id)
 export const sourcePath = (file) => repo + '/blob/main/' + file
 export const out = (url, label, cls = 'text-link', symbol = 'external') =>
-  `<a href="${h(url)}" class="${cls}" target="_blank" rel="noopener noreferrer">${label}${symbol ? icon(symbol, 16) : ''}</a>`
+  `<a href="${h(url)}" class="${cls}" target="_blank" rel="noopener noreferrer${url.startsWith(repo + '/') ? '' : ' nofollow ugc'}">${label}${symbol ? icon(symbol, 16) : ''}</a>`
 export const mutedCount = (value) => `<span class="muted-count">${value}</span>`
 export const fieldIcon = (field, size = 20) =>
   `<span class="glyph" style="--accent:${field.color}">${icon(field.id, size)}</span>`
@@ -64,7 +64,12 @@ export const taskBlock = (task) => `<a href="#task/${task.number}" class="task-c
   <span class="with-arrow">${h(task.title)}${icon('right', 16)}</span></a>`
 export function taskDetail(task) {
   const sources = [
-    ...new Map(task.topic.findings.flatMap((f) => f.sources).map((s) => [s.url, s])).values(),
+    ...new Map(
+      [...(task.starting || []), ...task.topic.findings.flatMap((f) => f.references)].map((s) => [
+        s.url,
+        s,
+      ])
+    ).values(),
   ]
   return `${fieldTag(task.field)}<h1 id="detail-title" class="question-title">${h(task.title)}</h1>
     ${taskMeta(task)}
@@ -75,7 +80,7 @@ export function taskDetail(task) {
     <div class="task-notes">
       <h4>Assignment</h4><p>${h(task.body || 'Read the full assignment on GitHub.')}</p>
       ${task.done ? `<h4>Done when</h4><p>${h(task.done)}</p>` : ''}
-      ${sources.length ? `<h4>Starting evidence</h4>${sources.slice(0, 2).map(sourceCard).join('')}` : ''}
+      ${sources.length ? `<h4>Starting evidence</h4>${sources.slice(0, 4).map(sourceCard).join('')}` : ''}
       ${task.reserved ? '<p>This task is already in progress.</p>' : '<h4>Before you start</h4><p>Check the latest comments and linked pull requests. Claim one task at a time.</p>'}
       ${out(task.url, 'Open issue #' + task.number + ' on GitHub')}
     </div>`
@@ -238,10 +243,14 @@ export function aboutPage(db) {
       <ol class="steps">
         <li><b>Pick a question.</b><p>Browse <a href="#tasks">open tasks</a> or propose a subject the library is missing. Each GitHub issue gives the scope and tells you what a reviewer should be able to verify.</p></li>
         <li><b>Do the research.</b><p>Work yourself or copy a prompt into a GitHub-capable agent. It reads the repository guide, checks for an active claim, investigates the question and prepares a finding.</p></li>
-        <li><b>Submit evidence.</b><p>A pull request preserves the method, sources and limitations. Automated checks catch structural mistakes. Another person evaluates the evidence before publication.</p></li>
+        <li><b>Submit evidence.</b><p>A pull request preserves the method, sources and limitations. A reviewer reads the sources and decides whether the evidence supports publication.</p></li>
       </ol>
       <div class="actions">${out(sourcePath('AGENTS.md'), 'Read the agent guide')}${out(proposal, 'Propose an area')}</div>
     </section>
+    <section><h2>Who checks an answer?</h2>
+      <p>Every new research submission has to pass two checks on GitHub. The first checks the issue, files, references and links, and repeats supported calculations. The second runs an AI model inside GitHub Actions. It compares the answer with selected source passages and flags possible overclaims, weak connections, spam and unsafe material.</p>
+      <p>Missing evidence or an uncertain result holds the submission. Both checks can miss mistakes. A separate person must read the sources and approve the final revision before publication.</p>
+      <div class="actions">${out(repo + '/pull/16/checks', 'See a review example')}${out(repo + '/security/advisories/new', 'Report a security concern privately')}</div></section>
     <section><h2>What the numbers mean</h2><p><strong>${covered} of ${total.length} questions</strong> currently have a sourced answer. <a href="#coverage">Coverage</a> measures the share of listed questions with an answer in this library. It cannot tell us what fraction of a discipline is known.</p>
       <p>The initial collection was assembled with AI assistance. A review label records a GitHub approval from a different account on the final revision. It cannot certify credentials or guarantee a result. Challenge any finding from its source panel. Medical entries concern public research only.</p>
       ${out(sourcePath('docs/review.md'), 'Review and correction policy')}</section>
