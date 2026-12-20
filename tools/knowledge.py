@@ -70,7 +70,7 @@ def export(data):
     return {
         "format": "noosphere-answers-1",
         "revision": data["github"]["commits"][0]["sha"],
-        "about": "A sourced answer may still await independent review. Open, contested, inconclusive and multiple-result questions have no single answer.",
+        "about": "AI approval and human reviewers appear separately in each finding’s provenance. Open, contested, inconclusive and multiple-result questions have no single answer.",
         "reading_copies": data.get("reading_copies", {}),
         "questions": entries,
     }

@@ -1,2 +1,7 @@
-# Repository stewardship. Research still needs an independent reviewer.
+# The owner reviews every file except the four structured research collections.
+# An empty owner list on the last matching pattern is intentional.
 * @cmeyer90
+/data/findings/*.json
+/data/guides/*.json
+/data/topics/*.json
+/data/fields/*.json

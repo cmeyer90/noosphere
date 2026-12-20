@@ -4,6 +4,7 @@ This module runs only from the trusted default branch. Its fixed error messages
 are suitable for Actions logs. Never print submitted text or the model prompt.
 """
 
+import hashlib
 import json
 import re
 import unicodedata
@@ -60,6 +61,30 @@ class Hold(ValueError):
 def check(ok, reason):
     if not ok:
         raise Hold(reason)
+
+
+def fingerprint(value):
+    data = json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def no_hold(item):
+    check(
+        not any(
+            label["name"].casefold() in {"hold", "do not merge", "do-not-merge", "security"}
+            for label in item.get("labels", [])
+        ),
+        "Publication is on hold. A maintainer must remove the hold first.",
+    )
+
+
+def task_snapshot(number, issue):
+    no_hold(issue)
+    state = {key: issue.get(key) for key in ("body", "title", "locked", "state")}
+    state["author"] = (issue.get("user") or {}).get("login")
+    state["is_pr"] = "pull_request" in issue
+    state["labels"] = sorted(label["name"] for label in issue["labels"])
+    return f"{number}-{fingerprint(state)}"
 
 
 def inspect_text(value, *, plain=True):
@@ -230,7 +255,7 @@ def source_record(before, after, which, category):
         "previous_claims": [x["claim"] for x in existing[:5]],
     }
     if topic["field"] == "medicine":
-        body["specialist_review_required"] = True
+        body["medical_research"] = True
     if category == "guide":
         body["previous_answer"] = before["guides"].get(which, {}).get("answer")
     return body, refs
@@ -251,6 +276,7 @@ def package(before, files, meta, online=False, root=ROOT):
         "Research and maintenance must use separate PRs.",
     )
     refs = []
+    task = "none"
     if any(references.SOURCE.fullmatch(p) for p in files):
         body = registration(before, files, meta, online, root)
     elif data_paths:
@@ -278,7 +304,7 @@ def package(before, files, meta, online=False, root=ROOT):
                     "Reference the assigned issue on its own line in the PR.",
                 )
                 if online:
-                    github.check_issue(f)
+                    task = task_snapshot(f["issue"], github.checked_issue(f))
         else:
             body = {"type": "expansion", "changes": {p: records.parse(v) for p, v in files.items()}}
             check(
@@ -311,6 +337,7 @@ def package(before, files, meta, online=False, root=ROOT):
                     scope == set(data_paths),
                     "Match the exact file list in the accepted expansion issue.",
                 )
+                task = task_snapshot(number, item)
                 body["approved_scope"] = item["title"]
             for item in body["changes"].values():
                 if "questions" in item:
@@ -361,6 +388,7 @@ def package(before, files, meta, online=False, root=ROOT):
         )
     check(len(json.dumps(body, ensure_ascii=False)) <= MAX_REVIEW_CHARS, TOO_LARGE)
     return {
+        "task": task,
         "submission": body,
         "metadata": {"title": meta["title"], "body": meta["description"]},
         "references": refs,
