@@ -1,0 +1,32 @@
+name: Propose an area or question
+description: Map a new subject or extend an existing one.
+labels: ["proposal", "expansion"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Working name and aliases
+      description: Include local names and scripts where appropriate.
+    validations:
+      required: true
+  - type: textarea
+    id: coverage
+    attributes:
+      label: Scope and connections
+      description: What belongs here? Which existing fields or topics are closest?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sources and review
+      description: Give two reading leads and a way to check the evidence. Who should review it?
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: First question and task
+      description: What small investigation can someone finish and another person verify?
+    validations:
+      required: true

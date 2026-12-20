@@ -79,12 +79,17 @@ def policy(changes, base, result):
     return "Atlas expansion. Check the linked proposal and field standards before merging."
 
 
-def check_change(base, head=None, local=None, root=ROOT):
+def check_change(base, head=None, local=None, root=ROOT, online=False):
     changes = diff(base, head, root)
     before = tree(base, root)
     if head:
         after = validate(tree(head, root))
     else:
         after = validate(local)
-    return policy(changes, before, after)
+    report = policy(changes, before, after)
+    if online:
+        from .github import check_issue
+        for new_id in after["findings"].keys() - before["findings"].keys():
+            report += " " + check_issue(after["findings"][new_id])
+    return report
 

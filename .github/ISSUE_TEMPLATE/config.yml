@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Pick a research task
+    url: https://github.com/cmeyer90/noosphere/issues?q=is%3Aissue%20is%3Aopen%20label%3Aatlas-ready
+    about: Start with a triaged question and read the comments before claiming it.

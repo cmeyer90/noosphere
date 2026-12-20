@@ -1,0 +1,32 @@
+name: Challenge a finding
+description: Report contrary evidence, a broken source or an error in the atlas.
+labels: ["proposal"]
+body:
+  - type: input
+    id: question
+    attributes:
+      label: Question ID
+      placeholder: topic/question
+    validations:
+      required: true
+  - type: input
+    id: finding
+    attributes:
+      label: Finding ID
+      description: Use the identifier in the atlas or the record filename without .json.
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: What needs correction?
+      description: Explain the discrepancy. Avoid posting personal or sensitive information.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Give a precise source or a reproducible check.
+    validations:
+      required: true
