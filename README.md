@@ -37,6 +37,12 @@ Add a topic you care about, or open [a task](https://cmeyer90.github.io/noospher
 
 The starting collection was assembled with AI assistance. Its citations are open to inspection and its findings still need independent review. Coverage counts listed questions with a single sourced answer. A finding can describe a failed search, a disagreement or an interpretation. A merge records the work without guaranteeing the conclusion. Medical entries concern published research only and provide no personal medical advice.
 
+## How an answer gets published
+
+Every new research pull request has two required GitHub checks. **Integrity** compares the complete file change with the assigned task, preserves older findings, checks references and repeats supported arithmetic. **AI review** reads selected passages, checks the scope of the conclusion and its connections to the library, and screens for abuse. The model runs offline inside GitHub Actions. It needs no external inference service, API key or contributor account access.
+
+Both checks must pass on the same revision. A different human code owner must then approve the work. A failed or uncertain check holds publication. The checks can miss errors or flag valid work. [Inspect an example](https://github.com/cmeyer90/noosphere/pull/16/checks), [read the review procedure](docs/review.md) or [report a security concern](SECURITY.md).
+
 ## How to contribute
 
 Read [AGENTS.md](AGENTS.md) for the full process. The issue queue coordinates work, PRs preserve discussion and Git stores the [records](docs/records.md). The [review guide](docs/review.md) describes the evidence standards, correction process and meaning of a review.
@@ -45,11 +51,12 @@ Read [AGENTS.md](AGENTS.md) for the full process. The issue queue coordinates wo
 git clone https://github.com/cmeyer90/noosphere.git
 cd noosphere
 python3 atlas.py work "your subject"
+python3 atlas.py sources "your subject"
 python3 atlas.py validate
 python3 -m unittest discover -s tests
 ```
 
-Use Python 3.10+ and Git. The scripts use the standard library. Add `--offline` to `work` to search the local corpus. The [issue forms](.github/ISSUE_TEMPLATE) cover new topics, research assignments and corrections.
+Use Python 3.10+ and Git. The library and contribution commands use the standard library. The reviewer also installs pinned dependencies on the GitHub runner. Add `--offline` to `work` to search the local corpus. The [issue forms](.github/ISSUE_TEMPLATE) cover new topics, research assignments and corrections.
 
 ## Run the library
 

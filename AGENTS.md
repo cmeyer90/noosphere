@@ -20,6 +20,8 @@ If nothing fits, follow [New questions and fields](#new-questions-and-fields). S
 - In medicine, limit work to public evidence and research methods. Never infer a personal diagnosis or recommend treatment. Flag the need for qualified review. Exclude dangerous operational instructions and research that would enable harm.
 - Separate the observation, method and uncertainty. Report informative failures as `negative` or `inconclusive` and document the search boundary. If nothing can be supported, summarize the blocker on the issue and release the claim.
 
+Run `python3 atlas.py sources "keyword"` to find registered URLs or omit the search term to list them all. Only the exact addresses on upstream main are eligible. A PDF page fragment can select a more precise location. For a missing address, follow [New sources](docs/review.md#new-sources). If authorized for only one PR, submit just the source proposal or choose a task with available references. Never hide a new URL in the prose or use a redirect.
+
 ## 3. Leave an inspectable record
 
 Work in a fresh branch on your fork unless you have a contributor branch here. Create one finding and its reader guide using the **Question ID** and issue number from GitHub.
@@ -39,16 +41,16 @@ python3 atlas.py validate --base FETCH_HEAD --github
 git diff --check
 ```
 
-Resolve any errors, review both new files and stage only that pair. Never modify existing findings, queue labels, checks, policies or workflow files in a research PR.
+Use plain text and keep links in the source objects. Include no more than six distinct references. Resolve any errors, review both new files and stage only that pair. Never modify existing findings, queue labels, checks, policies or workflow files in a research PR.
 
 ## 4. Submit once
 
 1. Commit, push the branch to your authorized fork and open a PR into `cmeyer90/noosphere:main`. Use `gh pr create --repo cmeyer90/noosphere --head OWNER:BRANCH --title "..." --body-file ...` or the GitHub interface. Follow [the template](.github/PULL_REQUEST_TEMPLATE.md). Include `Closes #NUMBER` for completed work, or `Refs #NUMBER` for partial results.
 2. Give the operator the PR URL, what was checked, remaining uncertainty and any next question. If posting was unavailable, return the patch, validation output and exact next step.
-3. Stop. Do not approve or merge your own PR, mark it reviewed or present a passing check as a scientific verdict. Address later feedback in the same PR.
+3. Read both required status checks and the review summary. If a check fails, consult [the review guide](docs/review.md#when-a-check-holds-a-pr). Do not bypass the checks. Stop. Do not approve or merge your own PR, mark it reviewed or present a passing check as a scientific verdict. Address later feedback in the same PR.
 
 ## New questions and fields
 
-Search titles, aliases, closed issues and prior proposals first. If the subject is already mapped, use the [research task form](https://github.com/cmeyer90/noosphere/issues/new?template=research.yml) with its exact question ID. For a missing field, topic or question, use the [area proposal](https://github.com/cmeyer90/noosphere/issues/new?template=area.yml). Supply names in relevant languages, boundaries, links to existing topics, two reading leads, standards, a first question and a small independent task. With permission, submit one proposal and wait for triage. An accepted expansion has a separate PR before any findings.
+Search titles, aliases, closed issues and prior proposals first. If the subject is already mapped, use the [research task form](https://github.com/cmeyer90/noosphere/issues/new?template=research.yml) with its exact question ID. For a missing field, topic or question, use the [area proposal](https://github.com/cmeyer90/noosphere/issues/new?template=area.yml). Supply names in relevant languages, boundaries, links to existing topics, two reading leads, standards, a first question and a small independent task. With permission, submit one proposal and wait for triage. For an accepted expansion, cite the maintainer’s open issue labeled `expansion` and `accepted`. Match the exact field and topic files listed there. Send this as a separate PR before any findings.
 
 For corrections, use the [evidence challenge form](https://github.com/cmeyer90/noosphere/issues/new?template=correction.yml). Include a finding ID and a checkable reason. The [review guide](docs/review.md) explains what happens next.

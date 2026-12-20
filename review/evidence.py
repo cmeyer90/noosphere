@@ -15,7 +15,8 @@ from urllib.parse import urlsplit
 
 from tools import records
 
-from .policy import Hold, address, check, registered
+from . import facts
+from .policy import ROOT, Hold, address, check, registered
 
 LIMIT = 8 * 1024 * 1024
 MAX_TEXT = 300_000
@@ -32,10 +33,20 @@ STOP_WORDS = set(
 )
 
 
+def reading_copy(url):
+    mapping = json.loads((ROOT / "review/access.json").read_text(encoding="utf-8"))
+    return mapping.get(address(url), url)
+
+
 def fetch(url, approved):
     """No proxies, authentication, retries to other origins, redirects or URL expansion."""
     url = address(url)
     check(url in approved, "Request a source review for the new address.")
+    # Exact, reviewed mappings only. Never follow an HTTP Location header.
+    url = address(reading_copy(url))
+    records.reference(
+        {"url": url, "title": "Access copy", "locator": "Public copy", "author": "Noosphere"}
+    )
     host = urlsplit(url).hostname
     addresses = [
         ipaddress.IPv4Address(info[-1][0])
@@ -126,7 +137,7 @@ def readable(raw, ref):
         from pypdf import PdfReader
 
         pdf = PdfReader(BytesIO(raw))
-        page = re.fullmatch(r"page=(\d{1,5})", urlsplit(ref["url"]).fragment)
+        page = re.fullmatch(r"page=(\d{1,5})", urlsplit(reading_copy(ref["url"])).fragment)
         start = int(page[1]) - 1 if page else 0
         check(not pdf.is_encrypted and 0 <= start < len(pdf.pages), MISSING)
         end = min(len(pdf.pages), start + (2 if page else 8))
@@ -151,13 +162,26 @@ def words(text):
 def passages(text, submission, ref, budget):
     """Rank bounded overlapping passages. A locator is a hint, never evidence."""
     topic = words(submission["topic"] + " " + submission["question"]["text"])
-    detail = words(submission["finding"]["claim"] + " " + ref["locator"])
+    detail = words(submission["finding"]["claim"])
+    locator = ref["locator"].casefold()
+    keywords = words(locator)
+    # Give precise markers priority over incidental matches to broad concepts.
+    marks = re.findall(
+        r"\(\d{1,4}[a-z]?\)|\b(?:figure|table|item|article|section|chapter|eq\.?|no\.)\s+[ivxlcdm\d.]+[a-z]?\b",
+        locator,
+    )
+    marks.extend(re.findall(r'["“]([^"”]{5,120})["”]', locator))
+    if "item" in keywords:
+        marks.extend(m[1] + "." for m in re.finditer(r"\bitem (\d+)\b", locator))
     width = min(1250, budget)
     candidates = []
     for start in range(0, len(text), width * 2 // 3):
         part = text[start : start + width]
         tokens = words(part)
-        score = len(tokens & topic) * 3 + len(tokens & detail)
+        hits = sum(mark in part.casefold() for mark in marks)
+        score = (
+            len(tokens & topic) * 2 + len(tokens & detail) + len(tokens & keywords) * 3 + hits * 20
+        )
         candidates.append((score, start, part))
     ranked = sorted(candidates, key=lambda item: -item[0])
     check(ranked and ranked[0][0] > 0, "No matching passage found. Check the citation and locator.")
@@ -178,12 +202,16 @@ def download(packet, folder):
 
 def excerpts(packet, folder):
     evidence = []
+    documents = []
     for i, ref in enumerate(packet["references"], start=1):
         raw = (folder / f"source-{i}").read_bytes()
         check(len(raw) <= LIMIT, MISSING)
         section = readable(raw, ref)
+        documents.append(section)
         spans = passages(section, packet["submission"], ref, 6500 // len(packet["references"]))
         evidence.append({"reference": i, "passages": spans})
+    if evidence:
+        facts.corroborate(facts.claimed(packet["submission"]), documents, evidence)
     return evidence
 
 

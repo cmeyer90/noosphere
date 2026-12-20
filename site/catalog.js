@@ -88,7 +88,10 @@ export function catalog(data) {
     const history = data.github.provenance[f.id] || { reviews: [] }
     const reviewed = history.reviews.find((x) => x.reviewers?.length > 0)
     const item = (findings[f.id] = { ...f, question: q, history, reviewed, guide: data.guides?.[f.id] })
-    item.references = [...f.sources, ...(item.guide?.sources || [])]
+    item.references = [...f.sources, ...(item.guide?.sources || [])].map((source) => ({
+      ...source,
+      copy: data.reading_copies?.[source.url.split('#')[0]],
+    }))
     for (const link of item.guide?.connections || []) connect(q.topic, link)
     q.findings.push(item)
     q.topic.findings.push(item)
@@ -147,6 +150,9 @@ export function catalog(data) {
         type,
         minutes: minutes > 0 && minutes < 1440 ? minutes : null,
         number: issue.number,
+        starting: (data.starting || [])
+          .filter((item) => item.task === issue.number)
+          .map((item) => item.source),
         comments: issue.comments,
         title: issue.title,
         body: section(issue.body, 'Assignment'),

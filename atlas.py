@@ -13,7 +13,7 @@ import unicodedata
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from tools import changes, github, knowledge
+from tools import changes, github, knowledge, references
 from tools.records import ROOT, load, normalized, require, slug, summary
 
 SITE = ROOT / "_site"
@@ -124,7 +124,14 @@ def draft(content, args):
 
 
 def build(content, live=False):
-    content = dict(content, knowledge=knowledge.index(content), github=github.snapshot(live))
+    _, starting, copies = references.library(content)
+    content = dict(
+        content,
+        knowledge=knowledge.index(content),
+        github=github.snapshot(live),
+        starting=starting,
+        reading_copies=copies,
+    )
     require(not SITE.is_symlink(), "unexpected _site symlink")
     if SITE.exists():
         require((SITE / ".nojekyll").is_file(), "refusing to replace an unknown _site folder")
@@ -140,6 +147,32 @@ def build(content, live=False):
     print(f"Built {SITE.name} with {len(content['github']['tasks'])} issue and PR records.")
 
 
+def preflight(current, base):
+    """Run the same research checks locally, before an author has a PR description."""
+    from review import policy
+
+    paths = changes.diff(base)
+    if any(p.startswith("data/") for p in paths):
+        before = changes.tree(base)
+        new = [r for key, r in current["findings"].items() if key not in before["findings"]]
+        if new or any(p.startswith("data/guides/") for p in paths):
+            info = {
+                "title": "Local preview",
+                "owner_branch": False,
+                "description": f"Refs #{new[0]['issue']}" if new else "",
+            }
+            policy.package(before, {p: (ROOT / p).read_bytes() for p in paths}, info)
+            print("Passed the local text, graph and source registration checks.")
+    elif any(references.SOURCE.fullmatch(p) for p in paths):
+        require(
+            len(paths) == 1 and set(paths.values()) == {"A"}, "register one new source at a time"
+        )
+        for path in paths:
+            item = references.registration(json.loads((ROOT / path).read_text(encoding="utf-8")))
+            policy.inspect_record(item)
+            print(f"Source proposal for task #{item['task']}. Use Refs #{item['task']} in the PR.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="cmd", required=True)
@@ -149,6 +182,8 @@ def main():
     validate.add_argument(
         "--github", action="store_true", help="verify new issue reference via GitHub"
     )
+    citations = commands.add_parser("sources", help="list URLs available to the automated reviewer")
+    citations.add_argument("query", nargs="?", default="", help="part of a title, URL or author")
     tasks = commands.add_parser("work", help="find open tasks matching a subject")
     tasks.add_argument("subject", nargs="?", default="")
     tasks.add_argument("--offline", action="store_true", help="show local questions only")
@@ -174,10 +209,21 @@ def main():
         if args.base:
             print(changes.check_change(args.base, args.head, current, online=args.github))
         if current:
+            references.library(current)
+            if args.base:
+                preflight(current, args.base)
             print(summary(current))
         print("Validation passed.")
         return
     data = load()
+    if args.cmd == "sources":
+        citation_list, _, _ = references.library(data)
+        for _, source in sorted(citation_list.items()):
+            if search_key(args.query) in search_key(" ".join(source.values())):
+                print(
+                    f"{source['title']} · {source['author']}\n  {source['url']}\n  {source['locator']}"
+                )
+        return
     if args.cmd == "work":
         return work(data, args.subject, args.offline)
     if args.cmd == "new":

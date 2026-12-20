@@ -12,7 +12,7 @@ from difflib import SequenceMatcher, unified_diff
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from tools import changes, github, records
+from tools import changes, github, records, references
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_FILES = 8
@@ -113,17 +113,41 @@ def address(url):
 
 
 def registered(before):
-    # The untrusted candidate cannot add to its own approved reference set.
-    approved = {
-        address(s["url"])
-        for group in ("findings", "guides")
-        for record in before[group].values()
-        for s in record.get("sources", [])
-    }
-    for s in json.loads((ROOT / "review/sources.json").read_text(encoding="utf-8")):
-        records.reference(s)
-        approved.add(address(s["url"]))
-    return approved
+    return set(references.library(before)[0])
+
+
+def registration(before, files, meta, online, root):
+    check(len(files) == 1, "Propose one new reference separately from every other change.")
+    path, raw = next(iter(files.items()))
+    check(not (root / path).exists(), "Existing source registrations are protected.")
+    item = references.registration(records.parse(raw))
+    inspect_record(item)
+    url = item["source"]["url"]
+    inspect_text(url, plain=False)
+    check(address(url) not in registered(before), "The address is already registered.")
+    check(
+        re.search(r"(?im)^refs[ \t]+#" + str(item["task"]) + r"[ \t\r]*$", meta["description"]),
+        "Use Refs followed by the task number for a source proposal.",
+    )
+    body = {"type": "source", "registration": item}
+    if online:
+        issue = github.request(f"issues/{item['task']}")
+        check(
+            github.owned(issue)
+            and "pull_request" not in issue
+            and issue["state"] == "open"
+            and not issue.get("locked")
+            and any(
+                entry["name"] in {"atlas-ready", "in-progress", "correction"}
+                for entry in issue["labels"]
+            ),
+            "New sources must be for an open maintainer task.",
+        )
+        qid = github.question_id(issue["body"])
+        questions = {q["id"]: q["text"] for t in before["topics"].values() for q in t["questions"]}
+        check(qid in questions, "The linked task must have a known question.")
+        body["question"] = questions[qid]
+    return body
 
 
 def file_rules(items, trusted=False):
@@ -142,6 +166,8 @@ def file_rules(items, trusted=False):
         total += size
         if path.startswith("data/"):
             check(records.RECORD.fullmatch(path), "Unrecognized research format.")
+        elif references.SOURCE.fullmatch(path):
+            check(size <= records.MAX_BYTES, TOO_LARGE)
         elif not PROSE.fullmatch(path):
             check(
                 trusted and path.startswith(SENSITIVE),
@@ -203,6 +229,8 @@ def source_record(before, after, which, category):
         ],
         "previous_claims": [x["claim"] for x in existing[:5]],
     }
+    if topic["field"] == "medicine":
+        body["specialist_review_required"] = True
     if category == "guide":
         body["previous_answer"] = before["guides"].get(which, {}).get("answer")
     return body, refs
@@ -215,15 +243,17 @@ def package(before, files, meta, online=False, root=ROOT):
         {p: {"mode": "100644", "type": "blob", "size": len(v)} for p, v in files.items()}, trusted
     )
     check(len(meta["title"]) <= 220 and len(meta["description"]) <= 5000, TOO_LARGE)
-    for field in ("title", "description"):
-        inspect_text(meta[field], plain=False)
+    inspect_text(meta["title"])
+    inspect_text(meta["description"], plain=False)
     data_paths = [p for p in files if p.startswith("data/")]
     check(
         not data_paths or len(data_paths) == len(files),
         "Research and maintenance must use separate PRs.",
     )
     refs = []
-    if data_paths:
+    if any(references.SOURCE.fullmatch(p) for p in files):
+        body = registration(before, files, meta, online, root)
+    elif data_paths:
         after = deepcopy(before)
         modifications = {}
         for path, raw in files.items():
@@ -264,9 +294,24 @@ def package(before, files, meta, online=False, root=ROOT):
                 item = github.request(f"issues/{number}")
                 labels = {v["name"] for v in item.get("labels", [])}
                 check(
-                    "pull_request" not in item and {"expansion", "accepted"} <= labels,
+                    "pull_request" not in item
+                    and github.owned(item)
+                    and item["state"] == "open"
+                    and not item.get("locked")
+                    and {"expansion", "accepted"} <= labels,
                     "A maintainer must accept the linked expansion first.",
                 )
+                scope = set(
+                    re.findall(
+                        rf"(?m)^(data/(?:fields|topics)/{records.SLUG}\.json)[ \t\r]*$",
+                        item.get("body") or "",
+                    )
+                )
+                check(
+                    scope == set(data_paths),
+                    "Match the exact file list in the accepted expansion issue.",
+                )
+                body["approved_scope"] = item["title"]
             for item in body["changes"].values():
                 if "questions" in item:
                     check(
@@ -299,6 +344,21 @@ def package(before, files, meta, online=False, root=ROOT):
                 )
             patches[path] = patch
         body = {"type": "maintenance", "diff": patches}
+    closures = re.findall(
+        r"(?i)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+(?:[\w.-]+/[\w.-]+)?#([1-9]\d*)",
+        meta["description"],
+    )
+    if closures and body["type"] not in {"expansion", "maintenance"}:
+        check(
+            body["type"] == "finding" and closures == [str(body["finding"]["issue"])],
+            "Only close the one research task addressed by this finding.",
+        )
+    if body["type"] == "expansion":
+        linked = re.findall(r"(?im)^(?:closes|refs|fixes)\s+#([1-9]\d*)\b", meta["description"])
+        check(
+            len(linked) == 1 and (not closures or closures == linked),
+            "Link just the approved area proposal.",
+        )
     check(len(json.dumps(body, ensure_ascii=False)) <= MAX_REVIEW_CHARS, TOO_LARGE)
     return {
         "submission": body,

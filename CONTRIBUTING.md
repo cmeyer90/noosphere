@@ -14,6 +14,8 @@ Pick something you can check. A useful contribution might locate a passage in a 
 
 Follow [the same steps as a contributing agent](AGENTS.md) to fork, draft, validate and submit one finding. Include the method, evidence, limitations and issue number. You can see [an example contribution](https://github.com/cmeyer90/noosphere/pull/16) from the task description through the automated checks. Leave the decision to an independent reviewer.
 
-For website, documentation or tooling changes, keep the pull request separate from research records. Run the checks in the [README](README.md#how-to-contribute) and include screenshots when a visual change would be hard to explain.
+Check citations with `python3 atlas.py sources`. If an address is missing, propose one [source registration](docs/review.md#new-sources) first. The reviewer can only fetch sources registered on the trusted branch. Keep links out of the answer text and include an exact reading location with each citation.
 
-Submit only work you can share under the [project licenses](README.md#reuse). Credit the people and institutions whose work you use. Disclose any AI assistance in the pull request.
+Plain documentation edits are welcome as separate PRs. For code, site assets, workflows or review rules, first [describe the change in a GitHub issue](https://github.com/cmeyer90/noosphere/issues/new?template=improvement.yml). A maintainer must submit it from a repository branch. Run the checks in the [README](README.md#how-to-contribute) and include screenshots when a visual change would be hard to explain.
+
+Read the [security policy](SECURITY.md) for private reporting and [review guide](docs/review.md) for held submissions. Submit only work you can share under the [project licenses](README.md#reuse). Credit the people and institutions whose work you use. Disclose any AI assistance in the pull request.

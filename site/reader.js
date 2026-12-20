@@ -44,7 +44,7 @@ function sources(f) {
   const refs = f.references
   return section(
     plural(refs.length, 'source'),
-    `<ol class="reader-sources">${refs.map((s, i) => `<li id="source-${f.id}-${i + 1}"><span>${i + 1}</span>${sourceCard(s)}</li>`).join('')}</ol>`,
+    `<ol class="reader-sources">${refs.map((s, i) => `<li id="source-${f.id}-${i + 1}"><span>${i + 1}</span>${sourceCard(s)}${s.copy ? out(s.copy, 'Read the public copy', 'text-link reading-copy') : ''}</li>`).join('')}</ol>`,
     'sources-' + f.id
   )
 }
@@ -65,6 +65,7 @@ function record(f) {
     f.id +
     '&question=' +
     encodeURIComponent(f.question.id)
+  const run = f.history.reviews.find((item) => item.automation)?.automation
   const receipt = f.reviewed
     ? out(repo + '/pull/' + f.reviewed.pr, 'Reviewed in PR #' + f.reviewed.pr)
     : 'This finding is awaiting independent review.'
@@ -72,6 +73,7 @@ function record(f) {
   <summary>${icon('document', 18)}Research record<span>${h(f.kind)}</span>${icon('down', 17)}</summary>
   <dl><dt>Finding</dt><dd class="claim">${h(f.claim)}</dd>
   <dt>Method</dt><dd>${h(f.method)}</dd><dt>Review</dt><dd>${receipt}</dd>
+  ${run ? `<dt>Automated checks</dt><dd>${out(run, 'Read the AI and integrity review')} for this finding.</dd>` : ''}
   <dt>Permanent ID</dt><dd><code>${h(f.id)}</code></dd></dl>
   <div class="more-links">
   ${out(sourcePath('data/findings/' + f.id + '.json'), 'Original finding')}
