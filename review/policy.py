@@ -304,7 +304,12 @@ def package(before, files, meta, online=False, root=ROOT):
                     "Reference the assigned issue on its own line in the PR.",
                 )
                 if online:
-                    task = task_snapshot(f["issue"], github.checked_issue(f))
+                    issue = github.checked_issue(f)
+                    task = task_snapshot(f["issue"], issue)
+                    if github.screened(issue) and any(
+                        x["name"] == "specialist review" for x in issue["labels"]
+                    ):
+                        body["owner_review"] = True
         else:
             body = {"type": "expansion", "changes": {p: records.parse(v) for p, v in files.items()}}
             check(
@@ -340,6 +345,7 @@ def package(before, files, meta, online=False, root=ROOT):
                 task = task_snapshot(number, item)
                 body["approved_scope"] = item["title"]
                 if github.screened(item):
+                    body["owner_review"] = True
                     approved = item["body"].replace("\r\n", "\n")
                     qid = github.question_id(approved)
                     check(qid, "Missing approved question.")

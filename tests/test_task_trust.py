@@ -1,5 +1,3 @@
-"""Only bot copies of screened proposals can enter the queue or scope an expansion."""
-
 import json
 import unittest
 from unittest.mock import patch
@@ -41,7 +39,7 @@ class TaskTrust(unittest.TestCase):
             ),
         }
 
-    def test_require_the_bot_and_consistent_task_scope(self):
+    def test_screened_task(self):
         self.assertEqual(github.trim_issue(self.task)["proposal"], 17)
         for row in [
             {**self.task, "user": {"login": "outsider"}},
@@ -92,7 +90,9 @@ class TaskTrust(unittest.TestCase):
             return policy.package(self.data, files, meta, online=True)
 
         with patch.object(github, "request", return_value=self.task):
-            self.assertEqual(check(topic)["submission"]["type"], "expansion")
+            packet = check(topic)
+            self.assertEqual(packet["submission"]["type"], "expansion")
+            self.assertTrue(packet["submission"]["owner_review"])
             for row in [
                 {**topic, "field": "history"},
                 {
