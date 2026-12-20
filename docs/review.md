@@ -64,7 +64,11 @@ Preserve the original record. Review a linked `correction` or `disagreement` wit
 
 ## How automation works
 
-The [workflow](../.github/workflows/review.yml) runs when a PR targeting main opens, changes, reopens or becomes ready for review. GitHub's [trusted base event](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) is enabled only for this file. The other workflows are limited to pushes and manual dispatch. The review checks out trusted code from the default branch. It reads changed blobs through the GitHub API, without checking out or executing proposed code. Only the two jobs that post fixed statuses have status-write access. Those jobs never check out a file. Approval has pull request write access. Merge has contents write access. Both run trusted code from the checked base. Neither runs the model, executes a PR file or consumes a PR-controlled artifact. They recheck the PR, task, statuses, reviews and diff.
+The [PR workflow](../.github/workflows/review.yml) uses [trusted main code](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target). Only that file receives PR events. The reviewer reads submitted blobs as data. The two status-writing jobs never check out files. Separate approval and merge jobs load trusted code and recheck the revision, task, checks and reviews before using their write permissions.
+
+Only [proposal screening](../.github/workflows/proposals.yml) receives issue events. Opening, editing, reopening or labeling an open `proposal` starts a review. For older issues use **Actions → Screen research proposals → Run workflow** on main with the proposal number. The read-only job checks structure, safety, research merit and scope. It never fetches proposed links. A second job rechecks the input and current main before writing a separate issue. A changed, held, closed or duplicate task cannot be admitted. Follow the new task for the exact **Question ID**, **Finding ID** or expansion path.
+
+An expansion enters Open questions and Open tasks provisionally. The question becomes permanent only through a separate PR. Evidence needs another review. Close, lock or remove acceptance from a bot task to withdraw it from the live queue.
 
 The deployment request has Actions write access and can only dispatch the fixed Pages workflow on main. This explicit dispatch covers [GitHub's handling of workflow token events](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow). Pages itself can deploy only main. No personal token is stored.
 
@@ -72,7 +76,9 @@ A read-only job validates the complete proposal, then fetches registered evidenc
 
 [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) runs via [llama.cpp](https://github.com/ggml-org/llama.cpp) in an unprivileged, network-isolated process on a GitHub-hosted runner. [The download script](../review/model.sh) pins the model, quantization and runtime by version and SHA-256. Only a trusted main build writes those dependencies to the Actions cache. A review can read and recheck both files or fetch a missing copy. Only fixed labels and predefined advice enter the report. The system sends no submission to an inference API. Source excerpts and prompts are temporary.
 
-A finding or guide receives four decisions covering safety, source support, the scope of the conclusion and graph quality. Medical findings and guides receive an additional screen for advice and misleading research claims. Maintenance, registration and area PRs are screened for safety, scope and usefulness. Only the supported categories can pass. Run `python3 -m tests.model_checks /path/to/llama-completion /path/to/review.gguf` for local calibration with the pinned model. The small set of examples does not estimate accuracy.
+A finding or guide receives checks for safety, source support, counterevidence, the scope of the conclusion and graph quality. The same model tries to disprove the answer using another selection from the same sources. Look for contradictory research elsewhere too. Medical work receives an additional check for advice and misleading claims. Registration and expansion PRs receive safety, scope and usefulness checks. Maintenance receives a software safety review and a separate assessment of the PR description, plus scope and usefulness. Any failed or uncertain decision stops publication.
+
+Run `python3 -m tests.model_checks` or `python3 -m tests.test_software` followed by the local engine and weights paths for small calibration suites. Passing these examples does not measure general accuracy.
 
 ## Maintenance
 
