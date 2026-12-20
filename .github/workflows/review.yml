@@ -1,0 +1,123 @@
+name: Review contributions
+
+# This workflow always uses the trusted default branch. Never check out the PR,
+# use a PR-provided action, restore a PR artifact or execute submitted code.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions: {}
+
+concurrency:
+  group: review-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pending:
+    name: Open the review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      statuses: write
+    steps:
+      - name: Mark the proposed commit as pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REV: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]]
+          for context in 'Noosphere / integrity' 'Noosphere / AI review'; do
+            gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$REV" \
+              -f state=pending -f context="$context" -f description='Review in progress' \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
+          done
+
+  audit:
+    name: Inspect data and evidence
+    needs: pending
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      integrity: ${{ steps.inspect.outcome }}
+      ai: ${{ steps.classify.outcome }}
+    steps:
+      - name: Use the trusted base only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Test the validator
+        run: |
+          python3 -m unittest discover -s tests
+          python3 atlas.py validate
+      - name: Check the exact Git trees, contribution policy and issue
+        id: inspect
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REV: ${{ github.sha }}
+          HEAD_REV: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/proposal"
+          python3 -m review.collect "$RUNNER_TEMP/proposal/proposal.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Retrieve bounded public evidence
+        run: |
+          set -euo pipefail
+          python3 -m review.evidence "$RUNNER_TEMP/proposal" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+      - name: Cache only the two model dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/ai/llama.tgz
+            ${{ runner.temp }}/ai/review.gguf
+          key: noosphere-cpu-${{ hashFiles('review/model.sh') }}
+      - name: Verify inference engine and model weights
+        run: bash review/model.sh
+      - name: Review safety, source support, scope and graph quality offline
+        id: classify
+        run: bash review/offline.sh
+
+  report:
+    name: Report the decision
+    if: ${{ always() }}
+    needs: [pending, audit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      statuses: write
+    steps:
+      - name: Publish only fixed status messages for this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REV: ${{ github.event.pull_request.head.sha }}
+          OPENED: ${{ needs.pending.result }}
+          INTEGRITY: ${{ needs.audit.outputs.integrity }}
+          AI: ${{ needs.audit.outputs.ai }}
+          RESULT: ${{ needs.audit.result }}
+        run: |
+          set -euo pipefail
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]]
+          publish_status() {
+            gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$REV" \
+              -f context="$1" -f state="$2" -f description="$3" \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
+          }
+          if [[ "$OPENED" == success && "$INTEGRITY" == success ]]; then
+            publish_status 'Noosphere / integrity' success 'The proposed revision passed the repository and record checks.'
+          else
+            publish_status 'Noosphere / integrity' failure 'Validation incomplete or change held. Read the review summary.'
+          fi
+          if [[ "$OPENED" == success && "$INTEGRITY" == success && "$AI" == success && "$RESULT" == success ]]; then
+            publish_status 'Noosphere / AI review' success 'Automated review complete. Independent human approval is still required.'
+          else
+            publish_status 'Noosphere / AI review' failure 'Review incomplete or concern detected. Read the review summary.'
+            exit 1
+          fi
