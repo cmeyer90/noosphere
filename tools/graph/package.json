@@ -2,13 +2,15 @@
   "name": "noosphere-graph-build",
   "type": "module",
   "private": true,
-  "scripts": { "build": "node build.mjs" },
+  "scripts": {
+    "build": "node build.mjs"
+  },
   "devDependencies": {
     "d3-force": "3.0.1",
     "d3-polygon": "3.0.2",
     "d3-selection": "3.0.1",
     "d3-shape": "3.2.1",
     "d3-zoom": "3.0.1",
-    "esbuild": "0.27.7"
+    "esbuild": "0.28.2"
   }
 }

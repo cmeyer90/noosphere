@@ -25,6 +25,8 @@ def get(path):
         timeout=30,
         check=True,
     )
+    if path == "/vulnerability-alerts":
+        return result.returncode == 0 and not result.stdout.strip()
     return json.loads(result.stdout)
 
 
@@ -83,6 +85,7 @@ def controls(read=get):
             setting,
             repo.get("security_and_analysis", {}).get(setting, {}).get("status") == "enabled",
         )
+    yield "Dependency vulnerability alerts", read("/vulnerability-alerts")
     yield (
         "Private security reports",
         read("/private-vulnerability-reporting").get("enabled") is True,

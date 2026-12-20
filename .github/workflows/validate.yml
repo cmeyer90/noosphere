@@ -23,3 +23,36 @@ jobs:
         run: |
           python3 -m unittest discover -s tests
           python3 atlas.py validate
+
+  dependencies:
+    name: Prepare the offline reviewer
+    if: github.ref == 'refs/heads/main'
+    needs: validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check whether this model is already available
+        id: lookup
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          lookup-only: true
+          path: |
+            ${{ runner.temp }}/ai/llama.tgz
+            ${{ runner.temp }}/ai/review.gguf
+          key: noosphere-cpu-${{ hashFiles('review/model.sh') }}
+      - name: Download and verify both dependencies
+        if: steps.lookup.outputs.cache-hit != 'true'
+        run: bash review/model.sh
+      - name: Store only the two pinned files from trusted main
+        if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/ai/llama.tgz
+            ${{ runner.temp }}/ai/review.gguf
+          key: ${{ steps.lookup.outputs.cache-primary-key }}
