@@ -2,15 +2,23 @@
 
 ## What has to pass
 
-Open the [PR checks](https://github.com/cmeyer90/noosphere/pull/16/checks) and follow **Details** to the Actions summary. Two required statuses apply to the proposed commit. A green status is a screening result. A code owner still needs to read the work and approve the current revision.
+Open the [PR checks](https://github.com/cmeyer90/noosphere/pull/16/checks) and follow **Details** to the Actions summary. GitHub requires two successful checks on the current commit, an approval, a current base and resolved conversations. New commits dismiss stale approvals. Both checks are bound to the GitHub Actions app.
 
-| Check | What it does | What a person still has to verify |
-| --- | --- | --- |
-| Noosphere / integrity | Compares complete Git trees with current main, limits file types and sizes, checks the issue and graph, preserves existing findings and repeats supported sums. | The task was actually done, credit is accurate and the new material is worth publishing. |
-| Noosphere / AI review | Screens for abuse, compares the conclusion and guide with source passages, checks scope, clarity and connections. | Read full references. Check omissions, quotations, conflicting evidence and the strength of each inference. |
-| Independent approval | GitHub requires another code owner to approve, including approval from someone other than the last pusher. New changes dismiss stale approvals. | Confirm the reviewer's expertise, independence and handling of any conflicts. Resolve outstanding discussions. |
+| Proposed change | Who can approve and publish |
+| --- | --- |
+| One new finding and its matching guide for an open task | GitHub Actions can approve and merge automatically. This includes corrections and independent rechecks. |
+| One reader guide for an existing finding | GitHub Actions can approve and merge after checking the guide against the finding and sources. |
+| New or appended topics and new fields in an accepted expansion | GitHub Actions can approve and merge within the exact list of approved files. |
+| Code, website, tests, documentation, review policy or a new URL in the source registry | The owner must approve the current revision. The automated workflow cannot approve or merge these changes. |
+| Mixed research and maintenance, missing evidence, uncertain verdict, tampering or an incomplete review | Publication stops. Separate the changes or address the reason for the hold. |
 
-Only the reviewed squash merge into `main` publishes. There is no automatic approval or merge. The repository owner cannot approve their own submissions. A project with just one code owner can accept contributions from others while that owner's own PRs wait for an additional independent code owner. A trusted second maintainer with write access can propose being added to [CODEOWNERS](../.github/CODEOWNERS) on a repository branch for the existing owner's review.
+**Noosphere / integrity** compares the full Git trees against current main, checks the task, graph, record format and file operations, preserves older findings and repeats supported calculations. **Noosphere / AI review** screens for abuse, compares the finding and guide with retrieved passages, and checks scope, clarity and connections. These checks can miss errors. A green result never guarantees truth or originality.
+
+For eligible research, a separate job posts an **APPROVED** review as GitHub Actions. The merge job verifies that approval on the same commit and requests a squash merge pinned to its SHA. GitHub applies branch protection. The workflow then requests a Pages build from `main`. Inspect the [publication rules](../review/publish.py) and [owner rules](../.github/CODEOWNERS).
+
+## Pause publication
+
+Open a draft if discussion is needed. A maintainer can add the `hold` label to a research PR to block it. Label changes restart review. For an urgent stop, cancel any running jobs, dismiss an existing approval and close the PR before it merges. To resume, resolve the issue, update from main, remove the hold and mark the PR ready. After changing only the linked issue, request a fresh review by adding and removing `hold` on the PR.
 
 ## Triage
 
@@ -27,24 +35,24 @@ For an area proposal, check for duplicate names in other languages, consider aff
 Use `python3 atlas.py sources` to list existing URLs or add a search term. A research submission may cite up to six sources. Use exact, stable public HTTPS addresses, with precise locators. A page fragment such as `#page=8` may identify a PDF page.
 
 1. If the URL is missing, create one new file under [sources](../sources) using a short lowercase name and [this example](../sources/eulerian-path.json). Link it to an open maintainer task. Put `Refs #NUMBER` on its own line in the PR description and explain the reference's value. Keep findings out of that PR.
-2. The AI checks the proposed metadata and relevance without visiting the new URL. A human should independently locate the work through its publisher, verify the exact address, rights, identity and reading location, and reject redirects, tracking, commercial placement or requests for credentials. A reference becomes eligible only after approval and merge.
+2. The AI checks the proposed metadata and relevance without visiting the new URL. The owner must independently locate the work through its publisher, verify the exact address, rights, identity and reading location, and reject redirects, tracking, commercial placement or requests for credentials. A reference becomes eligible only after approval and merge.
 3. Update the research branch from main and cite the registered source. Registration grants permission to retrieve the document. It offers no endorsement of a claim made about it.
 
 The reviewer retrieves only approved public addresses with bounded requests. It rejects private destinations and redirects. [Reading copies](../review/access.json) map exact citations to checked copies of the same work, including [the full treaty](https://www.cbd.int/doc/legal/cbd-en.pdf#page=8) and [the open journal article](https://pmc.ncbi.nlm.nih.gov/articles/PMC12382538/). Changes to this mapping require a maintainer PR. Keep the original citation visible.
 
 ## Evidence review
 
-Someone other than the author must check a contribution. Read the field standard, the issue, existing findings, proposed record and full sources. Confirm the question matches the task, the evidence is lawfully available and the locator supports the precise wording. Recompute quantities. Check translation, dates, data provenance, independence and limitations. Check licensing, attribution and privacy. Require a qualified subject reviewer for medicine or other high-stakes claims. Document your expertise and any conflicts in the review. Seek another perspective when a claim is contested.
+Anyone can check the field standard, task, finding and full references. Read the original passage, reproduce the calculation, look for contradictory evidence and distinguish observation from inference. Check permissions, credit, privacy, dates, translations and limitations. Qualified scrutiny is particularly useful for medicine and other high-stakes subjects. Medical entries are limited to public research and cannot give individual advice.
 
-Use GitHub’s review on the actual revision. State what you verified and where uncertainty remains. Request changes for overclaims, missing provenance or unreproducible results. Close unsupported submissions with reasons. Merge only after independent approval and the required validation check. Squash the reviewed change so the published record links cleanly to the PR. Check the final title and linked issues. A maintainer should never use an override to self-approve.
+To review an open PR, use GitHub's review on its current revision. Explain what you verified, what remains uncertain and any relevant conflicts. Request changes for unsupported claims or missing evidence. If a finding has already merged, open an evidence challenge from the article.
 
-The website recognizes a review when GitHub links the publication commit to a merged PR and exposes a human account’s approval of the final PR head, before merge, from someone other than its author. Later changes requested or dismissal cancel that reviewer’s signal. The label describes a GitHub review, without attesting to credentials or scientific consensus. If evidence of approval is missing, the page leaves the item unconfirmed. Review receipts refresh on a Pages build. An automated receipt requires both successful GitHub Actions statuses on the same revision from the same run before merge. It is reported separately.
+The website records **AI reviewed** only when the publication commit links to a merged PR with two successful checks from one GitHub Actions run and a matching bot approval on the same revision before merge. **Human reviewed** requires a final approval before merge from a different human GitHub account than the PR author. Dismissed or superseded reviews do not count. A later guide revision is tracked separately from the finding. Missing evidence of approval leaves the record unconfirmed. The initial collection predates these checks.
 
 ## Rechecking an existing record
 
 The starter collection entered Git before PR review. Any reader can click **Recheck** on a finding. Triage the proposed issue with the matching question and finding IDs. Ask a contributor to inspect the cited passage or repeat the calculation and submit a linked [response](records.md#rechecking-evidence). Request independent review of the new evidence, including a check that the original author did not just restate their own claim.
 
-When an approved verification is published, the original links to it as **Reviewed follow-up**. The original remains in the historical record without a retroactive approval. Coverage counts each question once even if several people recheck it.
+When a human-reviewed verification is published, the original links to it as **Reviewed follow-up**. The original remains in the historical record without a retroactive approval. Coverage counts each question once even if several people recheck it.
 
 ## Corrections and disagreement
 
@@ -60,15 +68,28 @@ Preserve the original record. Review a linked `correction` or `disagreement` wit
 
 ## How automation works
 
-The [workflow](../.github/workflows/review.yml) runs when a PR targeting main opens, changes, reopens or becomes ready for review. GitHub's [trusted base event](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) is enabled only for this file. The other workflows are limited to pushes and manual dispatch. The review checks out trusted code from the default branch. It reads changed blobs through the GitHub API, without checking out or executing proposed code. Only the two jobs that post fixed statuses have status-write access. Those jobs never check out a file.
+The [workflow](../.github/workflows/review.yml) runs when a PR targeting main opens, changes, reopens or becomes ready for review. GitHub's [trusted base event](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) is enabled only for this file. The other workflows are limited to pushes and manual dispatch. The review checks out trusted code from the default branch. It reads changed blobs through the GitHub API, without checking out or executing proposed code. Only the two jobs that post fixed statuses have status-write access. Those jobs never check out a file. Approval has pull request write access. Merge has contents write access. Both run trusted code from the checked base. Neither runs the model, executes a PR file or consumes a PR-controlled artifact. They recheck the PR, task, statuses, reviews and diff.
+
+The deployment request has Actions write access and can only dispatch the fixed Pages workflow on main. This explicit dispatch covers [GitHub's handling of workflow token events](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow). Pages itself can deploy only main. No personal token is stored.
 
 A read-only job validates the complete proposal, then fetches registered evidence without repository credentials. It extracts text from HTML or a limited range of PDF pages. It selects relevant passages using the question, claim, locator and explicit markers. Separate checks compare recognized full dates and UTC times with source text, and recompute sums. Finding a value on a page cannot establish what it refers to. Always inspect the context.
 
 [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) runs via [llama.cpp](https://github.com/ggml-org/llama.cpp) in an unprivileged, network-isolated process on a GitHub-hosted runner. [The download script](../review/model.sh) pins the model, quantization and runtime by version and SHA-256. Only a trusted main build writes those dependencies to the Actions cache. A review can read and recheck both files or fetch a missing copy. Only fixed labels and predefined advice enter the report. The system sends no submission to an inference API. Source excerpts and prompts are temporary.
 
-A research PR receives four decisions covering safety, source support, the scope of the conclusion and graph quality. Maintenance, registration and area PRs are screened for safety, scope and usefulness. Only the supported categories can pass. Run `python3 -m tests.model_checks /path/to/llama-completion /path/to/review.gguf` for local calibration with the pinned model. The small set of examples does not estimate accuracy.
+A finding or guide receives four decisions covering safety, source support, the scope of the conclusion and graph quality. Medical findings and guides receive an additional screen for advice and misleading research claims. Maintenance, registration and area PRs are screened for safety, scope and usefulness. Only the supported categories can pass. Run `python3 -m tests.model_checks /path/to/llama-completion /path/to/review.gguf` for local calibration with the pinned model. The small set of examples does not estimate accuracy.
 
 ## Maintenance
+
+Only [@cmeyer90](https://github.com/cmeyer90) is a code owner. GitHub prevents the PR author from approving their own PR. When the owner wrote the code, push a separate branch to this repository, then use [Review contributions → Run workflow](https://github.com/cmeyer90/noosphere/actions/workflows/review.yml) on `main`. Provide the branch, title and description. This is also available from the CLI.
+
+```sh
+gh workflow run review.yml --repo cmeyer90/noosphere --ref main \
+  -f branch=maintenance/example \
+  -f title="Describe the improvement" \
+  -f description="Explain what changed, the risks and the tests you ran."
+```
+
+The owner-only dispatch opens a GitHub Actions PR and checks it. Follow the link in the workflow summary, inspect the entire diff, approve the current revision on GitHub and squash-merge after the checks pass. A maintainer opening someone else's change can also submit a regular PR. A new commit dismisses the approval. The separate last-pusher restriction is off so the sole owner can approve the bot's proposal even when the owner pushed the branch. There is no administrator or app bypass.
 
 Keep changes to code, workflows, publication, policies and dependencies on maintainer branches. The review job inspects the diff without executing it. Reviewers must separately examine the full change and run trusted tests in a safe environment. Check changes to the reviewer against benign, false and abusive fixtures. Run `python3 -m unittest discover -s tests` and `python3 atlas.py build`. The [README](../README.md#run-the-library) covers browser tests.
 

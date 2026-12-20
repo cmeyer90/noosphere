@@ -52,7 +52,7 @@ def finding_id(body):
     return match[1] if match else None
 
 
-def check_issue(finding):
+def checked_issue(finding):
     number = finding["issue"]
     issue = request(f"issues/{number}")
     require("pull_request" not in issue, f"#{number} is a PR, expected an issue")
@@ -74,7 +74,49 @@ def check_issue(finding):
         any(x in labels for x in ("atlas-ready", "in-progress", "correction")),
         f"#{number} must be a triaged research issue",
     )
-    return f"Matched #{number} to {finding['question']}."
+    return issue
+
+
+def check_issue(finding):
+    checked_issue(finding)
+    return f"Matched #{finding['issue']} to {finding['question']}."
+
+
+def approval_body(link):
+    return (
+        "Noosphere AI approved the research on this exact revision.\n\n"
+        f"[Integrity and AI review]({link}) passed. Automated screening can miss errors. "
+        "No human or specialist endorsement is implied."
+    )
+
+
+def actions_bot(user):
+    return bool(
+        user
+        and user.get("id") == 41898282
+        and user.get("login") == "github-actions[bot]"
+        and user.get("type") == "Bot"
+    )
+
+
+def ai_approval(review, head, link):
+    """Require the native approval and the same run as both status checks."""
+    return bool(
+        link
+        and actions_bot(review.get("user"))
+        and review["state"] == "APPROVED"
+        and review["commit_id"] == head
+        and (review.get("body") or "").replace("\r\n", "\n").strip() == approval_body(link)
+    )
+
+
+def latest_reviews(reviews):
+    latest = {}
+    for review in reviews:
+        user_id = (review.get("user") or {}).get("id")
+        if user_id and review["state"] in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}:
+            latest[user_id] = review
+    return list(latest.values())
 
 
 def owned(item):
@@ -95,12 +137,12 @@ def screened(item):
         body,
     )
     if (
-        actor.get("id") == 41898282
-        and actor.get("login") == "github-actions[bot]"
-        and actor.get("type") == "Bot"
+        actions_bot(actor)
         and "pull_request" not in item
         and match
         and "accepted" in labels
+        and not {v.casefold() for v in labels}
+        & {"hold", "do not merge", "do-not-merge", "security"}
         and question_id(body)
         and re.search(rf"\n### Field ID\n\n{SLUG}\n", body)
         and re.search(r"\n### Research question\n\n[^\n]{9,279}\?\n", body)
@@ -189,8 +231,8 @@ def automated_review(rows, merged_at):
         actor = row.get("creator") or {}
         target = row.get("target_url") or ""
         if (
-            actor.get("login") != "github-actions[bot]"
-            or actor.get("type") != "Bot"
+            not actions_bot(actor)
+            or not row.get("created_at")
             or row["state"] != "success"
             or not re.fullmatch(r"https://github\.com/" + REPO + r"/actions/runs/[1-9]\d*", target)
         ):
@@ -213,7 +255,8 @@ def review_receipts(sha):
         ):
             continue
         number = pr["number"]
-        reviewers = approved(pages(f"pulls/{number}/reviews?per_page=100"), pr)
+        reviews = list(pages(f"pulls/{number}/reviews?per_page=100"))
+        reviewers = approved(reviews, pr)
         receipt = {"pr": number, "reviewers": reviewers}
         try:
             run = automated_review(
@@ -221,6 +264,13 @@ def review_receipts(sha):
             )
             if run:
                 receipt["automation"] = run
+                if any(
+                    ai_approval(review, pr["head"]["sha"], run)
+                    and review.get("submitted_at")
+                    and review["submitted_at"] <= pr["merged_at"]
+                    for review in latest_reviews(reviews)
+                ):
+                    receipt["approved_by_ai"] = True
         except NETWORK_ERRORS:
             print("No automated review receipt available.", file=sys.stderr)
         receipts.append(receipt)
@@ -228,30 +278,43 @@ def review_receipts(sha):
 
 
 def provenance(live):
-    # Each finding is append-only. Group them by the commit that first published them.
+    # Findings are append-only. Guides can change independently, so never
+    # credit a later guide review to the historical finding, or vice versa.
     history = git(
         "log",
         "--first-parent",
-        "--diff-filter=A",
         "--no-renames",
         "--format=:%H",
         "--name-only",
         "--",
         "data/findings",
+        "data/guides",
     ).decode()
-    results, receipt_cache = {}, {}
+    findings, guides, receipt_cache = {}, {}, {}
     for line in history.splitlines():
         if line.startswith(":"):
             sha = line[1:]
-        elif line.startswith("data/findings/") and line.endswith(".json"):
+        elif line.startswith("data/") and line.endswith(".json"):
             key = line.rsplit("/", 1)[-1][:-5]
-            if live and sha not in receipt_cache:
-                try:
-                    receipt_cache[sha] = review_receipts(sha)
-                except NETWORK_ERRORS as e:
-                    print(f"Review lookup unavailable for {sha[:8]} ({e})", file=sys.stderr)
-                    receipt_cache[sha] = []
-            results[key] = {"sha": sha, "reviews": receipt_cache.get(sha, [])}
+            if line.startswith("data/findings/"):
+                findings.setdefault(key, sha)
+            elif line.startswith("data/guides/"):
+                guides.setdefault(key, sha)
+
+    def at(commit):
+        if live and commit not in receipt_cache:
+            try:
+                receipt_cache[commit] = review_receipts(commit)
+            except NETWORK_ERRORS as e:
+                print(f"Review lookup unavailable for {commit[:8]} ({e})", file=sys.stderr)
+                receipt_cache[commit] = []
+        return {"sha": commit, "reviews": receipt_cache.get(commit, [])}
+
+    results = {}
+    for key, sha in findings.items():
+        results[key] = at(sha)
+        if key in guides and guides[key] != sha:
+            results[key]["guide"] = at(guides[key])
     return results
 
 

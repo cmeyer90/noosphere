@@ -80,8 +80,19 @@ test('finding links, open questions and source anchors are reachable', async ({ 
   await expect(page.locator('.claim')).toContainText('55')
   await expect(page.locator('.source-card')).toHaveAttribute('href', /^https:\/\/mathworld/)
   await expect(page.locator('.recheck a').first()).toHaveAttribute('href', /finding=ten-rows/)
-  await page.locator('.next-question').click()
-  await expect(page.locator('.lede')).toContainText('open')
+  const questions = await page.evaluate(
+    async () => (await (await fetch('./answers.json')).json()).questions
+  )
+  const hundred = questions.find((q) => q.id === 'triangular-numbers/hundred')
+  await page.locator('.next-question[href="#question/triangular-numbers/hundred"]').click()
+  await expect(page.locator('h1')).toContainText(hundred.question)
+  if (hundred.answer) await expect(page.locator('.lede')).toContainText(hundred.answer)
+  const gap = questions.find((q) => q.status === 'open')
+  if (gap) {
+    await page.goto('./#question/' + gap.id)
+    await expect(page.locator('h1')).toContainText(gap.question)
+    await expect(page.locator('.lede')).toContainText('This question is open.')
+  }
   await page.goto('./#question/gravitational-waves/detectors/sources')
   await expect(page.locator('.reader-sources li').first()).toBeInViewport()
 })
@@ -350,4 +361,35 @@ test('a published review shows machine checks separately from a reviewer', async
   await page.locator('.record summary').click()
   await expect(page.locator('.record a[href$="/pull/501"]')).toContainText('Reviewed in PR')
   await expect(page.locator('.record a[href$="/actions/runs/12"]')).toContainText('AI and integrity')
+})
+
+test('a bot approval links the exact review without crediting a person', async ({ page }) => {
+  await page.route('**/atlas.json', async (route) => {
+    const json = await (await route.fetch()).json()
+    const approval = {
+      pr: 502,
+      reviewers: [],
+      approved_by_ai: true,
+      automation: 'https://github.com/cmeyer90/noosphere/actions/runs/14',
+    }
+    json.github.provenance['gw150914-detection'] = {
+      sha: 'a'.repeat(40),
+      reviews: [approval],
+      guide: { sha: 'b'.repeat(40), reviews: [{ ...approval, pr: 503 }] },
+    }
+    await route.fulfill({ json })
+  })
+  await open(page, 'question/gravitational-waves/detectors')
+  await expect(page.getByRole('link', { name: 'AI reviewed', exact: true })).toHaveAttribute(
+    'href',
+    /actions\/runs\/14$/
+  )
+  await page.locator('.record summary').click()
+  await expect(page.locator('.record a[href$="/pull/502"]')).toContainText('AI approved')
+  await expect(page.locator('.record a[href$="/pull/503"]')).toContainText('AI approved')
+  await expect(page.locator('.record')).toContainText('No human approval recorded')
+  await expect(page.locator('.record')).not.toContainText('Reviewed in PR')
+  await page.goto('./#coverage')
+  await expect(page.locator('.coverage-page')).toContainText('have AI approval')
+  await expect(page.locator('.coverage-page')).toContainText('have human approval')
 })
