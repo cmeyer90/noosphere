@@ -1,5 +1,13 @@
 // Small line icons share a single coordinate system.
 const paths = {
+  grid: 'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z',
+  layers: 'm3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4',
+  sort: 'M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4',
+  filter: 'M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2M11 4v4m-5 2v4m8 2v4',
+  document: 'M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h5',
+  bookmark: 'M6 3h12v18l-6-4-6 4z',
+  graph:
+    'M4 6l8 6m0 0 7-8m-7 8 7 5m-7-5-6 8M1.5 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Zm8 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Zm7-8a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Zm0 13a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0ZM3.5 20a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Z',
   search: 'M20.5 20.5 16 16 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
   plus: 'M5 12h14 M12 5v14',
   minus: 'M5 12h14',
@@ -11,6 +19,7 @@ const paths = {
   back: 'm14.5 5-7 7 7 7',
   down: 'm5 9 7 7 7-7',
   list: 'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',
+  coverage: 'M10 3a9 9 0 1 0 11 11H10V3Zm4 0v7h7a9 9 0 0 0-7-7Z',
   menu: 'M3 6h18M3 12h18M3 18h18',
   fit: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
   shuffle:
@@ -54,7 +63,10 @@ export function icon(name, size = 18) {
     name === 'github'
       ? 'fill="currentColor"'
       : 'fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"'
-  const body = name === 'physics' ? physics : '<path d="' + (paths[name] || paths.network) + '"/>'
+  const body =
+    name === 'physics'
+      ? physics
+      : '<path d="' + (Object.hasOwn(paths, name) ? paths[name] : paths.network) + '"/>'
   return (
     '<svg width="' +
     size +

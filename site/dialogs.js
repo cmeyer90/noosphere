@@ -64,7 +64,9 @@ export function menu(db) {
     'mobile-nav',
     heading('Noosphere') +
       `<nav>
-    <a href="#map">Atlas ${icon('network')}</a>
+    <a href="#library">Library ${icon('network')}</a>
+    <a href="#graph">Topic graph ${icon('graph')}</a>
+    <a href="#coverage">Coverage ${icon('coverage')}</a>
     <a href="#tasks">Open tasks (${db.tasks.length}) ${icon('tasks')}</a>
     <a href="#activity">Activity ${icon('commit')}</a>
     <a href="#about">About ${icon('info')}</a>
@@ -72,40 +74,36 @@ export function menu(db) {
   </nav>`
   )
 }
-export function guide(map) {
+export function howItWorks(db) {
   show(
     'help-dialog',
-    heading('Map guide') +
-      `<div class="dialog-content">
-    <p>Choose a field to zoom in. Open a topic to see its questions, sources and research tasks.</p>
-    <div class="guide-items">
-      <div><i class="core"></i><span><b>Field</b> · A group of related topics</span></div>
-      <div><i class="satellite"></i><span><b>Topic</b> · A bright ring you can select</span></div>
-      <div><i class="thread"></i><span><b>Connection</b> · A link explained on the topic</span></div>
-    </div>
-    <p>Faint stars give the map texture. They don’t count as records. Field size and distance are for layout.</p>
-    <div class="guide-keys"><p>Drag to pan. Scroll or pinch to zoom.</p>
-    <p>Use <kbd>+</kbd> <kbd>−</kbd> for zoom, <kbd>0</kbd> to reset and <kbd>/</kbd> to search.</p></div>
-    <div class="actions"><button data-do="motion" class="secondary">${motionLabel(map.moving)}</button>
-    <a href="#list" class="text-link">View as a list ${icon('arrow', 15)}</a></div>
-  </div>`
+    heading('How answers are recorded') +
+      `
+ <div class="dialog-content">
+ <p>Every article starts with one question. A contributor records a claim, how they checked it, what it leaves uncertain and where to read the evidence.</p>
+ <h3>Read the answer</h3>
+ <p>A guide puts the finding in plain language. It explains the terms, why the result matters and how it connects to other topics. <a href="#question/gravitational-waves/detectors">See an example</a>.</p>
+ <h3>Check the evidence</h3>
+ <p>Each source includes a page, section or figure to look for. The original finding and guide are public files on GitHub. A different contributor can recheck them or publish a correction.</p>
+ <h3>Look for disagreement</h3>
+ <p>Automated checks validate the files. A GitHub review records a separate person’s approval of a revision. If findings disagree, the library shows both accounts. The starter articles were prepared with AI assistance and await independent review.</p>
+ <div class="actions"><a class="primary" href="#coverage">See coverage ${icon('arrow', 16)}</a><a href="./answers.json" class="text-link">All records (JSON)</a></div>
+ </div>`
   )
 }
-export const motionLabel = (moving) =>
-  icon(moving ? 'pause' : 'play', 15) + (moving ? 'Pause motion' : 'Resume motion')
 
 export function coverage(db) {
   const q = values(db.questions),
     f = values(db.findings)
-  const n = q.filter((x) => x.findings.length).length
+  const n = q.filter((x) => x.answer).length
   show(
     'help-dialog',
     heading('Reading the evidence') +
       `<div class="dialog-content">
-    <p>Across the atlas, <strong>${n} of ${q.length} questions</strong> have at least one finding. Each field uses the same calculation for its own questions.</p>
-    <p>A finding can be an observation, interpretation, disagreement or inconclusive search. Coverage measures work recorded here. It cannot estimate the size of all human knowledge.</p>
+    <p>Across the library, <strong>${n} of ${q.length} questions</strong> have a single sourced answer. Each field uses the same calculation for its own questions.</p>
+    <p>When findings conflict or an investigation is inconclusive, the question stays open. Coverage describes this collection. It cannot estimate the size of all human knowledge.</p>
     <h3>Independent review</h3>
-    <p><strong>${f.filter((x) => x.reviewed).length} of ${f.length} findings</strong> have a recorded approval from a different GitHub account on the final PR revision. Initial findings were assembled with AI assistance and await independent review.</p>
+    <p><strong>${f.filter((x) => x.reviewed).length} of ${f.length} findings</strong> have a recorded approval from a different GitHub account on the final PR revision. The initial findings were assembled with AI assistance. Each recheck has its own record and review. A “Reviewed follow-up” link points to that work.</p>
     <p>Automated checks verify structure and supported calculations. Open the cited passage to assess the actual claim.</p>
     ${out(sourcePath('docs/review.md'), 'Read the review guide')}
   </div>`
@@ -124,6 +122,7 @@ export function agentPrompt({ subject, minutes, task, q }) {
   return (
     prefix +
     target +
+    (task?.prior ? ` Recheck finding ${task.prior.id} and link your result using responds_to.` : '') +
     ` Claim the task, verify sources, validate and submit one PR for independent review.${medical ? ' Use public research only, avoid clinical advice and request specialist review.' : ''}`
   )
 }
@@ -226,10 +225,13 @@ function searchEntries(db) {
   for (const q of values(db.questions))
     add('Question', q.text, q.field, 'question/' + q.id, q.topic.title, [q.id, ...q.topic.aliases])
   for (const f of values(db.findings)) {
-    for (const source of f.sources)
+    for (const source of f.references)
       add('Source', source.title, f.question.field, 'finding/' + f.id, source.author, [
         source.locator,
         f.claim,
+        f.guide?.answer,
+        f.guide?.background,
+        f.guide?.why,
         f.id,
       ])
   }
@@ -239,7 +241,7 @@ export function search(db) {
   show(
     'lookup',
     `<div class="search-head">${icon('search', 21)}
-    <label id="dialog-title" for="query" class="sr-only">Search the atlas</label>
+    <label id="dialog-title" for="query" class="sr-only">Search the library</label>
     <input id="query" placeholder="Search fields, topics, questions, sources…" type="search" autocomplete="off" aria-controls="results" autofocus>
     ${closeButton}</div>
     <div class="search-meta" id="result-label" aria-live="polite"></div>
@@ -260,7 +262,7 @@ export function search(db) {
   function update() {
     const q = fold(input.value)
     const tokens = q.split(' ')
-    const picked = ['exoplanets', 'aps', 'p-vs-np', 'timbuktu', 'graph-theory', 'unicode']
+    const picked = ['gravitational-waves', 'aps', 'p-vs-np', 'timbuktu', 'graph-theory', 'unicode']
     const matches = q
       ? items
           .filter((item) => tokens.every((v) => item.words.includes(v)))

@@ -1,0 +1,17 @@
+{
+  "id": "datasheets-scope",
+  "answer": "Gebru and colleagues proposed recording why a dataset was created, what it contains, how it was collected and the uses its creators recommend.",
+  "background": "A dataset is a collection of examples or measurements. A datasheet is a companion document describing where those examples came from. A collection might contain thousands of photographs, yet leave out details about which places, seasons or conditions those photographs represent.",
+  "why": "Someone reusing a collection for a new question needs to judge whether the examples fit that question. A clear description can reveal missing groups, assumptions about labels or limits on reuse before anyone starts drawing conclusions from the data.",
+  "evidence": "Read the categories in the abstract of Datasheets for Datasets. Distinguish the information the authors want recorded from evidence that a particular collection meets that standard. The paper proposes a documentation practice.",
+  "connections": [
+    {
+      "topic": "urbanization",
+      "reason": "A table of urban population shares needs a definition of “urban” for each series. A datasheet is one place to record those definitions before comparing countries."
+    },
+    {
+      "topic": "aps",
+      "reason": "For a dataset of research participants, the rules used to classify or select people affect which groups a result can describe."
+    }
+  ]
+}

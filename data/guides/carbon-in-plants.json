@@ -1,0 +1,27 @@
+{
+  "id": "carbon-in-plants",
+  "answer": "The carbon in plant sugars comes from carbon dioxide. Plants use energy from light to turn carbon dioxide and water into sugars during photosynthesis.",
+  "background": "A leaf takes in carbon dioxide from the air. Each molecule carries one carbon atom. During photosynthesis the plant joins carbon atoms into larger molecules, including sugars. Think of sunlight as the energy supply and carbon dioxide as a delivery of building material.",
+  "why": "A growing tree adds wood year after year. Much of the carbon in that wood arrived as an invisible gas. Following the atoms helps explain how a forest can change the amount of carbon dioxide in the atmosphere and why measuring only the soil misses part of the story.",
+  "evidence": "Follow three inputs through the explanation from Arizona State University. Water contains hydrogen and oxygen. Light supplies energy. Of the inputs listed, only carbon dioxide supplies the carbon that ends up in sugar.",
+  "connections": [
+    {
+      "topic": "spectroscopy",
+      "reason": "A leaf absorbs some wavelengths of light more strongly than others. Spectroscopy gives a way to ask which parts of the incoming light a pigment absorbs."
+    },
+    {
+      "topic": "ice-cores",
+      "reason": "Plants exchange carbon with the air. A bubble sealed into old ice preserves a sample of that air, allowing researchers to study how atmospheric carbon dioxide changed over time."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Photosynthesis",
+      "meaning": "The process by which plants and other organisms use light energy to make organic molecules."
+    },
+    {
+      "term": "Carbon dioxide",
+      "meaning": "A gas made of molecules with one carbon atom and two oxygen atoms. Its chemical formula is CO₂."
+    }
+  ]
+}

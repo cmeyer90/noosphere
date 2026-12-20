@@ -10,6 +10,11 @@ body:
       placeholder: topic/question
     validations:
       required: true
+  - type: input
+    id: finding
+    attributes:
+      label: Finding ID
+      description: For a recheck, enter the existing finding ID. Leave blank for a new investigation.
   - type: textarea
     id: assignment
     attributes:

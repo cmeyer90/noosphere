@@ -1,0 +1,352 @@
+// Separate interactive topic graph. Only this route imports our local D3 build.
+import {
+  select,
+  zoom,
+  zoomIdentity,
+  forceSimulation,
+  forceLink,
+  forceX,
+  forceY,
+  forceCollide,
+  polygonHull,
+  line,
+  curveCatmullRomClosed,
+} from './vendor/d3.js'
+import { values, escape as h, plural } from './catalog.js'
+import { icon } from './icons.js'
+import { fieldIcon, select as dropdown } from './views.js'
+import { fieldName } from './library.js'
+
+// Readers see a stable arrangement. The order keeps related disciplines near
+// one another. Within each cluster a constrained force layout shortens links.
+const order = [
+  'mathematics',
+  'computing',
+  'philosophy',
+  'physics',
+  'history',
+  'arts',
+  'society',
+  'earth',
+  'biology',
+  'medicine',
+]
+const shortNames = {
+  aps: 'APS',
+  'dataset-documentation': 'ML datasets',
+  'clinical-trials': 'Clinical trials',
+  'smallpox-history': 'Smallpox',
+  'arabic-calligraphy': 'Calligraphy',
+  'woodblock-prints': 'Woodblock prints',
+  'gravitational-waves': 'Gravitational waves',
+  'real-numbers': 'Real numbers',
+  timbuktu: 'Timbuktu',
+  'the-web': 'World Wide Web',
+  evolution: 'Natural selection',
+  urbanization: 'Urban populations',
+  commons: 'Commons',
+  manas: 'Kyrgyz epic poetry',
+}
+const nameFor = (t) => (Object.hasOwn(shortNames, t.id) ? shortNames[t.id] : t.title)
+const clamp = (a, b, x) => Math.min(b, Math.max(a, x))
+function labels(text) {
+  const parts = text.split(' '),
+    lines = ['']
+  for (const word of parts) {
+    const last = lines.length - 1
+    if ((lines[last] + ' ' + word).trim().length <= 16) lines[last] = (lines[last] + ' ' + word).trim()
+    else if (lines[last] && lines.length < 2) lines.push(word)
+    else {
+      lines[last] = (lines[last] + ' ' + word).trim().slice(0, 15) + '…'
+      break
+    }
+  }
+  return lines.map((l) => (l.length > 17 ? l.slice(0, 15) + '…' : l))
+}
+function layout(db, w, h) {
+  const fields = values(db.fields).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  const points = [],
+    areas = []
+  const landscape = w / h > 1.12
+  const columns = clamp(
+    2,
+    Math.max(4, Math.round(Math.sqrt(fields.length * 1.5))),
+    w < 550 ? 2 : landscape ? Math.max(4, Math.round(Math.sqrt(((fields.length * w) / h) * 0.7))) : 3
+  )
+  const rows = Math.ceil(fields.length / columns)
+  const dx = 322,
+    dy = 238
+  let y = 0,
+    offset = 0
+  for (let r = 0; r < rows; r++) {
+    // Put the wider rows in the middle on desktop.
+    const n =
+      rows === 3 && fields.length === 10
+        ? [3, 4, 3][r]
+        : Math.ceil((fields.length - offset) / (rows - r))
+    const chunk = fields.slice(offset, offset + n)
+    const areaHeight = Math.max(dy, ...chunk.map((f) => Math.ceil(f.topics.length / 2) * 70 + 85))
+    for (const [i, f] of chunk.entries()) {
+      const cx = (i + 0.5 + (columns - n) / 2) * dx,
+        cy = y + areaHeight / 2
+      const rowsHere = Math.ceil(f.topics.length / 2)
+      const nodes = f.topics.map((t, j) => {
+        const row = Math.floor(j / 2)
+        const single = j === f.topics.length - 1 && j % 2 === 0
+        const tx = cx + (single ? 0 : j % 2 ? 69 : -69)
+        const ty = cy + (row - (rowsHere - 1) / 2) * 69 + 6
+        return { t, x: tx, y: ty, tx, ty }
+      })
+      areas.push({ field: f, cx, cy, nodes, top: cy - rowsHere * 34.5 - 12 })
+      points.push(...nodes)
+    }
+    y += areaHeight
+    offset += n
+  }
+  const links = db.links.map(([a, b, reason]) => ({ source: a.id, target: b.id, reason }))
+  const sim = forceSimulation(points)
+    .force('x', forceX((n) => n.tx).strength(0.42))
+    .force('y', forceY((n) => n.ty).strength(0.52))
+    .force(
+      'link',
+      forceLink(links)
+        .id((n) => n.t.id)
+        .distance(96)
+        .strength(0.019)
+    )
+    .force('clearance', forceCollide(40))
+    .stop()
+  sim.tick(80)
+  for (const node of points) {
+    node.x = clamp(node.tx - 7, node.tx + 7, node.x)
+    node.y = clamp(node.ty - 5, node.ty + 5, node.y)
+  }
+  return { points, areas, links, width: dx * columns, height: y }
+}
+// When the detail sheet opens on a phone, make the selected neighborhood
+// readable in the remaining space. Other fields return on dismissal.
+function neighborhood(t) {
+  const slots = Math.max(2, Math.ceil(t.related.length / 2))
+  const height = Math.max(218, slots * 82 + 36)
+  const center = { t, x: 200, y: height / 2 - 10 }
+  const points = [center]
+  const links = t.related.map(({ topic, reason }, i) => {
+    const right = i % 2 === 1
+    const count = right ? Math.floor(t.related.length / 2) : Math.ceil(t.related.length / 2)
+    const neighbor = {
+      t: topic,
+      x: right ? 329 : 71,
+      y: ((Math.floor(i / 2) + 0.5) * height) / count - 11,
+    }
+    points.push(neighbor)
+    return { source: center, target: neighbor, reason }
+  })
+  return { areas: [], points, links, width: 400, height }
+}
+const hull = line().curve(curveCatmullRomClosed.alpha(0.6))
+function contour(area) {
+  const { cx, top, nodes } = area
+  const extent = Math.max(...nodes.map((n) => n.ty)) + 57
+  const outline = [
+    [cx - 96, top - 18],
+    [cx, top - 20],
+    [cx + 96, top - 18],
+  ]
+  for (const n of nodes) {
+    for (const side of [-1, 1]) {
+      outline.push(
+        [n.tx + side * 67, n.ty - 24],
+        [n.tx + side * 73, n.ty + 9],
+        [n.tx + side * 62, n.ty + 50]
+      )
+    }
+  }
+  outline.push([cx, extent + 4])
+  return hull(polygonHull(outline))
+}
+function edge({ source: a, target: b }) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y
+  const bend = Math.min(0.1, 36 / Math.hypot(dx, dy))
+  return `M${a.x} ${a.y}Q${(a.x + b.x) / 2 - dy * bend} ${(a.y + b.y) / 2 + dx * bend} ${b.x} ${b.y}`
+}
+function details(t) {
+  const answer = t.questions.find((q) => q.answer)
+  return `<div class="graph-card-head">${fieldName(t.field)}
+  <a class="round" href="#graph" title="Show all topics" aria-label="Close topic">${icon('close', 19)}</a></div>
+  <h2>${h(t.title)}</h2>
+  <p>${h(answer?.answer || t.summary)}</p>
+  <a href="#${answer ? 'question/' + answer.id : 'topic/' + t.id}" class="text-link">${answer ? 'Read explanation' : 'Open topic'} ${icon('arrow', 16)}</a>
+  <h3>${plural(t.related.length, 'connection')}</h3>
+  ${t.related.map((link) => `<a href="#graph/${link.topic.id}" class="graph-related">${fieldIcon(link.topic.field, 17)}<span><b>${h(link.topic.title)} ${icon('arrow', 14)}</b>${h(link.reason)}</span></a>`).join('')}`
+}
+export function createGraph(container, db) {
+  const topics = values(db.topics).sort((a, b) => a.title.localeCompare(b.title))
+  container.innerHTML = `<div class="graph-page">
+ <div class="graph-head"><div><h1>Topic graph</h1>
+ <p>${plural(topics.length, 'topic')} · ${plural(db.links.length, 'connection')} · Select a topic to see how it relates to others.</p></div>
+ <div class="graph-filters">${dropdown('jump-topic', 'Find a topic', [['', 'All topics'], ...topics.map((t) => [t.id, t.title])])}
+ <a href="#library/topics" class="secondary">${icon('list', 17)}Topic list</a></div></div>
+ <div class="graph-body">
+ <div class="graph-frame">
+  <svg class="network" aria-label="Interactive topic graph, grouped by field" role="group"><g class="viewport"></g></svg>
+  <div class="graph-tools"><button data-camera="minus" aria-label="Zoom out">${icon('minus', 17)}</button>
+  <button data-camera="fit" id="zoom-readout" title="Reset graph" aria-label="Fit graph to screen">100%</button>
+  <button data-camera="plus" aria-label="Zoom in">${icon('plus', 17)}</button><button data-camera="fit" aria-label="Reset graph">${icon('fit', 17)}</button></div>
+  <div class="graph-guide">Drag to move · Scroll or pinch to zoom</div>
+ </div>
+ <aside class="graph-card" aria-label="Selected topic" hidden></aside></div></div>`
+  const $ = (selector) => container.querySelector(selector)
+  const svg = select($('.network')),
+    viewport = svg.select('.viewport'),
+    frame = $('.graph-frame'),
+    card = $('.graph-card')
+  let graph, focus, fit, width, height, fitView
+  const camera = zoom()
+    .scaleExtent([0.16, 5])
+    .on('zoom', (e) => {
+      viewport.attr('transform', e.transform)
+      svg.classed('compact-graph', e.transform.k < 0.59)
+      const display = Math.round((100 * e.transform.k) / fit) + '%'
+      $('#zoom-readout').textContent = display
+      $('#zoom-readout').setAttribute('aria-label', display + ' zoom. Fit graph to screen')
+    })
+  svg.call(camera).on('dblclick.zoom', null)
+  const move = (transform) => svg.call(camera.transform, transform)
+  function highlight(topic) {
+    const related = new Set([topic, ...(topic?.related.map((x) => x.topic) || [])])
+    viewport
+      .selectAll('.node')
+      .classed('dimmed', (p) => !!topic && !related.has(p.t))
+      .classed('active', (p) => p.t === topic)
+    viewport
+      .selectAll('.graph-edge')
+      .classed('connected', (l) => !!topic && (l.source.t === topic || l.target.t === topic))
+      .classed('dimmed', (l) => !!topic && l.source.t !== topic && l.target.t !== topic)
+    viewport
+      .selectAll('.island')
+      .classed('muted', (a) => !!topic && !a.nodes.some((n) => related.has(n.t)))
+  }
+  function reset() {
+    move(fitView)
+    highlight(focus)
+  }
+  function draw() {
+    width = frame.clientWidth
+    height = frame.clientHeight
+    if (!width || !height) return
+    graph = focus && width < 690 ? neighborhood(focus) : layout(db, width, height)
+    fit = Math.min((width - 12) / graph.width, (height - 55) / graph.height)
+    camera.scaleExtent([fit * 0.76, Math.max(4, fit * 4)]).translateExtent([
+      [-graph.width * 0.38, -graph.height * 0.4],
+      [graph.width * 1.38, graph.height * 1.43],
+    ])
+    fitView = zoomIdentity
+      .translate((width - graph.width * fit) / 2, (height - 48 - graph.height * fit) / 2)
+      .scale(fit)
+    viewport.selectAll('*').remove()
+    const islands = viewport
+      .selectAll('.island')
+      .data(graph.areas)
+      .join('g')
+      .attr('class', 'island')
+      .style('color', (a) => a.field.color)
+    islands.append('path').attr('class', 'contour').attr('d', contour)
+    const edges = viewport.append('g').attr('class', 'edges')
+    edges
+      .selectAll('path')
+      .data(graph.links)
+      .join('path')
+      .attr('class', (l) => 'graph-edge' + (l.source.t.field !== l.target.t.field ? ' between' : ''))
+      .attr('d', edge)
+      .append('title')
+      .text((l) => l.reason)
+    const headings = viewport
+      .selectAll('.field-caption')
+      .data(graph.areas)
+      .join('a')
+      .attr('class', 'field-caption')
+      .attr('href', (a) => '#field/' + a.field.id)
+    headings
+      .append('text')
+      .attr('x', (a) => a.cx)
+      .attr('y', (a) => a.top + 11)
+      .attr('fill', (a) => a.field.color)
+      .text((a) => (a.field.title.length > 26 ? a.field.title.slice(0, 24) + '…' : a.field.title))
+    headings.append('title').text((a) => 'Read ' + a.field.title + ' in the library')
+    const nodes = viewport
+      .selectAll('.node')
+      .data(graph.points)
+      .join('a')
+      .attr('class', 'node')
+      .attr('href', (d) => '#graph/' + d.t.id)
+      .attr('aria-label', (d) =>
+        nameFor(d.t) === d.t.title ? d.t.title : nameFor(d.t) + ' · ' + d.t.title
+      )
+      .attr('transform', (d) => 'translate(' + d.x + ',' + d.y + ')')
+      .style('color', (d) => d.t.field.color)
+      .on('mouseenter focus', (_, d) => highlight(focus || d.t))
+      .on('mouseleave blur', () => highlight(focus))
+    nodes
+      .append('rect')
+      .attr('x', -58)
+      .attr('y', -16)
+      .attr('width', 116)
+      .attr('height', 57)
+      .attr('fill', 'transparent')
+    nodes.append('circle').attr('class', 'node-dot').attr('r', 8)
+    nodes.append('text').each(function (p) {
+      const text = select(this)
+      labels(nameFor(p.t)).forEach((row, i) =>
+        text
+          .append('tspan')
+          .attr('x', 0)
+          .attr('y', i * 15 + 24)
+          .text((i ? ' ' : '') + row)
+      )
+    })
+    nodes.append('title').text((n) => n.t.title + ' · ' + plural(n.t.related.length, 'connection'))
+    reset()
+  }
+  function change(cmd) {
+    if (cmd === 'fit') reset()
+    else svg.call(camera.scaleBy, cmd === 'plus' ? 1.3 : 1 / 1.3)
+  }
+  const observer = new ResizeObserver(() => {
+    if (frame.clientWidth !== width || frame.clientHeight !== height) draw()
+  })
+  observer.observe(frame)
+  $('.graph-tools').onclick = (e) => {
+    const cmd = e.target.closest('button')?.dataset.camera
+    if (cmd) change(cmd)
+  }
+  $('#jump-topic').onchange = (e) => {
+    location.hash = e.target.value ? 'graph/' + e.target.value : 'graph'
+  }
+  return {
+    show(t) {
+      focus = t
+      $('#jump-topic').value = t?.id || ''
+      card.hidden = !t
+      card.innerHTML = t ? details(t) : ''
+      card.scrollTop = 0
+      if (
+        !graph ||
+        frame.clientWidth < 690 ||
+        frame.clientWidth !== width ||
+        frame.clientHeight !== height
+      )
+        draw()
+      else highlight(t)
+    },
+    key(e) {
+      if (e.key === 'Escape' && focus) location.hash = 'graph'
+      const cmd = { '+': 'plus', '=': 'plus', '-': 'minus', 0: 'fit' }[e.key]
+      if (cmd) change(cmd)
+    },
+    destroy() {
+      observer.disconnect()
+      svg.on('.zoom', null)
+    },
+  }
+}

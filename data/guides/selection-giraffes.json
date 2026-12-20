@@ -1,0 +1,19 @@
+{
+  "id": "selection-giraffes",
+  "answer": "If a heritable trait helps some animals leave more offspring, it can become more common over generations. In the museum’s example, better access to food could favor giraffes with longer necks.",
+  "background": "Natural selection concerns differences among individuals in a population. The example begins with animals that already differ in neck length. Suppose some can reach food that others cannot, and that the difference affects how many surviving offspring they produce.",
+  "why": "The change of interest occurs across generations. Watching a single animal reach higher tells us little about selection. Researchers would need evidence about variation, inheritance and reproductive success to connect the behavior to a lasting change in the population.",
+  "evidence": "Follow the steps of the Natural History Museum’s example. Identify the starting variation, the possible advantage in reaching food and the consequence for offspring. Treat the scenario as an explanation of a mechanism. The historical reasons for a particular species’ traits require further evidence.",
+  "connections": [
+    {
+      "topic": "biodiversity",
+      "reason": "The starting variation in this example is diversity within one species. A census that recorded only the species name would miss it."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Heritable trait",
+      "meaning": "A characteristic for which some of the differences among individuals can be passed from one generation to the next."
+    }
+  ]
+}

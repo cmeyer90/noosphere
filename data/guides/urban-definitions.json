@@ -1,0 +1,13 @@
+{
+  "id": "urban-definitions",
+  "answer": "Countries can use different rules to define an urban area. Two reported urban population shares may reflect different classification rules as well as differences in where people live.",
+  "background": "An urban population share is a fraction. Its numerator counts people living in places classified as urban. Its denominator counts the total population. The numerator depends on how the statistical agency draws a boundary or decides which settlements qualify.",
+  "why": "Imagine two otherwise identical towns. A population threshold might include one in a country’s urban total, while an administrative rule elsewhere excludes the other. The apparent difference can arise even though the towns themselves have the same number of residents.",
+  "evidence": "The World Bank article compares national definitions. Before using a figure, identify the classification rule, the geographic unit and the year. Then check whether the series preserves the national definition or applies a common method across countries.",
+  "connections": [
+    {
+      "topic": "dataset-documentation",
+      "reason": "Recording the rule used to label a settlement as urban makes a comparison easier to audit. Dataset documentation can preserve that rule alongside the numbers."
+    }
+  ]
+}

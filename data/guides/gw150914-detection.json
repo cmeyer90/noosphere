@@ -1,0 +1,106 @@
+{
+  "id": "gw150914-detection",
+  "answer": "On September 14, 2015, at 09:50:45 UTC, the two Advanced LIGO detectors in Livingston, Louisiana, and Hanford, Washington, registered GW150914. It was the first direct detection of gravitational waves, produced as two black holes merged.",
+  "background": "GW150914 is the name of an event. “GW” stands for gravitational wave, a ripple in spacetime. The six digits give the date the ripple reached Earth, in year, month, day order. A pair of black holes had spiraled around each other, collided and settled into a single black hole. The disturbance traveled outward and briefly changed the distances that two instruments on Earth were measuring.",
+  "why": "Imagine trying to learn about a collision that gives off no light you can see. A telescope that relies on light has very little to work with. LIGO gave astronomers another way to observe it. Earlier studies of shrinking stellar orbits had given indirect evidence for gravitational waves. Here researchers measured a passing wave itself and saw the changing motion of a pair of black holes in its shape.",
+  "evidence": "Start with the first row of Figure 1 in the discovery paper. H1 is Hanford and L1 is Livingston. Each trace is a filtered measurement. Look for the cycles getting closer together and stronger, then fading. Compare those measurements with the predicted waveforms in the second row. The short interval between sites, agreement in shape and separate checks for background noise all enter the case for an astrophysical signal.",
+  "connections": [
+    {
+      "topic": "spectroscopy",
+      "reason": "A spectrum reveals matter through missing wavelengths of light. LIGO reveals motion through a changing rhythm in time. Both let us infer properties of a distant object from the shape of a signal."
+    },
+    {
+      "topic": "orbits",
+      "reason": "Kepler’s laws describe motion in an orbit. The black holes in this event lost energy to gravitational waves, so their orbit tightened and sped up. The growing frequency of the signal records that change."
+    },
+    {
+      "topic": "exoplanets",
+      "reason": "In a transit, astronomers look for a small change in starlight. Here they looked for a tiny change in length. Both measurements become useful when a physical model explains their pattern."
+    },
+    {
+      "topic": "the-web",
+      "reason": "The public release includes the observations, numerical predictions and separate traces from two sites. Sharing the files lets a reader compare the evidence directly, a practical use of the Web’s original purpose."
+    }
+  ],
+  "terms": [
+    {
+      "term": "LIGO",
+      "meaning": "The Laser Interferometer Gravitational-Wave Observatory. Its US detectors compare how far laser light travels along two perpendicular arms."
+    },
+    {
+      "term": "Strain",
+      "meaning": "A fractional change in length. One way to picture it is to divide a change in distance by the original distance. It has no units."
+    },
+    {
+      "term": "Chirp",
+      "meaning": "A signal whose frequency rises with time. As the black holes circle faster, the peaks in the signal draw closer together."
+    },
+    {
+      "term": "UTC",
+      "meaning": "Coordinated Universal Time, the shared clock used to compare the two observations."
+    },
+    {
+      "term": "Interferometer",
+      "meaning": "An instrument that splits and recombines light. The resulting pattern reveals tiny differences between the paths the light traveled."
+    }
+  ],
+  "sections": [
+    {
+      "heading": "How can a laser register a ripple in spacetime?",
+      "text": "At each observatory, a beam of light splits in two. The beams travel down perpendicular arms, bounce off mirrors and meet again. As a wave passes, one arm can stretch slightly while the other shrinks. The beams then return at slightly different stages of their oscillation. Their combined light changes, and that change can be measured.",
+      "cite": [
+        3
+      ]
+    },
+    {
+      "heading": "Why use two detectors?",
+      "text": "A disturbance at one observatory could imitate a short signal. A wave arriving from space should reach both sites within the time it takes light to travel between them. The Livingston signal arrived first. The team also checked local environmental records and estimated how often unrelated noise might line up by chance.",
+      "cite": [
+        1,
+        2
+      ]
+    },
+    {
+      "heading": "How does a trace become evidence for black holes?",
+      "text": "The instruments measured a change in distance. The interpretation came from comparing that pattern with predictions of general relativity. A tightening orbit produces a rising frequency. The merger produces the strongest part of the signal, followed by a rapid decay as the new black hole settles. The fit across all three stages supports the merger interpretation.",
+      "cite": [
+        1,
+        2
+      ]
+    },
+    {
+      "heading": "What remains uncertain?",
+      "text": "The time and observatories can be identified directly in the event record. The masses of the two objects and their distance come from fitting a model, so the authors report intervals for them. Two detectors also leave a broad range of possible positions on the sky. The signal alone does not give a photograph or a precise address.",
+      "cite": [
+        1,
+        2
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "author": "B. P. Abbott et al. · LIGO and Virgo collaborations",
+      "title": "Observation of Gravitational Waves from a Binary Black Hole Merger",
+      "url": "https://arxiv.org/pdf/1602.03837#page=2",
+      "locator": "Physical Review Letters 116, 061102 (2016). Abstract, Figure 1 and caption, sections II, IV and V."
+    },
+    {
+      "author": "LIGO Laboratory · Caltech",
+      "title": "What is an interferometer?",
+      "url": "https://www.ligo.caltech.edu/page/what-is-interferometer",
+      "locator": "Explanation of the beam splitter, returning light and changing arm lengths."
+    },
+    {
+      "author": "LIGO and Virgo collaborations",
+      "title": "Numerical data for Figure 1",
+      "url": "https://dcc.ligo.org/LIGO-G1600204-v6/public",
+      "locator": "Document G1600204, version 6. Filtered H1 and L1 observations and the shifted, inverted H1 series in Fig1_Data.zip."
+    },
+    {
+      "author": "Gravitational Wave Open Science Center",
+      "title": "GW150914 event record",
+      "url": "https://gwosc.org/events/GW150914/",
+      "locator": "Figure 1, top row. Arrival delay, uncertainty, filtering and detector orientation."
+    }
+  ]
+}

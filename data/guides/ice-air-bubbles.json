@@ -1,0 +1,17 @@
+{
+  "id": "ice-air-bubbles",
+  "answer": "Tiny air bubbles sealed inside the ice preserve samples of an earlier atmosphere. Researchers can measure gases in the bubbles and compare them with other climate clues in the ice around them.",
+  "background": "An ice core is a long cylinder taken from a glacier or ice sheet. Layers of snow accumulate and become compressed. As the spaces between grains close up, pockets of air become trapped. A laboratory can recover some of that gas from a small sample of the core.",
+  "why": "A thermometer record cannot go back before people kept measurements. A sealed air sample lets researchers ask which gases were present much earlier. It also lets them compare changes in the atmosphere with changes inferred from the ice itself.",
+  "evidence": "NOAA describes two kinds of evidence in the same core. The gas in a bubble is a sample of air. The composition of the ice around it carries other information about the climate. Keeping the sample and the surrounding material separate is the first step in interpreting the record.",
+  "connections": [
+    {
+      "topic": "photosynthesis",
+      "reason": "Carbon dioxide preserved in old air is also the source of carbon that plants incorporate into sugars. The two topics connect a measurement of the atmosphere to a process that exchanges carbon with it."
+    },
+    {
+      "topic": "sea-level",
+      "reason": "Ice cores and sea level records both require a time axis. A satellite observation has an observation date, while a sample from a core needs a model to estimate its age."
+    }
+  ]
+}

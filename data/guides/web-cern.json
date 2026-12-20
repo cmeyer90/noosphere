@@ -1,0 +1,17 @@
+{
+  "id": "web-cern",
+  "answer": "Tim Berners-Lee proposed the World Wide Web at CERN in 1989 to help researchers at different institutions share information automatically.",
+  "background": "Imagine researchers who move between universities and a shared laboratory. They use different computers, work on overlapping experiments and need to follow references from one document to another. A common system of linked information could let them navigate that work across institutional boundaries.",
+  "why": "The design problem explains why a link is so central to the Web. A reader can follow a reference to a resource maintained elsewhere. In this library, following a citation to a paper or dataset is a direct example of that idea.",
+  "evidence": "Check CERN’s opening account of the proposal. Identify the person, the laboratory, the year and the community the proposal was intended to help. Keep those details distinct from later milestones in the public release of Web software.",
+  "connections": [
+    {
+      "topic": "gravitational-waves",
+      "reason": "LIGO makes the measured signals and a companion paper available at separate addresses. Following those links lets a reader compare the article with the data behind its first figure."
+    },
+    {
+      "topic": "unicode",
+      "reason": "Research documents travel across languages as well as institutions. Unicode gives people a common way to represent the characters in those documents."
+    }
+  ]
+}

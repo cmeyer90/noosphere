@@ -1,0 +1,27 @@
+{
+  "id": "cedilla-sequences",
+  "answer": "Yes. A capital Ç can be represented by one precomposed character or by a capital C followed by a combining cedilla. Unicode treats the two representations as canonically equivalent.",
+  "background": "Text on a screen is drawn from numerical identifiers called code points. A reader sees one letter in Ç. A program might encounter U+00C7, or it might encounter U+0043 followed by U+0327. The latter sequence instructs the text system to add a cedilla to the preceding C.",
+  "why": "Two entries that look identical can fail a comparison of their underlying sequences. That can cause duplicate names or missed search results. A shared normalization rule gives software a consistent basis for comparison while retaining the cedilla.",
+  "evidence": "In Unicode Standard Annex #15, locate the combining-sequence example in Figure 1. Compare the number of code points on each side with the displayed letter. The standard states the relationship between those representations.",
+  "connections": [
+    {
+      "topic": "the-web",
+      "reason": "A page author, a browser and a search index may receive the same word in different representations. A shared text standard makes agreement possible."
+    },
+    {
+      "topic": "rosetta-stone",
+      "reason": "Counting written signs, languages and stored code points answers three different questions. The Rosetta Stone offers a historical example of why the first two should be distinguished."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Code point",
+      "meaning": "A numerical position in the Unicode codespace, usually written as U+ followed by hexadecimal digits."
+    },
+    {
+      "term": "Canonical equivalence",
+      "meaning": "A relationship defined by Unicode between sequences representing the same abstract text."
+    }
+  ]
+}

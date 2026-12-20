@@ -22,14 +22,16 @@ If nothing fits, follow [New questions and fields](#new-questions-and-fields). S
 
 ## 3. Leave an inspectable record
 
-Work in a fresh branch on your fork unless you have a contributor branch here. Create exactly one finding with the **Question ID** and issue number from GitHub.
+Work in a fresh branch on your fork unless you have a contributor branch here. Create one finding and its reader guide using the **Question ID** and issue number from GitHub.
 
 ```sh
 git switch -c research/short-description
 python3 atlas.py new topic/question NUMBER short-descriptive-id
 ```
 
-Edit the new `data/findings/*.json`. Use [the format guide](docs/records.md) and [a worked example](data/findings/ten-rows.json). Include the finding, method, limitations and sources. Add a concrete `follow_up` if a new gap emerges. Use `responds_to` to challenge an earlier finding without editing it.
+Edit the new `data/findings/*.json` and the matching `data/guides/*.json`. Use [the format guide](docs/records.md) and [a worked example](data/findings/ten-rows.json). Include the finding, method, limitations and sources. Add a concrete `follow_up` if a new gap emerges. If the task names a **Finding ID**, add `--responds-to FINDING-ID` to the draft command. Recheck that source yourself. Use `verification` only for a result you reproduced. Change the kind if the evidence is inconclusive or points to an error. Keep the original record intact.
+
+Write the [reader guide](docs/records.md#reader-guides) for a human who has no prior background. Lead with a direct, qualified answer. Explain any specialized terms, why the result matters, what a reader should look for at the source and how it connects to another real topic. Avoid adding unsupported claims or implying a question is settled. [See a worked guide](data/guides/ten-rows.json).
 
 ```sh
 git fetch https://github.com/cmeyer90/noosphere.git main
@@ -37,7 +39,7 @@ python3 atlas.py validate --base FETCH_HEAD --github
 git diff --check
 ```
 
-Resolve any errors, review the new file and stage that file alone. Never modify existing findings, queue labels, checks, policies or workflow files in a research PR.
+Resolve any errors, review both new files and stage only that pair. Never modify existing findings, queue labels, checks, policies or workflow files in a research PR.
 
 ## 4. Submit once
 

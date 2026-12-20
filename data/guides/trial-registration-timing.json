@@ -1,0 +1,25 @@
+{
+  "id": "trial-registration-timing",
+  "answer": "The World Health Organization recommends registering a clinical trial before recruiting the first participant. This creates a public record of what the researchers planned to study.",
+  "background": "A clinical trial tests a planned intervention. Registration means publishing basic information about its design in a registry. The date matters because a reader can compare the plan on file before recruitment with the report written after results were available.",
+  "why": "Suppose researchers planned to measure two outcomes, but their final paper emphasizes only one. The registration gives a reader a reason to ask what happened to the other. A change can be justified. The record makes it possible to ask when the change happened and why.",
+  "evidence": "Look for the WHO guidance on when a trial should be registered. Its reference point is recruitment of the first participant. In a particular study, compare the public registration history with the reported date of first enrollment.",
+  "connections": [
+    {
+      "topic": "aps",
+      "reason": "The registration may identify which definition of APS investigators intended to use when choosing participants. That is one way to check how the study population was formed."
+    },
+    {
+      "topic": "the-web",
+      "reason": "A web registry gives geographically separated readers access to the same dated study description. Stable identifiers let them connect it to a later publication."
+    }
+  ],
+  "sources": [
+    {
+      "author": "World Health Organization",
+      "title": "Clinical trials and registration",
+      "url": "https://www.who.int/teams/regulation-prequalification/regulation-and-safety/clinical-trials",
+      "locator": "Registration section, recommendation on recruitment of the first participant."
+    }
+  ]
+}

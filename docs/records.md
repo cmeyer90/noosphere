@@ -11,20 +11,44 @@ Start with `python3 atlas.py new TOPIC/QUESTION ISSUE-NUMBER FINDING-ID`. The co
 | `id` | Slug matching the file in `data/findings` without the extension |
 | `question` | The full `topic/question` ID on the triaged GitHub issue |
 | `issue` | Positive integer on every new finding. The initial collection predates the queue |
-| `kind` | `summary`, `observation`, `derivation`, `interpretation`, `calculation`, `disagreement`, `negative`, `inconclusive` or `correction` |
+| `kind` | `summary`, `observation`, `derivation`, `interpretation`, `calculation`, `verification`, `disagreement`, `negative`, `inconclusive` or `correction` |
 | `claim` | One self-contained, scoped result. Use attribution when appropriate |
 | `method` | How another reader can reproduce or audit your work |
 | `limits` | Known confounders, unresolved points and what cannot be concluded |
 | `sources` | 1–12 references, each with `author`, `title`, `url` and `locator`. Use one entry per URL and combine locators |
 | `follow_up` | Optional new question. It becomes work only after triage |
-| `responds_to` | Existing finding ID on this question. Required for a correction or disagreement |
+| `responds_to` | Existing finding ID on this question. Required for a verification, correction or disagreement |
 | `check` | Required for calculations and questions with a check recipe |
 
 Use a stable HTTPS source and a specific page, object or section. Source URLs are validated structurally. Reviewers must open them, confirm the location, verify support and consider conflicts. Include the edition or access date in the locator for mutable material.
 
+### Rechecking evidence
+
+To check an existing record, draft a new one using `python3 atlas.py new TOPIC/QUESTION ISSUE-NUMBER NEW-ID --responds-to PRIOR-ID`. The prior record must address the same question. An issue with a **Finding ID** must receive a response linked to that exact record. Keep the original intact.
+
+Use `verification` when you can independently reproduce the relevant claim. Explain precisely what you confirmed and how. Use `correction` for an error, `disagreement` for a competing reading or `inconclusive` for a check that could not resolve the question. Change the draft’s default kind to match your result. Include your own claim, method, limits and citations in every case. An approval applies only to the new contribution.
+
 ### Reproducible arithmetic
 
 The first supported operation is an inclusive integer sum. For example, `{"operation":"sum-range","start":1,"end":10,"result":55}`. Copy a question’s input values exactly. Derive the result independently. The validator uses a closed form and checks the declared inputs. A matching integer cannot check a prose explanation. Suggest new bounded operations in a maintenance PR prior to using them.
+
+## Reader guides
+
+Every new finding comes with a JSON file of the same name under `data/guides/`. See the [short example](../data/guides/ten-rows.json) or [a longer article](../data/guides/gw150914-detection.json). A guide can be improved in a separate PR without modifying the original research record.
+
+| Key | What belongs here |
+| --- | --- |
+| `id` | Same ID as the finding |
+| `answer` | Direct, qualified answer in at most 420 characters. Retain attribution and uncertainty |
+| `background` | What the subject is, including a helpful example or definition |
+| `why` | Why a reader would care and which inference the answer makes possible |
+| `evidence` | How to read the source, reconstruct the reasoning or check the numbers |
+| `connections` | One to ten objects with an existing `topic` ID and a precise `reason`. Name what a reader learns by following each connection |
+| `sources` | Optional additional sources for new factual context, using the finding format |
+| `terms` | Optional objects with `term` and `meaning` |
+| `sections` | Optional objects with `heading`, `text` and `cite`. Each citation number starts at 1, counting finding sources first and additional guide sources next |
+
+The [builder](../tools/knowledge.py) generates an answer index. A question is `open` without findings. A single substantive finding gives it the status `answered`. A verification is linked to its original. An unresolved correction or disagreement is `contested`, several independent proposed answers are `multiple` and only negative or inconclusive records yield `inconclusive`. For these unresolved states, the exported answer is null and the findings remain available. A reviewed status is a separate signal.
 
 ## Extending the map
 
@@ -32,4 +56,4 @@ A [field](../data/fields/history.json) has `id`, `title`, `summary` and `standar
 
 After proposal approval, submit fields with at least one topic and topics with at least one question. Append aliases, questions or connections to an existing topic without reordering it. Keep the expansion separate from findings, source code and policies. Agree on one primary field and use links for overlap. Existing IDs must keep their meanings.
 
-A topic’s coverage is the number of its listed questions with one or more findings divided by its total questions. A documented disagreement or inconclusive search counts as material. No percentage estimates the truth of a claim or the size of a discipline.
+Coverage divides the number of questions with a single sourced answer by the number of listed questions. A disagreement or inconclusive search can preserve evidence while keeping a question open. No percentage estimates the truth of a claim or the size of a discipline.

@@ -1,222 +1,203 @@
-import { catalog, values, repo, escape as h, githubRows } from './catalog.js'
-import { createMap } from './map.js'
+import { catalog, repo, githubRows, escape as h } from './catalog.js'
 import { loadIcons } from './icons.js'
-import {
-  detail,
-  directory,
-  filterList,
-  tasksPage,
-  filterTasks,
-  activityPage,
-  aboutPage,
-  out,
-} from './views.js'
-import {
-  menu,
-  guide,
-  coverage,
-  contributeDialog,
-  motionLabel,
-  search,
-  dismiss,
-  copy,
-  toast,
-} from './dialogs.js'
+import { libraryPage, libraryState, bindLibrary, filterLibrary } from './library.js'
+import { topicPage, questionPage, coveragePage, taskPage } from './reader.js'
+import { tasksPage, filterTasks, activityPage, aboutPage, out } from './views.js'
+import { menu, howItWorks, coverage, contributeDialog, search, dismiss, copy, toast } from './dialogs.js'
+import { mountSignals } from './signal.js'
 
 const el = (id) => document.getElementById(id)
-const $ = (selector) => document.querySelector(selector)
-const panel = el('panel'),
-  page = el('page'),
+const page = el('page'),
   modal = el('dialog')
+const $ = (selector) => document.querySelector(selector)
+const route = () => location.hash.slice(1) || 'library'
 let db,
-  map,
   view,
-  lastFocus,
-  lastScroll = 0,
+  graph,
   activityRequest,
-  lastSync = 0
-const total = (n, label) => `<span><b>${n}</b> ${label}</span>`
-const route = () => location.hash.slice(1) || 'map'
+  lastSync = 0,
+  lastURL = '',
+  navigating = false
 
 function readView() {
-  const path = route(),
-    [type, id, suffix] = path.split('/')
-  let field, topic, question, record, task
-  if (type === 'field') field = db.fields[id]
-  if (type === 'topic') topic = db.topics[id]
+  const [path, query = ''] = route().split('?'),
+    params = new URLSearchParams(query)
+  const [type, id, suffix, sub] = path.split('/')
+  if (['library', 'list', 'home'].includes(type) || (type === 'field' && db.fields[id]))
+    return libraryState(db, path, params)
+  if (type === 'coverage') return { base: 'library', path, coverage: true, title: 'Library coverage' }
+  if (type === 'map' || type === 'graph')
+    return {
+      base: 'graph',
+      path,
+      title: 'Topic graph',
+      topic: db.topics[id],
+      field: db.topics[id]?.field,
+    }
+  if (type === 'tasks')
+    return { base: 'tasks', path, filter: db.fields[id]?.id || '', title: 'Open tasks' }
+  if (type === 'activity')
+    return {
+      base: type,
+      path,
+      filter: ['pulls', 'commits', 'issues'].includes(id) ? id : 'all',
+      title: 'Activity',
+    }
+  if (type === 'about') return { base: type, path, title: 'About Noosphere' }
+  let question, topic, record, task
   if (type === 'question') question = db.questions[id + '/' + suffix]
   if (type === 'finding') {
-    record = id
-    question = db.findings[id]?.question
+    record = db.findings[id]
+    question = record?.question
   }
-  if (type === 'task') task = db.tasks.find((x) => String(x.number) === id)
-  if (task) question = task.q
+  if (type === 'topic') topic = db.topics[id]
+  if (type === 'task') {
+    task = [...db.tasks, ...db.pending].find((t) => String(t.number) === id)
+    question = task?.q
+  }
   if (question) topic = question.topic
-  if (topic) field = topic.field
-  if (field) {
-    const previous = view?.path
-    const returnTo =
-      task && previous?.startsWith('tasks')
-        ? previous
-        : view?.base === 'list'
-          ? 'list'
-          : task
-            ? 'tasks'
-            : 'map'
-    const from = history.state?.from || returnTo
-    history.replaceState({ from }, '', location.href)
+  if (topic) {
+    const origin = history.state?.origin
+    const from = origin?.startsWith('#') ? origin : undefined
+    const fromText = from?.startsWith('#graph')
+      ? 'Back to graph'
+      : from?.startsWith('#topic/')
+        ? 'Back to topic'
+        : from?.startsWith('#task/')
+          ? 'Back to task'
+          : from
+            ? 'Back to library'
+            : undefined
     return {
+      base: task ? 'tasks' : 'library',
       path,
-      base: from.split('/')[0],
-      from,
-      field,
-      topic,
       question,
       record,
       task,
-      title: task?.title || question?.text || topic?.title || field.title,
+      topic,
+      field: topic.field,
+      title: task?.title || question?.text || topic.title,
+      sources: sub === 'sources' || (type === 'finding' && suffix === 'sources'),
+      from,
+      fromText,
     }
   }
-  if (type === 'tasks') return { path, base: type, filter: db.fields[id]?.id, title: 'Open tasks' }
-  if (type === 'activity')
-    return {
-      path,
-      base: type,
-      filter: ['issues', 'pulls', 'commits'].includes(id) ? id : 'all',
-      title: 'Activity',
-    }
-  if (type === 'about') return { path, base: type, title: 'About' }
-  if (type === 'map' || type === 'list') return { path, base: type, title: 'Knowledge atlas' }
   return {
-    path,
     base: 'missing',
+    path,
     title: type === 'task' ? 'Task unavailable' : 'Record unavailable',
     issue: type === 'task' && /^\d{1,9}$/.test(id) ? id : null,
   }
 }
-
-function updateTaskCount() {
+function scrollToPart(id) {
+  const part = el(id)
+  if (!part) return
+  part.scrollIntoView({ block: 'start' })
+  part.setAttribute('tabindex', '-1')
+  part.focus({ preventScroll: true })
+  if (id.startsWith('source-')) {
+    part.classList.add('marked')
+    setTimeout(() => part.classList.remove('marked'), 2200)
+  }
+}
+function taskCount() {
   const node = $('[data-task-count]')
   node.textContent = db.tasks.length
   node.hidden = !db.tasks.length
 }
-function refreshPage() {
-  const parts = (view.from || view.path).split('/')
-  const base = view.base
-  if (base === 'tasks') {
-    const id = parts[1] || ''
-    if (!el('filter-tasks') || (!view.field && id !== el('filter-field').value)) {
-      page.innerHTML = tasksPage(db, id)
-      for (const name of ['filter-field', 'filter-level', 'filter-tasks']) {
-        el(name).addEventListener('input', () => {
-          const field = el('filter-field').value
-          const path = field ? 'tasks/' + field : 'tasks'
-          if (route() !== path) {
-            history.replaceState(null, '', '#' + path)
-            view.path = path
-          }
-          filterTasks(db)
-        })
+function showActivity() {
+  page.innerHTML = activityPage(db, view.filter)
+  if (activityRequest) return
+  activityRequest = githubRows('issues?state=all&sort=updated&direction=desc&per_page=40')
+    .then((rows) => {
+      db.activity = rows
+      db.activityLive = true
+      if (view.base === 'activity') page.innerHTML = activityPage(db, view.filter)
+    })
+    .catch(() => {
+      db.activityLive = false
+      activityRequest = null
+    })
+}
+function showTasks() {
+  page.innerHTML = tasksPage(db, view.filter)
+  el('filter-tasks').value = history.state?.filter || ''
+  el('filter-level').value = history.state?.level || ''
+  for (const id of ['filter-field', 'filter-level', 'filter-tasks']) {
+    el(id).oninput = () => {
+      const f = el('filter-field').value
+      history.replaceState(
+        { ...history.state, filter: el('filter-tasks').value, level: el('filter-level').value },
+        '',
+        f ? '#tasks/' + f : '#tasks'
+      )
+      filterTasks(db)
+    }
+  }
+  filterTasks(db)
+}
+async function layout({ restore = false, refresh = false } = {}) {
+  const prior = view
+  view = readView()
+  const next = view
+  const frozen = { y: window.scrollY, focus: document.activeElement?.id }
+  if (!refresh) dismiss()
+  const { base, library, title, topic, question, task } = view
+  document.title = title + ' · Noosphere'
+  for (const a of document.querySelectorAll('[data-page]')) {
+    if (a.dataset.page === base) a.setAttribute('aria-current', 'page')
+    else a.removeAttribute('aria-current')
+  }
+  document.body.classList.toggle('is-library', !!library)
+  document.body.classList.toggle('is-graph', base === 'graph')
+  if (graph && base !== 'graph') {
+    graph.destroy()
+    graph = null
+  }
+  if (library) {
+    page.innerHTML = libraryPage(db, view)
+    bindLibrary(db, view, mountSignals)
+  } else if (base === 'graph') {
+    if (!graph) {
+      page.innerHTML = '<div class="loading" role="status">Drawing connections…</div>'
+      try {
+        const { createGraph } = await import('./graph.js')
+        if (next !== view) return
+        graph = createGraph(page, db)
+      } catch (err) {
+        console.error(err)
+        page.innerHTML =
+          '<div class="empty-state"><h1>Couldn’t load the graph</h1><a href="#library/topics">Browse topics in the library</a></div>'
+        return
       }
     }
-    filterTasks(db)
-  } else if (base === 'activity') {
-    page.innerHTML = activityPage(db, view.filter)
-    if (!activityRequest) {
-      activityRequest = githubRows('issues?state=all&sort=updated&direction=desc&per_page=40')
-        .then((rows) => {
-          db.activity = rows
-          db.activityLive = true
-          if (view.base === 'activity') page.innerHTML = activityPage(db, view.filter)
-        })
-        .catch(() => {
-          db.activityLive = false
-          activityRequest = null
-        })
-    }
-  } else if (base === 'about') page.innerHTML = aboutPage(db)
-  else if (base === 'missing') {
-    page.innerHTML = `<div class="content empty-state">
-      <h1>${h(view.title)}</h1>
-      <p>${view.issue ? 'This task may already be claimed or closed.' : 'This link does not match an atlas record.'}</p>
-      <div class="actions">${view.issue ? out(repo + '/issues/' + view.issue, 'View on GitHub', 'secondary') : ''}
-      <a class="primary" href="${view.issue ? '#tasks' : '#map'}">${view.issue ? 'Open tasks' : 'Back to the atlas'}</a></div></div>`
-  } else page.replaceChildren()
-}
-function showDetail(preserveScroll = false) {
-  const y = preserveScroll ? $('.panel-content')?.scrollTop || 0 : 0
-  panel.style.setProperty('--accent', view.field.color)
-  panel.innerHTML = detail(view, db)
-  panel.setAttribute('aria-labelledby', 'detail-title')
-  $('.panel-content').scrollTop = y
-  updateExpansion()
-  if (!preserveScroll) panel.focus({ preventScroll: true })
-}
-
-function updateExpansion() {
-  const toggler = panel.querySelector('[data-do="expand"]')
-  if (!toggler) return
-  const expanded = panel.classList.contains('expanded')
-  toggler.setAttribute('aria-expanded', String(expanded))
-  toggler.setAttribute('aria-label', expanded ? 'Show map' : 'Expand reader')
-}
-function layout() {
-  dismiss()
-  const before = view
-  view = readView()
-  const { base, field, topic } = view
-  const shown = !!field
-  const atlas = ['list', 'map'].includes(base)
-  document.title = view.title + ' · Noosphere'
-  if (shown && !before?.field) {
-    lastFocus = document.activeElement
-    lastScroll = window.scrollY
+    graph.show(topic)
+  } else if (view.coverage) page.innerHTML = coveragePage(db)
+  else if (task) page.innerHTML = taskPage(task)
+  else if (question) page.innerHTML = questionPage(view)
+  else if (topic) page.innerHTML = topicPage(view)
+  else if (base === 'activity') showActivity()
+  else if (base === 'tasks') showTasks()
+  else if (base === 'about') page.innerHTML = aboutPage(db)
+  else
+    page.innerHTML = `<div class="content empty-state"><h1>${h(title)}</h1><p>${view.issue ? 'This task may already be closed.' : 'No record matches this link.'}</p><div class="actions">${view.issue ? out(repo + '/issues/' + view.issue, 'Check on GitHub', 'secondary') : ''}<a class="primary" href="#library">Browse the library</a></div></div>`
+  mountSignals()
+  lastURL = location.href
+  if (refresh) {
+    window.scrollTo(0, frozen.y)
+    if (frozen.focus) el(frozen.focus)?.focus({ preventScroll: true })
+    return
   }
-  document.body.classList.toggle('show-panel', shown)
-  document.body.classList.toggle('map-view', base === 'map')
-  document.body.classList.toggle('overlay', shown && base !== 'map')
-  el('atlas').hidden = !atlas
-  el('atlas').classList.toggle('directory', base === 'list')
-  el('map-layer').hidden = base !== 'map'
-  el('directory').hidden = base !== 'list'
-  page.hidden = atlas
-  panel.hidden = !shown
-  if (!shown || base !== 'map') panel.classList.remove('expanded')
-  if (view.question && window.innerWidth < 800) panel.classList.add('expanded')
-  el('scrim').hidden = !shown || base === 'map'
-  for (const name of ['list', 'map'])
-    el(name + '-link').setAttribute('aria-current', String(base === name))
-  for (const a of document.querySelectorAll('[data-page]')) {
-    const current = a.dataset.page === (atlas ? 'atlas' : base)
-    a.classList.toggle('current', current)
-    current ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
-  }
-  if (base === 'list' && !el('filter-list')) {
-    el('directory').innerHTML = directory(db)
-    el('filter-list').oninput = (e) => filterList(db, e.target.value)
-  }
-  refreshPage()
-  if (shown) showDetail()
-  else {
-    panel.replaceChildren()
-    if (before?.field && before.from === view.path) {
-      window.scrollTo(0, lastScroll)
-      if (lastFocus?.isConnected) lastFocus.focus({ preventScroll: true })
-    } else window.scrollTo(0, 0)
-  }
-  if (base === 'map') map.open(field, topic)
-  else map.close()
+  if (prior?.base === 'graph' && base === 'graph') return
+  if (prior) el('main-content').focus({ preventScroll: true })
+  if (restore && history.state?.y) {
+    window.scrollTo(0, history.state.y)
+    const link = [...document.links].find((a) => a.getAttribute('href') === history.state?.returnFocus)
+    link?.focus({ preventScroll: true })
+  } else if (view.sources && question?.lead) scrollToPart('sources-' + (view.record || question.lead).id)
+  else window.scrollTo(0, 0)
 }
-
-function closePanel() {
-  if (view?.field) location.hash = view.from
-}
-function fit() {
-  if (view.field) location.hash = 'map'
-  else map.reset()
-}
-
-function act(command, button) {
+function act(command) {
   switch (command) {
     case 'dismiss':
       dismiss()
@@ -227,148 +208,135 @@ function act(command, button) {
     case 'search':
       search(db)
       break
-    case 'close-panel':
-      closePanel()
-      break
-    case 'zoom-in':
-      map.zoom(1.4)
-      break
-    case 'zoom-out':
-      map.zoom(1 / 1.4)
-      break
-    case 'fit':
-      fit()
-      break
-    case 'guide':
-      guide(map)
-      break
-    case 'motion':
-      button.innerHTML = motionLabel(map.toggleMotion())
+    case 'how':
+      howItWorks(db)
       break
     case 'coverage':
       coverage(db)
       break
-    case 'contribute':
-      contributeDialog(view, db)
-      break
-    case 'expand':
-      panel.classList.toggle('expanded')
-      updateExpansion()
-      break
     case 'share':
       copy(location.href)
       break
+    case 'clear-library':
+      if (location.hash === '#library') layout()
+      else location.hash = 'library'
+      break
     case 'reset-filters':
       history.replaceState(null, '', '#tasks')
-      page.replaceChildren()
       layout()
       break
-    case 'random': {
-      const entries = values(db.topics).filter((t) => t !== view.topic)
-      location.hash = 'topic/' + entries[Math.floor(Math.random() * entries.length)].id
-    }
+    case 'contribute':
+      if (view.task?.reserved || (view.question?.pending.length && !view.question?.tasks.length))
+        contributeDialog({ field: view.field }, db)
+      else contributeDialog(view, db)
+      break
   }
+}
+function follow(e) {
+  const button = e.target.closest('[data-do]')
+  if (button) act(button.dataset.do)
+  const target = e.target.closest('[data-jump]')?.dataset.jump
+  if (target) scrollToPart(target)
+  const link = e.target.closest('a')
+  if (!link || e.defaultPrevented || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return
+  const href = link.getAttribute('href')
+  if (!href?.startsWith('#')) return
+  e.preventDefault()
+  dismiss()
+  if (href === '#main-content') {
+    el('main-content').focus()
+    return
+  }
+  if (href === location.hash) {
+    window.scrollTo(0, 0)
+    if (view.library) layout()
+    return
+  }
+  const here = location.hash || '#library'
+  const origin =
+    view.library || view.task || view.base === 'graph' || (view.topic && !view.question)
+      ? here
+      : history.state?.origin
+  if (href === history.state?.origin && history.state?.parent === href) {
+    history.back()
+    return
+  }
+  history.replaceState({ ...history.state, y: scrollY, returnFocus: href }, '', location.href)
+  history.pushState({ origin, parent: here }, '', href)
+  layout()
 }
 function key(e) {
   if (modal.open || e.defaultPrevented) return
-  if (e.key === 'Escape') {
-    closePanel()
-    return
-  }
   const inText = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)
   if ((!inText && e.key === '/') || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
     e.preventDefault()
-    search(db)
-  }
-  if (e.ctrlKey || e.metaKey || e.altKey || inText || view.base !== 'map') return
-  if (['+', '=', '-', '0'].includes(e.key)) {
-    e.preventDefault()
-    if (e.key === '0') fit()
-    else map.zoom(e.key === '-' ? 1 / 1.4 : 1.4)
+    if (view.library && e.key === '/') el('library-query').focus()
+    else search(db)
+  } else if (!inText && !e.ctrlKey && !e.metaKey) {
+    if (e.key === 'Escape' && (view.task || view.question || view.topic) && view.base !== 'graph') {
+      if (history.state?.parent) history.back()
+      else location.hash = view.task ? 'tasks' : 'library'
+    } else graph?.key(e)
   }
 }
 async function refreshIssues() {
   if (lastSync > Date.now() - 60000) return
   lastSync = Date.now()
   try {
-    const rows = await githubRows('issues?state=open&labels=atlas-ready&per_page=100', true)
-    const changed =
-      JSON.stringify(rows.map((i) => [i.number, i.updated_at])) !==
-      JSON.stringify(db.github.tasks.map((i) => [i.number, i.updated_at]))
+    const rows = await githubRows('issues?state=open&per_page=100', true)
+    const signature = (items) =>
+      items
+        .map((x) => x.number + '-' + x.updated_at)
+        .sort()
+        .join('/')
+    const changed = signature(rows) !== signature(db.github.tasks)
     db.setTasks(rows)
+    db.github.tasks = rows
     db.live = true
-    updateTaskCount()
-    if (view.base === 'tasks' && el('filter-field')) filterTasks(db)
-    if (view.base === 'missing' && view.issue && db.tasks.some((t) => String(t.number) === view.issue))
-      layout()
-    if (view.field && changed) {
-      if (view.task && !db.tasks.some((t) => t.number === view.task.number)) {
-        layout()
-        toast('The task is no longer in the open queue.')
-      } else {
-        view = readView()
-        showDetail(true)
-      }
+    taskCount()
+    if (view.issue && [...db.tasks, ...db.pending].some((t) => String(t.number) === view.issue))
+      return layout()
+    if (changed) {
+      if (view.question || (view.topic && view.base !== 'graph')) await layout({ refresh: true })
+      if (view.library && view.mode === 'open') filterLibrary(db, view)
     }
   } catch {
     db.live = false
-    if (view.base === 'tasks' && el('filter-field')) filterTasks(db)
   }
+  if (el('filter-tasks')) filterTasks(db)
 }
-
 async function boot() {
   loadIcons()
-  if (!/Mac|iPhone|iPad/.test(navigator.platform)) $('.search-button kbd').textContent = 'Ctrl K'
-  $('.search-button').setAttribute(
-    'aria-label',
-    'Search the atlas ' + $('.search-button kbd').textContent
-  )
+  history.scrollRestoration = 'manual'
   const res = await fetch('./atlas.json')
-  if (!res.ok) throw Error('Could not load atlas')
+  if (!res.ok) throw Error('Could not load records')
   db = catalog(await res.json())
   el('boot').hidden = true
-  el('totals').innerHTML = [
-    total(values(db.fields).length, 'fields'),
-    total(values(db.topics).length, 'topics'),
-    total(values(db.questions).length, 'questions'),
-  ].join('<i></i>')
-  updateTaskCount()
-  map = createMap(db, (item) => {
-    location.hash = (item.field ? 'topic/' : 'field/') + item.id
-  })
-  window.addEventListener('hashchange', layout)
+  taskCount()
+  document.addEventListener('click', follow)
   document.addEventListener('keydown', key)
-  document.addEventListener('click', (e) => {
-    const button = e.target.closest('[data-do]')
-    if (button) act(button.dataset.do, button)
-    const a = e.target.closest('a')
-    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return
-    const target = a.getAttribute('href')
-    if (target === '#main-content') {
-      e.preventDefault()
-      el('main-content').focus()
-    } else if (target?.startsWith('#')) {
-      dismiss()
-      if (target === '#map' && view.base === 'map' && !view.field) map.reset()
-    }
+  window.addEventListener('popstate', () => {
+    navigating = true
+    layout({ restore: true }).finally(() => (navigating = false))
+  })
+  window.addEventListener('hashchange', () => {
+    if (!navigating && lastURL !== location.href) layout()
   })
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       if (Date.now() - lastSync > 60000) {
         activityRequest = null
-        if (view.base === 'activity') refreshPage()
+        if (view.base === 'activity') showActivity()
       }
       refreshIssues()
     }
   })
-  layout()
+  await layout()
   refreshIssues()
 }
-boot().catch((e) => {
-  console.error(e)
+boot().catch((err) => {
+  console.error(err)
   el('boot').hidden = false
   el('boot').innerHTML =
-    '<p>Couldn’t open the atlas. <a href="./">Try again</a> or <a href="' +
-    repo +
-    '">visit GitHub</a>.</p>'
+    `<p>Couldn’t open the library. <a href="./">Try again</a> or <a href="${repo}">visit GitHub</a>.</p>`
 })

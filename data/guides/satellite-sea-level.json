@@ -1,0 +1,13 @@
+{
+  "id": "satellite-sea-level",
+  "answer": "NASA’s satellite record of global mean sea level begins in 1993. Some local measurements from coastal tide gauges extend further back.",
+  "background": "Global mean sea level is an average across the ocean. A satellite can repeatedly measure the height of the ocean surface across large areas. A tide gauge records water level at a particular coast. The two instruments help answer different questions.",
+  "why": "The start of a particular instrument record can be mistaken for the start of a physical change. The year 1993 tells you the time span of this satellite series. A longer history requires other measurements, together with a clear account of how researchers combined them.",
+  "evidence": "Check the horizontal axis and the description of the satellite series on NASA’s page. Compare them with the paragraph about tide gauges. The short rises and falls on the graph occur on a different time scale from the overall trend.",
+  "connections": [
+    {
+      "topic": "ice-cores",
+      "reason": "Putting a satellite series beside a long climate history requires checking how each time scale was established and how frequently each instrument or sample represents conditions."
+    }
+  ]
+}

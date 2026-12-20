@@ -1,0 +1,23 @@
+{
+  "id": "nyaya-contact",
+  "answer": "In the Nyāya definition cited by the encyclopedia, perception arises through contact between a sense organ and its object. The definition includes further conditions, so contact alone does not settle what counts as valid perception.",
+  "background": "Nyāya is an Indian philosophical tradition concerned with reasoning and the sources of knowledge. Consider seeing a pot and later remembering it. Both episodes can concern the same pot. The account asks how the first kind of awareness arises through a present relation between the senses and the object.",
+  "why": "Two people can make the same statement for different reasons. One may have seen the object, while the other heard about it. An account of perception helps explain what distinguishes those routes to belief and what might justify relying on each.",
+  "evidence": "Go to the quoted translation of Nyāya-sūtra 1.1.4 in section 2.2. Identify the clause describing how a cognition originates. Then read the remaining qualifications. The finding isolates one part of a longer definition.",
+  "connections": [
+    {
+      "topic": "testimony",
+      "reason": "Seeing an object and learning about it from a speaker give different grounds for a belief. The account of testimony asks what extra reasons a hearer needs when relying on another person."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Cognition",
+      "meaning": "In this discussion, an episode of awareness of an object."
+    },
+    {
+      "term": "Nyāya-sūtra",
+      "meaning": "A foundational text of the Nyāya tradition, discussed here through a cited translation."
+    }
+  ]
+}

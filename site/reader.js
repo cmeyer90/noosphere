@@ -1,0 +1,229 @@
+import { icon } from './icons.js'
+import { values, repo, proposal, escape as h, plural } from './catalog.js'
+import {
+  fieldIcon,
+  out,
+  sourcePath,
+  sourceCard,
+  contribute,
+  pendingBlock,
+  taskBlock,
+  reviewAction,
+  issueForm,
+  relatedItem,
+  taskDetail,
+} from './views.js'
+import { pathTag, answerRow, gapRow, resultText, reviewLabel, fieldName, picture } from './library.js'
+
+const jump = (id, text, cls = 'text-link') => `<button class="${cls}" data-jump="${id}">${text}</button>`
+const share = `<button class="quiet" data-do="share">${icon('link', 16)} Copy link</button>`
+const back = (url, text) => `<a class="quiet back" href="${h(url)}">${icon('back', 16)} ${h(text)}</a>`
+const readerHead = (from, label) => `<div class="reader-bar">${back(from, label)}${share}</div>`
+const section = (title, content, id = '') =>
+  `<section class="reader-block" ${id ? 'id="' + id + '"' : ''}><h2>${h(title)}</h2>${content}</section>`
+const pending = (q) => q.tasks.map(taskBlock).join('') + q.pending.map(pendingBlock).join('')
+const trail = (t) =>
+  `<div class="topic-meta">${pathTag(t)}<a href="#graph/${t.id}">${icon('graph', 16)}View in graph</a></div>`
+function connected(t, guide) {
+  const custom = (guide?.connections || [])
+    .map((link) => ({
+      topic: t.related.find((e) => e.topic.id === link.topic)?.topic,
+      reason: link.reason,
+    }))
+    .filter((link) => link.topic)
+  const links = [...custom, ...t.related.filter((e) => !custom.some((l) => l.topic === e.topic))]
+  if (!links.length) return ''
+  return section(
+    'How this connects',
+    `<div class="relations">${links.map(relatedItem).join('')}</div>
+   <a href="#graph/${t.id}" class="text-link">${icon('graph', 17)} See these connections on the graph</a>`,
+    'connections'
+  )
+}
+function sources(f) {
+  const refs = f.references
+  return section(
+    plural(refs.length, 'source'),
+    `<ol class="reader-sources">${refs.map((s, i) => `<li id="source-${f.id}-${i + 1}"><span>${i + 1}</span>${sourceCard(s)}</li>`).join('')}</ol>`,
+    'sources-' + f.id
+  )
+}
+function record(f) {
+  const verification =
+    issueForm(f.question.id) +
+    '&finding=' +
+    f.id +
+    '&assignment=' +
+    encodeURIComponent(
+      'Recheck the evidence for ' +
+        f.id +
+        '. Describe what the cited source supports and which points remain uncertain.'
+    )
+  const dispute =
+    repo +
+    '/issues/new?template=correction.yml&finding=' +
+    f.id +
+    '&question=' +
+    encodeURIComponent(f.question.id)
+  const receipt = f.reviewed
+    ? out(repo + '/pull/' + f.reviewed.pr, 'Reviewed in PR #' + f.reviewed.pr)
+    : 'This finding is awaiting independent review.'
+  return `<details class="record" id="record-${f.id}">
+  <summary>${icon('document', 18)}Research record<span>${h(f.kind)}</span>${icon('down', 17)}</summary>
+  <dl><dt>Finding</dt><dd class="claim">${h(f.claim)}</dd>
+  <dt>Method</dt><dd>${h(f.method)}</dd><dt>Review</dt><dd>${receipt}</dd>
+  <dt>Permanent ID</dt><dd><code>${h(f.id)}</code></dd></dl>
+  <div class="more-links">
+  ${out(sourcePath('data/findings/' + f.id + '.json'), 'Original finding')}
+  ${f.guide ? out(sourcePath('data/guides/' + f.id + '.json'), 'Reader guide') : ''}
+  ${f.issue ? out(repo + '/issues/' + f.issue, 'Task #' + f.issue) : ''}
+  ${f.history.sha ? out(repo + '/commit/' + f.history.sha, 'Publication commit') : ''}</div></details>
+  <div class="more-links recheck">${out(verification, 'Recheck this finding')}${out(dispute, 'Challenge finding')}</div>`
+}
+function explanation(f) {
+  const g = f.guide
+  return `<div class="explanation" id="explanation-${f.id}">
+ ${f.id === 'gw150914-detection' ? '<div data-signal class="signal-box" id="signal"></div>' : ''}
+ ${g?.sections?.map((s) => section(s.heading, `<p>${h(s.text)} ${s.cite.map((n) => jump('source-' + f.id + '-' + n, '[' + n + ']', 'citation')).join(' ')}</p>`)).join('') || ''}
+ ${section('How we know', `<p>${h(g?.evidence || f.method)}</p>${f.check ? `<div class="calc">${icon('check', 17)}Verified sum · ${f.check.start} through ${f.check.end} = ${f.check.result.toLocaleString('en-US')}</div>` : ''}`, 'evidence-' + f.id)}
+ ${section('What this leaves open', `<p>${h(f.limits)}</p>${f.follow_up ? `<p>${h(f.follow_up)}</p>` : ''}`)}
+ ${sources(f)}${record(f)}</div>`
+}
+const terms = (g) =>
+  g?.terms?.length
+    ? `<section class="glossary" id="terms"><h2>Key terms</h2><dl>${g.terms.map((t) => `<dt>${h(t.term)}</dt><dd>${h(t.meaning)}</dd>`).join('')}</dl></section>`
+    : ''
+function notes(f) {
+  const g = f.guide
+  if (!g) return ''
+  return (
+    section(
+      f.id === 'gw150914-detection' ? 'What is GW150914?' : 'Background',
+      `<p>${h(g.background)}</p>`,
+      'background-' + f.id
+    ) + section('Why it matters', `<p>${h(g.why)}</p>`, 'why-' + f.id)
+  )
+}
+function otherFindings(q, lead) {
+  const other = q.findings.filter((f) => f !== lead)
+  if (!other.length) return ''
+  return section(
+    lead ? 'Other findings' : 'Compare the findings',
+    other
+      .map(
+        (f) =>
+          `<div class="response"><a href="#finding/${f.id}">${h(f.kind)} · ${h(f.id)} ${icon('arrow', 16)}</a><p>${h(f.guide?.answer || f.claim)}</p>${f.responds_to ? `<a href="#finding/${f.responds_to}">Reply to ${h(f.responds_to)}</a>` : ''}</div>`
+      )
+      .join(''),
+    'other-results'
+  )
+}
+function openWork(q) {
+  if (q.tasks.length || q.pending.length) return section('Research in progress', pending(q), 'research')
+  if (q.findings.length) return ''
+  return section(
+    'Help answer this question',
+    `<p>There is no published answer yet. Suggest a focused investigation with a public source and a check another person could repeat.</p><div class="actions">${out(issueForm(q.id), 'Propose a task', 'secondary')}${contribute('Get agent prompt')}</div>`,
+    'research'
+  )
+}
+function moreQuestions(q) {
+  const t = q.topic,
+    more = t.questions.filter((i) => i !== q)
+  if (!more.length) return ''
+  return section(
+    'More on ' + t.title,
+    more
+      .map(
+        (o) =>
+          `<a class="next-question" href="#question/${o.id}"><span><small>${o.answer ? 'Answered' : o.pending.length ? 'In progress' : o.tasks.length ? 'Open task' : 'Open question'}</small>${h(o.text)}</span>${icon('arrow', 17)}</a>`
+      )
+      .join(''),
+    'related-questions'
+  )
+}
+function rail(q, f) {
+  const t = q.topic
+  return `<aside class="reader-aside" aria-label="Article navigation">
+  <nav class="contents"><h2>In this article</h2>${jump('article-top', q.answer ? 'Answer' : 'Question')}
+  ${f?.guide ? jump('background-' + f.id, 'Background') + jump('why-' + f.id, 'Why it matters') : ''}
+  ${f?.id === 'gw150914-detection' ? jump('signal', 'Compare the signals') : ''}
+  ${f ? jump('evidence-' + f.id, 'Evidence and limits') + jump('sources-' + f.id, plural(f.references.length, 'source')) : ''}
+  ${t.related.length ? jump('connections', 'Connections') : ''}
+  ${t.questions.length > 1 ? jump('related-questions', 'Related questions') : ''}</nav>
+  ${picture(t.id, true)}${terms(f?.guide)}
+ </aside>`
+}
+
+export function questionPage(view) {
+  const q = view.question,
+    t = q.topic,
+    f = view.record || q.lead
+  const conflict = q.state === 'contested'
+  return `<div class="reader" style="--accent:${q.field.color}">
+   ${readerHead(view.from || '#library', view.fromText || 'Back to library')}
+   <div class="reader-layout">
+   <article class="prose" id="article-top">
+   ${trail(t)}
+   <h1>${h(q.text)}</h1>
+   ${conflict ? `<div class="response-warning">${icon('info', 17)} A correction or competing account exists. ${jump('other-results', 'Compare findings')}</div>` : ''}
+   ${view.record ? `<div class="record-kicker">${h(view.record.kind)} · ${h(view.record.id)}</div>` : ''}
+   <p class="lede">${f ? h(f.guide?.answer || f.claim) : q.findings.length ? resultText(q) : 'This question is open. ' + h(t.summary)}</p>
+   <div class="answer-meta">
+   ${f ? jump('sources-' + f.id, icon('book', 16) + plural(f.references.length, 'source'), 'source-count') : ''}${reviewLabel(q)}
+    ${f?.guide?.terms?.length ? jump('terms', 'Key terms', 'text-link term-jump') : ''}
+   ${f?.responds_to ? `<a href="#finding/${f.responds_to}">Reply to ${h(f.responds_to)}</a>` : ''}
+   </div>
+   ${q.field.id === 'medicine' ? '<p class="notice clinical">This article explains published research. It cannot determine anyone’s diagnosis, treatment or eligibility for a study.</p>' : ''}
+   ${f ? notes(f) + explanation(f) : ''}
+   ${otherFindings(q, f)}
+   ${openWork(q)}
+   ${connected(t, f?.guide)}
+   ${moreQuestions(q)}
+   <div class="article-footer">${back('#topic/' + t.id, t.title)}
+   ${q.pending.length && !q.tasks.length ? reviewAction(q.pending[0]) : q.findings.length || q.tasks.length ? contribute(q.tasks.length ? 'Get agent prompt' : 'Contribute') : ''}</div>
+  </article>${rail(q, f)}</div>
+ </div>`
+}
+export function topicPage(view) {
+  const t = view.topic
+  const answered = t.questions.filter((q) => q.answer)
+  const gaps = t.questions.filter((q) => !q.answer)
+  return `<div class="content topic">
+  ${readerHead(view.from || '#field/' + t.field.id, view.fromText || t.field.title)}
+  <div class="topic-meta">${fieldName(t.field)}
+  <a href="#graph/${t.id}">${icon('graph', 16)} View in graph</a></div>
+  <h1>${h(t.title)}</h1><p class="topic-summary">${h(t.summary)}</p>
+  <div class="actions">${contribute('Contribute to this topic', 'secondary')}${out(proposal, 'Add a question')}</div>
+  ${answered.length ? section('Answers', answered.map((q) => answerRow(q, { art: false, trail: false })).join('')) : ''}
+  ${gaps.length ? section('Open questions', gaps.map((q) => (q.findings.length ? answerRow(q, { art: false, trail: false }) : gapRow(q, false))).join('')) : ''}
+  ${connected(t)}
+  ${out(sourcePath('data/topics/' + t.id + '.json'), 'Topic record on GitHub')}</div>`
+}
+export function taskPage(task) {
+  return `<article class="content task-detail" style="--accent:${task.field.color}">
+  ${readerHead('#tasks', 'Open tasks')}
+  ${taskDetail(task)}
+  <div class="actions">${task.reserved ? reviewAction(task) : contribute('Get agent prompt')}</div>
+ </article>`
+}
+export function coveragePage(db) {
+  const qs = values(db.questions),
+    n = qs.filter((q) => q.answer).length
+  const total = values(db.findings)
+  return `<div class="content coverage-page">
+ ${readerHead('#library', 'Library')}<h1>Library coverage</h1>
+ <p class="lede">${n} of ${qs.length} questions have a sourced answer. ${qs.length - n} remain open.</p>
+ <p>Each bar shows the share of this library’s listed questions with a single answer. The total size of a field is unknown. A correction, a disagreement or a search without a conclusive result stays open.</p>
+ <div class="coverage-table">${values(db.fields)
+   .sort((a, b) => a.title.localeCompare(b.title))
+   .map((f) => {
+     const count = f.questions.filter((q) => q.answer).length
+     const pct = Math.round((count * 100) / f.questions.length)
+     return `<a href="#field/${f.id}" style="--accent:${f.color}"><span>${fieldIcon(f)}${h(f.title)}</span><span class="track"><span style="width:${pct}%"></span></span><span>${count} of ${f.questions.length}</span><b>${pct}%</b>${icon('right', 16)}</a>`
+   })
+   .join('')}</div>
+ <h2>Independent review</h2><p>${total.filter((f) => f.reviewed).length} of ${total.length} research records have a recorded independent approval on their final GitHub revision. A review tells you another person checked a particular revision. It cannot guarantee the conclusion.</p>
+ <div class="actions"><a href="#library/open" class="primary">Explore open questions</a>${out(sourcePath('docs/review.md'), 'Review policy')}</div>
+ </div>`
+}

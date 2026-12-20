@@ -1,0 +1,17 @@
+{
+  "id": "khipu-accounts",
+  "answer": "Accounting is a well-documented use of Inka khipu. Record keepers used knots arranged on cords to keep track of quantities.",
+  "background": "A khipu is a structured arrangement of cords and knots. The positions and groupings of the knots can carry information. A person trained to read the arrangement could use a physical object as a record of quantities.",
+  "why": "A record can preserve information without using ink or a page. That broadens the evidence historians can consult. It also makes the limits of interpretation important. Identifying a numerical arrangement is different from knowing exactly what a particular community counted.",
+  "evidence": "In the Smithsonian teacher guide, read the account of record keepers beside the photograph. The photograph shows how the cords are organized. The historical interpretation supplies the link between that arrangement and accounting.",
+  "connections": [
+    {
+      "topic": "unicode",
+      "reason": "A pattern of knots and a string of code points both need conventions for reading. Seeing the physical marks or stored numbers is only the first step toward interpreting the information."
+    },
+    {
+      "topic": "urbanization",
+      "reason": "Interpreting a count depends on the category being counted. A total by itself leaves open what the record keeper included or excluded."
+    }
+  ]
+}

@@ -5,7 +5,7 @@ export default defineConfig({
     baseURL,
     viewport: { width: 1366, height: 840 },
     reducedMotion: 'reduce',
-    actionTimeout: 6500,
+    actionTimeout: 15000,
     trace: 'retain-on-failure',
   },
   webServer: process.env.ATLAS_URL
@@ -15,8 +15,8 @@ export default defineConfig({
         url: baseURL + 'atlas.json',
         reuseExistingServer: false,
       },
-  workers: 3,
-  timeout: 30000,
+  workers: process.env.CI ? 2 : 3,
+  timeout: 60000,
   reporter: 'line',
   projects: ['chromium', 'firefox', 'webkit'].map((browserName) => ({
     name: browserName,

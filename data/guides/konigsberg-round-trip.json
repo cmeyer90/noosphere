@@ -1,0 +1,27 @@
+{
+  "id": "konigsberg-round-trip",
+  "answer": "No. In the historical layout, an odd number of bridges touched each of the four land masses. A walk that uses every bridge once and returns to its start would require an even number at every land mass.",
+  "background": "The city had seven bridges connecting four stretches of land. In a graph, a dot can stand for each land mass and a line for each bridge. Keep both lines when two bridges connect the same places. The distances and exact shapes of the banks can be left out.",
+  "why": "Checking every possible route is unnecessary. A simple count rules all of them out at once. This is a central idea in graph theory. The pattern of connections can settle a question even when the drawing leaves out much of the physical setting.",
+  "evidence": "In the MathWorld diagram count the line ends touching each dot. The four counts are 3, 3, 3 and 5. A visit consumes a pair of ends, one arriving and one leaving. At the starting point the first departure pairs with the last return. Each odd count leaves an end unpaired.",
+  "connections": [
+    {
+      "topic": "triangular-numbers",
+      "reason": "The triangle sum becomes simple when terms can be paired. In the bridge problem, the impossibility of forming complete pairs is exactly what proves the result."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Vertex",
+      "meaning": "A point in a graph, here representing a land mass."
+    },
+    {
+      "term": "Edge",
+      "meaning": "A connection in a graph, here representing a bridge."
+    },
+    {
+      "term": "Degree",
+      "meaning": "The number of edge ends meeting at a vertex."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "manas-sagynbay",
+  "answer": "UNESCO attributes the 1920s transcription of the first part of the Manas trilogy to the oral performance of the epic singer Sagynbay.",
+  "background": "Manas belongs to a tradition of Kyrgyz epic storytelling. A singer tells the story in performance, and a transcriber can record the words in writing. The attribution here identifies the performance behind one written version of the first part of the trilogy.",
+  "why": "A reader who sees a printed epic may imagine a single fixed text. Naming the performer preserves some of the history of how that version came to exist. It also invites questions about pace, voice and gesture that a written transcription can leave out.",
+  "evidence": "Find the paragraph on the trilogy in the heritage description. Check the performer’s name, the decade and which part of the trilogy was transcribed. The passage cannot establish that every version came from that performance.",
+  "connections": [
+    {
+      "topic": "gamelan",
+      "reason": "A list of instruments captures only part of a musical event, just as a transcription captures only part of an oral performance."
+    },
+    {
+      "topic": "testimony",
+      "reason": "The chain from singer to transcriber to modern reader raises a question about whom we rely on when we attribute words to an earlier performance."
+    }
+  ]
+}

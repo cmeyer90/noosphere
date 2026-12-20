@@ -1,0 +1,23 @@
+{
+  "id": "real-numbers-uncountable",
+  "answer": "No sequence numbered 1, 2, 3 and so on can contain all the real numbers. Mathematicians call this property uncountability.",
+  "background": "A list may have infinitely many slots, provided each slot has a natural number as its index. The even positive integers fit such a list. Put 2 in slot one, 4 in slot two, and 2n in slot n. The question is whether real numbers can also be assigned slots that reach every one of them.",
+  "why": "Two sets can both be infinite yet differ in size. An endless list has enough places for all positive even numbers. Even the real numbers between zero and one resist such a listing. This makes the distinction between countable and uncountable precise.",
+  "evidence": "Read the definition of countability and then the account of the real numbers in the encyclopedia. The issue is whether a proposed enumeration reaches every value. Merely showing a list goes on forever does not establish that it is complete.",
+  "connections": [
+    {
+      "topic": "primes",
+      "reason": "The primes go on forever, but they can be put in increasing order. The real numbers show why proving a set is infinite leaves another question about whether it can be enumerated."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Enumeration",
+      "meaning": "A listing in which each item has a position indexed by a natural number."
+    },
+    {
+      "term": "Countably infinite",
+      "meaning": "Infinite, with a one-to-one pairing between the members and the natural numbers."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "clay-attribution",
+  "answer": "The Clay Mathematics Institute credits Stephen Cook and Leonid Levin with independent formulations of the P versus NP question.",
+  "background": "This entry concerns the history of a scientific question. The institute’s account names people who formulated the question and also offers a later formal description for its Millennium Prize collection. A person can be credited for originating a question, writing a particular description of it, or both.",
+  "why": "Attribution affects how a reader traces an idea through different research communities. If a library index lists only the author of a later account, a reader could miss another independent contribution. The dates of original publications and later translations are separate parts of that history.",
+  "evidence": "Read the historical note on the institute’s page, then compare its attribution with the byline attached to the official description. Record the roles separately. This source supports the attribution and leaves the detailed publication chronology for a separate bibliographic check.",
+  "connections": [
+    {
+      "topic": "the-web",
+      "reason": "CERN’s history also separates the original proposal from later publications and public release. Each kind of event requires its own date and source."
+    }
+  ]
+}
