@@ -42,6 +42,13 @@ function section(body, name) {
   return result.join(' ').slice(0, 1200)
 }
 
+function screened(row) {
+  const { login, type, id } = row.user || {}
+  if (id !== 41898282 || login !== 'github-actions[bot]' || type !== 'Bot' || row.pull_request) return
+  const match = /^<!-- noosphere-proposal-v1 ([1-9]\d{0,8}) [a-f0-9]{64} -->\r?\n/.exec(row.body)
+  if (match && row.labels.some((x) => x.name === 'accepted')) return Number(match[1])
+}
+
 export function catalog(data) {
   // Null prototypes keep arbitrary URL segments separate from JavaScript properties.
   const index = () => Object.create(null)
@@ -115,6 +122,7 @@ export function catalog(data) {
     for (const item of [db, ...values(fields), ...values(topics), ...values(questions)]) {
       item.tasks = []
       item.pending = []
+      item.proposals = []
     }
     // Only issue triage changes availability. A PR reference cannot claim work.
     const references = new Map()
@@ -125,18 +133,62 @@ export function catalog(data) {
     }
     for (const issue of rows) {
       const labels = issue.labels.map((x) => x.name)
+      const origin = issue.proposal
+      const expansion = origin && labels.includes('expansion')
       if (
         issue.state !== 'open' ||
         issue.pull_request ||
         issue.locked ||
-        !(labels.includes('atlas-ready') || labels.includes('in-progress'))
+        !Number.isSafeInteger(issue.number) ||
+        !(expansion || labels.includes('atlas-ready') || labels.includes('in-progress'))
       )
         continue
       const id = section(issue.body, 'Question ID').replace(/^\x60|\x60$/g, '')
-      const q = questions[id]
-      if (!q || !Number.isSafeInteger(issue.number)) continue
-      const type =
-        ['comparison', 'reproduction', 'source check'].find((x) => labels.includes(x)) || 'research'
+      let q = questions[id]
+      if (origin) {
+        const field = fields[section(issue.body, 'Field ID')]
+        const text = section(issue.body, 'Research question')
+        const path = section(issue.body, 'Approved path')
+        if (
+          !Number.isSafeInteger(origin) ||
+          !labels.includes('accepted') ||
+          !field ||
+          (field.id === 'medicine' && !labels.includes('specialist review')) ||
+          !/^[a-z][a-z0-9-]{0,71}\/[a-z][a-z0-9-]{0,71}$/.test(id) ||
+          !text.endsWith('?') ||
+          text.length > 280 ||
+          !!path !== !!expansion
+        )
+          continue
+        if (expansion) {
+          // Keep temporary questions out of the permanent index, graph and coverage.
+          const key = id.split('/')[0]
+          if (
+            q ||
+            labels.includes('atlas-ready') ||
+            path !== 'data/topics/' + key + '.json' ||
+            db.proposals.some((other) => other.id === id || fold(other.text) === fold(text))
+          )
+            continue
+          const topic = topics[key] || {
+            id: key,
+            field,
+            title: key.replaceAll('-', ' '),
+            aliases: [],
+            findings: [],
+            tasks: [],
+            pending: [],
+          }
+          if (topic.field !== field) continue
+          q = { id, text, field, topic, proposal: origin, findings: [], tasks: [], pending: [] }
+          db.proposals.push(q)
+          field.proposals.push(q)
+        } else if (q?.field !== field || q.text !== text) continue
+      }
+      if (!q) continue
+      const type = expansion
+        ? 'expansion'
+        : ['comparison', 'reproduction', 'source check'].find((x) => labels.includes(x)) || 'research'
       const minutes = Number.parseInt(section(issue.body, 'Time budget'), 10)
       const reserved = labels.includes('in-progress') || issue.assignees?.length > 0
       const prior = section(issue.body, 'Finding ID').replace(/^\x60|\x60$/g, '')
@@ -154,7 +206,8 @@ export function catalog(data) {
           .filter((item) => item.task === issue.number)
           .map((item) => item.source),
         comments: issue.comments,
-        title: issue.title,
+        title: origin ? q.text : issue.title,
+        origin,
         body: section(issue.body, 'Assignment'),
         done: section(issue.body, 'Done when'),
         starter: labels.includes('good first issue'),
@@ -178,9 +231,13 @@ export async function githubRows(endpoint, paginate = false) {
     })
     if (!res.ok) throw Error('GitHub is temporarily unavailable')
     const response = await res.json()
-    // Only the maintainer controls text shown in the feed. Outside proposals
-    // and reviews stay on GitHub until incorporated into published records.
-    rows.push(...response.filter((row) => row.user?.login === 'cmeyer90'))
+    for (const row of response) {
+      if (row.user?.login === 'cmeyer90') rows.push(row)
+      else if (paginate) {
+        const origin = screened(row)
+        if (origin) rows.push({ ...row, proposal: origin })
+      }
+    }
     if (!paginate || response.length < 100) break
   }
   return rows

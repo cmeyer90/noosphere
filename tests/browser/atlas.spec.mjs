@@ -28,6 +28,76 @@ async function open(page, hash = 'library') {
   await expect(page.locator('h1')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
+test('a screened proposal is a live question and task only', async ({ page }) => {
+  const question = 'Which outcomes did the trial registry specify before enrollment?'
+  const proposal = {
+    ...fixture,
+    number: 880,
+    user: { login: 'github-actions[bot]', id: 41898282, type: 'Bot' },
+    labels: ['accepted', 'expansion', 'specialist review'].map((name) => ({ name })),
+    body: [
+      '<!-- noosphere-proposal-v1 17 ' + 'a'.repeat(64) + ' -->',
+      '### Question ID',
+      'trial-outcomes/registry',
+      '### Field ID',
+      'medicine',
+      '### Research question',
+      question,
+      '### Assignment',
+      'Map the question.',
+      '### Approved path',
+      'data/topics/trial-outcomes.json',
+    ].join('\r\n\r\n'),
+  }
+  const impostor = {
+    ...proposal,
+    number: 881,
+    user: { ...proposal.user, id: 123 },
+    body: proposal.body.replace(question, 'Who is the impostor?'),
+  }
+  const outside = { ...impostor, number: 882, user: { login: 'outsider' } }
+  const unmapped = { ...proposal, number: 883, labels: [{ name: 'expansion' }] }
+  const rows = [outside, impostor, unmapped, proposal]
+  await page.route('https://api.github.com/**', (route) => route.fulfill({ json: rows }))
+  await open(page, 'field/medicine/open')
+  await expect(page.locator('.gap-row').filter({ hasText: question })).toContainText('Proposed question')
+  await expect(page.locator('.gap-row').filter({ hasText: question })).toContainText(
+    'Specialist review required'
+  )
+  await expect(page.getByText('Who is the impostor?')).toHaveCount(0)
+  await page.locator('#library-query').fill('registry')
+  await page.getByText(question, { exact: true }).click()
+  await expect(page.locator('h1')).toHaveText(question)
+  await expect(page.locator('.notice')).toContainText('independent review')
+  await expect(page.getByText('Original proposal #17')).toHaveAttribute(
+    'href',
+    'https://github.com/cmeyer90/noosphere/issues/17'
+  )
+  await page.getByText('Get agent prompt').first().click()
+  await expect(page.locator('#prompt')).toHaveValue(
+    /data\/topics\/trial-outcomes\.json.*unanswered.*specialist/
+  )
+  await page.keyboard.press('Escape')
+  await open(page, 'tasks')
+  await page.locator('#filter-level').selectOption('expansion')
+  await expect(page.locator('.queue-item')).toHaveCount(1)
+  await expect(page.locator('.queue-item')).toContainText(question)
+  const state = await page.evaluate(async () => {
+    const { catalog, githubRows } = await import('./catalog.js')
+    const data = await (await fetch('./atlas.json')).json()
+    const db = catalog(data)
+    const tasks = await githubRows('issues?state=open', true)
+    db.setTasks(tasks)
+    db.setTasks(tasks)
+    const count = db.proposals.length
+    const mapped =
+      Object.hasOwn(db.questions, 'trial-outcomes/registry') ||
+      Object.hasOwn(db.topics, 'trial-outcomes')
+    db.setTasks(tasks.map((t) => ({ ...t, state: 'closed' })))
+    return [count, mapped, db.proposals.length, db.tasks.length]
+  })
+  expect(state).toEqual([1, false, 0, 0])
+})
 test('home displays the conclusion without opening a source or graph', async ({ page }) => {
   const requests = []
   page.on('request', (req) => requests.push(req.url()))
