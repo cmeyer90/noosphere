@@ -157,7 +157,9 @@ export async function githubRows(endpoint, paginate = false) {
     })
     if (!res.ok) throw Error('GitHub is temporarily unavailable')
     const response = await res.json()
-    rows.push(...response)
+    // Only the maintainer controls text shown in the feed. Outside proposals
+    // and reviews stay on GitHub until incorporated into published records.
+    rows.push(...response.filter((row) => row.user?.login === 'cmeyer90'))
     if (!paginate || response.length < 100) break
   }
   return rows

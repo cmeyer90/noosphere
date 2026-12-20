@@ -14,6 +14,7 @@ from .changes import git
 from .records import SLUG, require
 
 REPO = "cmeyer90/noosphere"
+OWNER = REPO.split("/")[0]
 TASKS = "issues?state=open&labels=atlas-ready&per_page=100"
 ACTIVITY = "issues?state=all&sort=updated&direction=desc&per_page=40"
 NETWORK_ERRORS = (URLError, TimeoutError, ConnectionError, ValueError, OSError)
@@ -46,13 +47,27 @@ def question_id(body):
     return match[1] if match else None
 
 
+def finding_id(body):
+    match = re.search(rf"^### Finding ID\s+\x60?({SLUG})\x60?[ \t\r]*$", body or "", re.MULTILINE)
+    return match[1] if match else None
+
+
 def check_issue(finding):
     number = finding["issue"]
     issue = request(f"issues/{number}")
     require("pull_request" not in issue, f"#{number} is a PR, expected an issue")
     require(
+        owned(issue) and issue.get("state") == "open" and not issue.get("locked"),
+        f"#{number} must be an open, unlocked maintainer task",
+    )
+    require(
         question_id(issue.get("body")) == finding["question"],
         f"#{number} does not name this Question ID",
+    )
+    prior = finding_id(issue.get("body"))
+    require(
+        not prior or finding.get("responds_to") == prior,
+        f"#{number} names {prior} as the finding to respond to",
     )
     labels = [x["name"] for x in issue.get("labels", [])]
     require(
@@ -60,6 +75,11 @@ def check_issue(finding):
         f"#{number} must be a triaged research issue",
     )
     return f"Matched #{number} to {finding['question']}."
+
+
+def owned(item):
+    # Applying a label does not freeze text. The author can keep editing it.
+    return (item.get("user") or {}).get("login") == OWNER
 
 
 def trim_issue(item):
@@ -85,13 +105,15 @@ def trim_issue(item):
 def open_work():
     """Include triaged work and open PRs in the static queue snapshot."""
     for item in pages("issues?state=open&per_page=100"):
+        if not owned(item):
+            continue
         labels = {label["name"] for label in item["labels"]}
         if "pull_request" in item or labels.intersection({"in-progress", "atlas-ready"}):
             yield trim_issue(item)
 
 
 def tasks():
-    return [trim_issue(x) for x in pages(TASKS) if "pull_request" not in x]
+    return [trim_issue(x) for x in pages(TASKS) if owned(x) and "pull_request" not in x]
 
 
 def approved(review_rows, pr):
@@ -169,6 +191,6 @@ def snapshot(live=False):
     )
     if live:
         info["tasks"] = list(open_work())
-        info["activity"] = [trim_issue(x) for x in request(ACTIVITY)]
+        info["activity"] = [trim_issue(x) for x in request(ACTIVITY) if owned(x)]
         info["fetched"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return info

@@ -157,12 +157,33 @@ class GitHubTests(unittest.TestCase):
             self.assertEqual(github.question_id(text), "triangular-numbers/hundred")
 
     def test_issue_pairing(self):
-        fixture = {"labels": [{"name": "atlas-ready"}], "body": "### Question ID\n\naps/purpose"}
+        fixture = {
+            "user": {"login": github.OWNER},
+            "state": "open",
+            "labels": [{"name": "atlas-ready"}],
+            "body": "### Question ID\n\naps/purpose",
+        }
         with patch("tools.github.request", return_value=fixture):
             with self.assertRaisesRegex(records.Invalid, "Question ID"):
                 github.check_issue(sample())
             fixture["body"] = "### Question ID\n\ntriangular-numbers/hundred"
             self.assertIn("Matched", github.check_issue(sample()))
+            fixture["body"] += "\n\n### Finding ID\n\n_No response_\n\n"
+            self.assertIn("Matched", github.check_issue(sample()))
+
+    def test_issue_follow_up_pairing(self):
+        fixture = {
+            "user": {"login": github.OWNER},
+            "state": "open",
+            "labels": [{"name": "atlas-ready"}],
+            "body": "### Question ID\r\n\r\ntriangular-numbers/ten\r\n\r\n### Finding ID\r\n\r\n\x60ten-rows\x60\r\n",
+        }
+        response = sample() | {"question": "triangular-numbers/ten"}
+        with patch("tools.github.request", return_value=fixture):
+            with self.assertRaisesRegex(records.Invalid, "ten-rows"):
+                github.check_issue(response)
+            response["responds_to"] = "ten-rows"
+            self.assertIn("Matched", github.check_issue(response))
 
     def test_independent_approval_on_latest_revision(self):
         pr = {"user": {"login": "author"}, "head": {"sha": "new"}, "merged_at": "2026-10-15"}

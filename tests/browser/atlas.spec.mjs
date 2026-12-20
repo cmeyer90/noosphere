@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const fixture = {
   number: 701,
+  user: { login: 'cmeyer90' },
   state: 'open',
   title: 'Compare APS cohort selection',
   created_at: '2026-01-01T00:00:00Z',
@@ -89,6 +90,7 @@ test('malformed and already assigned issues are omitted, titles render as text',
       json: [
         { ...fixture, number: 702, title: 'A <b>title</b> with symbols' },
         { ...fixture, number: 703, body: 'no linked question' },
+        { ...fixture, number: 710, user: { login: 'outsider' }, title: 'Untrusted proposal' },
         { ...fixture, number: 704, assignees: [{ login: 'someone' }] },
         { ...fixture, number: 705, pull_request: {} },
       ],
@@ -244,6 +246,7 @@ test('triaged work in progress opens the PR instead of suggesting duplicate work
         { ...fixture, labels: [{ name: 'in-progress' }] },
         {
           number: 709,
+          user: { login: 'cmeyer90' },
           pull_request: {},
           state: 'open',
           body: 'Closes #701',
