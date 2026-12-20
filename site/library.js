@@ -59,7 +59,7 @@ export function resultText(q) {
   return (
     {
       contested:
-        'A contributor has published a correction or a competing interpretation. Compare the evidence before drawing a conclusion.',
+        'A correction, disagreement or unsuccessful recheck leaves this question open. Compare the evidence before drawing a conclusion.',
       inconclusive:
         'The investigation did not establish a conclusive answer. Read what was checked and what remains uncertain.',
       multiple: 'This question has more than one result. Read the findings and compare their scope.',
