@@ -8,7 +8,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from review import audit, collect, judge, policy, propose, publish
+from review import audit, collect, complete, judge, policy, propose, publish
 from tests.test_atlas import corpus
 from tests.test_review import GUIDE, META, PATH, blob, files
 from tools import github
@@ -219,42 +219,43 @@ class Publication(unittest.TestCase):
         self.assertEqual((body["sha"], body["merge_method"]), (HEAD, "squash"))
         self.assertNotIn(self.pr["title"], body["commit_title"])
 
-    def test_complete_only_the_explicit_task_after_bot_merge(self):
-        self.pr.update(merged=True, merged_by=BOT)
-        self.reviews.append(self.approval)
-        self.write.return_value = {"number": 1, "state": "closed"}
-        publish.complete(self.rev)
-        self.write.assert_called_once_with(
-            "PATCH", "issues/1", {"state": "closed", "state_reason": "completed"}
-        )
-        self.write.reset_mock()
+    def test_only_the_reviewed_closing_line_can_request_completion(self):
+        packet = {
+            "submission": {"type": "finding"},
+            "lane": "research",
+            "task": self.rev.task,
+            "metadata": {"body": "Closes #1"},
+        }
+        self.assertEqual(collect.completion_task(packet), self.rev.task)
+        self.assertEqual(collect.completion_task(packet | {"lane": "owner"}), "")
+        self.assertEqual(collect.completion_task(packet | {"submission": {"type": "guide"}}), "")
         for body in ("Refs #1", "Closes #11", "Closes #1\nFixes #12", "Read #1"):
-            with patch.dict(self.pr, body=body):
-                meta = policy.fingerprint({"title": self.pr["title"], "body": body})
-                publish.complete(replace(self.rev, metadata=meta))
-        with patch.dict(self.task, state="closed"):
-            publish.complete(self.rev)
-        self.write.assert_not_called()
+            packet["metadata"]["body"] = body
+            self.assertEqual(collect.completion_task(packet), "")
 
-    def test_no_task_mutation_if_evidence_changed(self):
-        self.pr.update(merged=True, merged_by=BOT)
-        self.reviews.append(self.approval)
-        for item, changes in [
-            (self.pr, {"merged": False}),
-            (self.pr, {"merged_by": AUTHOR}),
-            (self.pr, {"body": "Closes #99"}),
-            (self.pr, {"head": {"sha": OTHER}}),
-            (self.task, {"locked": True}),
-            (self.task, {"labels": [{"name": "hold"}]}),
-            (self.task, {"pull_request": {}}),
-            (self.task, {"body": "Edited"}),
-        ]:
-            with patch.dict(item, changes), self.assertRaises(policy.Hold):
-                publish.complete(self.rev)
-        self.reviews.clear()
-        with self.assertRaises(policy.Hold):
-            publish.complete(self.rev)
-        self.write.assert_not_called()
+    def test_finish_only_an_unchanged_open_issue(self):
+        with patch.object(
+            complete, "request", return_value={"number": 1, "state": "closed"}
+        ) as write:
+            complete.complete(self.rev.task)
+            write.assert_called_once_with(
+                "PATCH", "issues/1", {"state": "closed", "state_reason": "completed"}
+            )
+            write.reset_mock()
+            with patch.dict(self.task, state="closed"):
+                complete.complete(self.rev.task)
+            for changes in [
+                {"locked": True},
+                {"labels": [{"name": "hold"}]},
+                {"pull_request": {}},
+                {"body": "Edited"},
+                {"user": AUTHOR},
+            ]:
+                with patch.dict(self.task, changes), self.assertRaises(policy.Hold):
+                    complete.complete(self.rev.task)
+            with self.assertRaises(policy.Hold):
+                complete.complete("invalid")
+            write.assert_not_called()
 
     def test_no_approval_or_different_approval_stops_merge(self):
         for changes in [

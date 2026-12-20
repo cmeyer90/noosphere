@@ -201,49 +201,6 @@ def merge(rev):
     print("GitHub merged the checked revision. Refreshing the public library.")
 
 
-def complete(rev):
-    """Finish only the reviewed task when this bot merged an explicit closure."""
-    check(rev.kind in {"finding", "expansion"}, "No task to complete.")
-    number = int(rev.task.split("-")[0])
-    pr = github.request(rev.pull)
-    check(
-        pr.get("merged") is True
-        and github.actions_bot(pr.get("merged_by"))
-        and pr["head"]["sha"] == rev.head
-        and pr["base"]["sha"] == rev.base
-        and pr["base"]["repo"]["full_name"] == github.REPO
-        and pr["base"]["ref"] == "main"
-        and fingerprint({"title": pr["title"], "body": pr["body"] or ""}) == rev.metadata,
-        MOVED,
-    )
-    ready(pr)
-    links = re.findall(
-        r"(?im)^(?:closes|fixes|resolves)[ \t]+#([1-9]\d*)[ \t\r]*$", pr["body"] or ""
-    )
-    if links != [str(number)]:
-        print("No single completion instruction for this task. Leaving it unchanged.")
-        return
-    check(prior_reviews(rev, github.pages(rev.pull + "/reviews?per_page=100")), BLOCKED)
-    endpoint = f"issues/{number}"
-    issue = github.request(endpoint)
-    if issue["state"] == "closed":
-        print("The task is already closed.")
-        return
-    check(
-        "pull_request" not in issue
-        and github.owned(issue)
-        and issue["state"] == "open"
-        and not issue.get("locked")
-        and task_snapshot(number, issue) == rev.task,
-        "Task changed. Check it separately.",
-    )
-    result = request("PATCH", endpoint, {"state": "closed", "state_reason": "completed"})
-    check(
-        result["state"] == "closed" and result["number"] == number, "Could not confirm completion."
-    )
-    print(f"Completed research task #{number}.")
-
-
 def main():
     try:
         env = os.environ
@@ -264,7 +221,7 @@ def main():
             env["TASK"],
         )
         check(git("rev-parse", "HEAD").decode().strip() == rev.base, MOVED)
-        {"approve": approve, "merge": merge, "complete": complete}[sys.argv[1]](rev)
+        {"approve": approve, "merge": merge}[sys.argv[1]](rev)
         return 0
     except Exception as err:
         print(

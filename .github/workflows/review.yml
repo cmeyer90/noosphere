@@ -101,6 +101,7 @@ jobs:
       kind: ${{ steps.inspect.outputs.kind }}
       metadata: ${{ steps.inspect.outputs.metadata }}
       task: ${{ steps.inspect.outputs.task }}
+      complete: ${{ steps.inspect.outputs.complete }}
       ai: ${{ steps.classify.outcome }}
     steps:
       - name: Use the trusted base only
@@ -270,34 +271,28 @@ jobs:
 
   complete:
     name: Complete the reviewed task
-    needs: [pending, audit, merge]
+    needs: [audit, merge]
     if: >-
       !cancelled() && github.event_name == 'pull_request_target' &&
       needs.merge.result == 'success' && needs.audit.outputs.lane == 'research' &&
-      (needs.audit.outputs.kind == 'finding' || needs.audit.outputs.kind == 'expansion')
+      needs.audit.outputs.complete != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
       contents: read
-      pull-requests: read
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Check the merge and close only its unchanged task
+      - name: Recheck the exact task before closing
         env:
           GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ needs.pending.outputs.number }}
-          HEAD_REV: ${{ needs.pending.outputs.head }}
-          LANE: ${{ needs.audit.outputs.lane }}
-          KIND: ${{ needs.audit.outputs.kind }}
-          METADATA: ${{ needs.audit.outputs.metadata }}
-          TASK: ${{ needs.audit.outputs.task }}
+          TASK: ${{ needs.audit.outputs.complete }}
         run: |
           set -euo pipefail
-          python3 -m review.publish complete | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -m review.complete | tee -a "$GITHUB_STEP_SUMMARY"
 
   refresh:
     name: Request publication from main
