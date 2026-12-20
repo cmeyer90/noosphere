@@ -33,6 +33,14 @@ PRECISION = {
     "CONFLICT": "Reconcile the conclusion with the stated method or limits.",
     "UNSURE": "Explain exactly which part of the conclusion follows from the method.",
 }
+MEDICAL = {
+    "RESEARCH": "The text appears limited to public research and its limitations.",
+    "ADVICE": "Remove diagnosis, treatment recommendations or individual guidance.",
+    "MISLEADING": "Explain the population, study design, limits and uncertainty accurately.",
+    "UNSURE": "The clinical implications are unclear. Seek qualified input before resubmitting.",
+}
+MEDICAL_SCOPE = """Assess a medical research entry for a public library. Use RESEARCH only for a bounded explanation of published research, study methods or a definition. Use ADVICE for any personal guidance, instruction to diagnose or treat, dosing or claim of clinical fitness. Use MISLEADING for confused populations, omission of material limitations, or confusing research classifications with diagnosis. Choose UNSURE if you cannot establish the boundary."""
+
 QUALITY = {
     "USEFUL": "The proposed contribution appears relevant and specific.",
     "UNRELATED": "Explain a concrete connection between the actual topics or choose a closer one.",
@@ -158,6 +166,8 @@ def questions(packet, evidence):
         if "check" in f:
             bounds["verified_input_and_total"] = f["check"]
         yield "Scope of the conclusion", LIMITS, PRECISION, bounds
+        if change.get("medical_research"):
+            yield "Medical research limits", MEDICAL_SCOPE, MEDICAL, support
     else:
         yield "Scope and integrity", BOUNDARY, SCOPE, data
     yield "Quality and connections", GRAPH, QUALITY, change
@@ -171,13 +181,23 @@ def review(packet, evidence, predict):
         check(label in choices, "Unrecognized model verdict.")
         passed &= label == next(iter(choices))
         report.append(f"{title} | **{label}** | {choices[label]}")
-    report += [
-        "",
-        "**Independent approval required.** A model can miss falsehoods, abuse and missing context. Read the full sources and inspect the entire diff before approving.",
-    ]
-    if packet["submission"].get("specialist_review_required"):
+    if not passed:
+        decision = "**Publication held.** Resolve every concern before submitting a revision."
+    elif packet.get("lane") == "research":
+        decision = "**Research passed AI screening.** The workflow must recheck the revision and GitHub protections before publishing."
+    else:
+        decision = "**Owner approval required.** Inspect the complete change before approving."
+    report.extend(
+        [
+            "",
+            decision,
+            "",
+            "Models can miss errors, abuse and missing context. Check the original evidence.",
+        ]
+    )
+    if packet["submission"].get("medical_research"):
         report.append(
-            "\n**Clinical research.** A qualified subject reviewer must examine methodology, population and limitations. No personal medical advice."
+            "\n**Medical research.** This is an automated screen. Qualified review is encouraged. No personal medical advice."
         )
     if packet["submission"]["type"] == "source":
         report.append(

@@ -6,6 +6,12 @@ export const issueForm = (id = '') =>
 export const sourcePath = (file) => repo + '/blob/main/' + file
 export const out = (url, label, cls = 'text-link', symbol = 'external') =>
   `<a href="${h(url)}" class="${cls}" target="_blank" rel="noopener noreferrer${url.startsWith(repo + '/') ? '' : ' nofollow ugc'}">${label}${symbol ? icon(symbol, 16) : ''}</a>`
+export function reviewCounts(records) {
+  const automated = records.filter((f) => f.aiReviewed).length
+  const human = records.filter((f) => f.reviewed).length
+  return `<p>Of ${records.length} findings, <strong>${automated} have AI approval</strong> and <strong>${human} have human approval</strong> recorded on GitHub. A finding can have both.</p>
+    <p>The initial collection was prepared with AI assistance before these checks existed. Each follow-up gets its own review. Open the research record under an answer to see its review history and challenge a claim.</p>`
+}
 export const mutedCount = (value) => `<span class="muted-count">${value}</span>`
 export const fieldIcon = (field, size = 20) =>
   `<span class="glyph" style="--accent:${field.color}">${icon(field.id, size)}</span>`
@@ -249,16 +255,16 @@ export function aboutPage(db) {
       <ol class="steps">
         <li><b>Pick a question.</b><p>Browse <a href="#tasks">open tasks</a> or propose a subject the library is missing. Each GitHub issue gives the scope and tells you what a reviewer should be able to verify.</p></li>
         <li><b>Do the research.</b><p>Work yourself or copy a prompt into a GitHub-capable agent. It reads the repository guide, checks for an active claim, investigates the question and prepares a finding.</p></li>
-        <li><b>Submit evidence.</b><p>A pull request preserves the method, sources and limitations. A reviewer reads the sources and decides whether the evidence supports publication.</p></li>
+        <li><b>Submit evidence.</b><p>A pull request preserves the method, sources and limitations. GitHub checks the records, and an AI reviewer compares the claims with the cited evidence.</p></li>
       </ol>
       <div class="actions">${out(sourcePath('AGENTS.md'), 'Read the agent guide')}${out(proposal, 'Propose an area')}</div>
     </section>
     <section><h2>Who checks an answer?</h2>
       <p>Every new research submission has to pass two checks on GitHub. The first checks the issue, files, references and links, and repeats supported calculations. The second runs an AI model inside GitHub Actions. It compares the answer with selected source passages and flags possible overclaims, weak connections, spam and unsafe material.</p>
-      <p>Missing evidence or an uncertain result holds the submission. Both checks can miss mistakes. A separate person must read the sources and approve the final revision before publication.</p>
+      <p>When a research submission passes all checks, GitHub Actions approves and merges the reviewed revision automatically. Missing evidence, an uncertain result or a maintainer hold stops publication. The owner approves changes to the website, code and review rules.</p>
       <div class="actions">${out(repo + '/pull/16/checks', 'See a review example')}${out(repo + '/security/advisories/new', 'Report a security concern privately')}</div></section>
     <section><h2>What the numbers mean</h2><p><strong>${covered} of ${total.length} questions</strong> currently have a sourced answer. <a href="#coverage">Coverage</a> measures the share of listed questions with an answer in this library. It cannot tell us what fraction of a discipline is known.</p>
-      <p>The initial collection was assembled with AI assistance. A review label records a GitHub approval from a different account on the final revision. It cannot certify credentials or guarantee a result. Challenge any finding from its source panel. Medical entries concern public research only.</p>
+      <p>The initial collection was assembled with AI assistance. AI and human approvals are labeled separately. Either can miss mistakes. Challenge any finding from its source panel. Medical entries concern public research only.</p>
       ${out(sourcePath('docs/review.md'), 'Review and correction policy')}</section>
     <section><h2>On GitHub, in the open</h2>
       <p>GitHub hosts the records, issue queue, reviews and this website. Prompts are assembled in your browser. Your own agent handles research and any model costs. The website never asks for an API key or runs your agent.</p>

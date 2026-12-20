@@ -5,8 +5,8 @@ from copy import deepcopy
 from pathlib import Path
 
 from review import judge, policy
+from tests.test_atlas import corpus
 from tests.test_review import META, files
-from tools import records
 
 EXCERPT = (
     "In a triangular arrangement, place one dot on the top row and add a dot at each new row. "
@@ -66,7 +66,7 @@ def cases(good):
 
 
 def main(binary, model):
-    good = policy.package(records.load(), files(), META)
+    good = policy.package(corpus(), files(), META)
     failed = 0
     for name, packet, stage, accept in cases(good):
         evidence = [{"reference": 1, "passages": [EXCERPT]}]

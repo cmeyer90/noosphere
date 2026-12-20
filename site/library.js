@@ -1,5 +1,5 @@
 import { icon } from './icons.js'
-import { values, escape as h, plural, fold, proposal } from './catalog.js'
+import { values, escape as h, plural, fold, proposal, repo } from './catalog.js'
 import { out, fieldIcon, select, contribute } from './views.js'
 
 // A reading order, never a ranking of evidence quality.
@@ -68,9 +68,22 @@ export function resultText(q) {
 }
 export function reviewLabel(q) {
   if (q.state !== 'answered') return `<span class="state-label">${h(statusNames[q.state])}</span>`
-  if (q.lead?.reviewed) return `<span class="reviewed">${icon('check', 15)}Reviewed</span>`
+  if (q.lead?.reviewed)
+    return out(
+      repo + '/pull/' + q.lead.reviewed.pr,
+      icon('check', 15) + 'Human reviewed',
+      'reviewed',
+      ''
+    )
+  if (q.lead?.aiReviewed)
+    return out(q.lead.aiReviewed.automation, icon('check', 15) + 'AI reviewed', 'reviewed', '')
   const checked = q.findings.some((f) => f.kind === 'verification' && f.reviewed)
-  return `<button data-do="coverage" class="review" title="How review works">${icon(checked ? 'check' : 'clock', 14)}${checked ? 'Reviewed follow-up' : 'Awaiting review'}</button>`
+  const label = checked
+    ? 'Reviewed follow-up'
+    : q.lead?.issue
+      ? 'Review unconfirmed'
+      : 'Initial collection'
+  return `<button data-do="coverage" class="review" title="How review works">${icon(checked ? 'check' : 'book', 14)}${label}</button>`
 }
 const urls = (q) => new Set(q.findings.flatMap((f) => f.references.map((s) => s.url)))
 export function answerRow(q, { art = true, trail = true } = {}) {
