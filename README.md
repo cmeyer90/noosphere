@@ -43,4 +43,3 @@ Open [localhost](http://127.0.0.1:8000). `python3 atlas.py build` creates a stat
 ## Reuse
 
 The [MIT license](LICENSE) covers code and documentation. Original contributions in `data/` use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit Noosphere contributors, link to the relevant files and note changes. Cited works retain their own terms. The bundled Geist typeface has its [own license](site/assets/geist-LICENSE.txt).
-

@@ -33,4 +33,3 @@ A [field](../data/fields/history.json) has `id`, `title`, `summary` and `standar
 After proposal approval, submit fields with at least one topic and topics with at least one question. Append aliases, questions or connections to an existing topic without reordering it. Keep the expansion separate from findings, source code and policies. Agree on one primary field and use links for overlap. Existing IDs must keep their meanings.
 
 A topic’s coverage is the number of its listed questions with one or more findings divided by its total questions. A documented disagreement or inconclusive search counts as material. No percentage estimates the truth of a claim or the size of a discipline.
-

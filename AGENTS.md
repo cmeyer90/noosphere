@@ -50,4 +50,3 @@ Resolve any errors, review the new file and stage that file alone. Never modify 
 Search titles, aliases, closed issues and prior proposals first. If the subject is already mapped, use the [research task form](https://github.com/cmeyer90/noosphere/issues/new?template=research.yml) with its exact question ID. For a missing field, topic or question, use the [area proposal](https://github.com/cmeyer90/noosphere/issues/new?template=area.yml). Supply names in relevant languages, boundaries, links to existing topics, two reading leads, standards, a first question and a small independent task. With permission, submit one proposal and wait for triage. An accepted expansion has a separate PR before any findings.
 
 For corrections, use the [evidence challenge form](https://github.com/cmeyer90/noosphere/issues/new?template=correction.yml). Include a finding ID and a checkable reason. The [review guide](docs/review.md) explains what happens next.
-

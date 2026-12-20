@@ -1,16 +1,26 @@
 """Small, strict record format for the atlas. No code from records is executed."""
+
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
 import unicodedata
+from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 COLLECTIONS = ("fields", "topics", "findings")
-KINDS = {"summary", "observation", "derivation", "interpretation", "calculation",
-         "disagreement", "negative", "inconclusive", "correction"}
+KINDS = {
+    "summary",
+    "observation",
+    "derivation",
+    "interpretation",
+    "calculation",
+    "disagreement",
+    "negative",
+    "inconclusive",
+    "correction",
+}
 SLUG = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
 RECORD = re.compile(rf"data/(fields|topics|findings)/({SLUG})\.json")
 MAX_BYTES = 32 * 1024
@@ -53,17 +63,24 @@ def keys(obj, required, optional=""):
 
 
 def string(value, label, minimum=1, maximum=500):
-    require(type(value) is str and minimum <= len(value) <= maximum,
-            f"{label} must be {minimum}–{maximum} characters")
+    require(
+        type(value) is str and minimum <= len(value) <= maximum,
+        f"{label} must be {minimum}–{maximum} characters",
+    )
     require(value.strip() == value and value.isprintable(), f"check whitespace in {label}")
-    require(value.lower() not in {"todo", "tbd", "placeholder", "n/a", "..."} and
-            not value.lower().startswith("todo:"), f"replace placeholder in {label}")
+    require(
+        value.lower() not in {"todo", "tbd", "placeholder", "n/a", "..."}
+        and not value.lower().startswith("todo:"),
+        f"replace placeholder in {label}",
+    )
     return value
 
 
 def array(values, label, low, high):
-    require(type(values) is list and low <= len(values) <= high,
-            f"{label} must contain {low}–{high} items")
+    require(
+        type(values) is list and low <= len(values) <= high,
+        f"{label} must contain {low}–{high} items",
+    )
     return values
 
 
@@ -86,10 +103,15 @@ def reference(source):
     try:
         parts = urlsplit(url)
         host = parts.hostname or ""
-        valid = (url.startswith("https://") and not re.search(r"[\s\\<>\"']", url)
-                 and "." in host and parts.username is None and parts.port in (None, 443)
-                 and re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,63}", host)
-                 and not host.endswith((".internal", ".local", ".invalid", ".localhost", ".test")))
+        valid = (
+            url.startswith("https://")
+            and not re.search(r"[\s\\<>\"']", url)
+            and "." in host
+            and parts.username is None
+            and parts.port in (None, 443)
+            and re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,63}", host)
+            and not host.endswith((".internal", ".local", ".invalid", ".localhost", ".test"))
+        )
         require(valid, "use an absolute public HTTPS source URL without credentials")
     except ValueError as e:
         raise Invalid(f"bad source URL: {e}") from e
@@ -100,12 +122,16 @@ def arithmetic(check, recipe=False):
     keys(check, "operation start end" if recipe else "operation start end result")
     require(check["operation"] == "sum-range", "unsupported calculation")
     lo, hi = check["start"], check["end"]
-    require(type(lo) is int and type(hi) is int and -1000000 <= lo <= hi <= 1000000,
-            "start and end must be ordered integers within ±1,000,000")
+    require(
+        type(lo) is int and type(hi) is int and -1000000 <= lo <= hi <= 1000000,
+        "start and end must be ordered integers within ±1,000,000",
+    )
     if not recipe:
         total = (hi - lo + 1) * (lo + hi) // 2
-        require(type(check["result"]) is int and check["result"] == total,
-                "calculation does not match the sum over the stated inclusive range")
+        require(
+            type(check["result"]) is int and check["result"] == total,
+            "calculation does not match the sum over the stated inclusive range",
+        )
 
 
 def _at(group, records):
@@ -129,7 +155,7 @@ def validate(groups):
         titles.add(t)
         string(record["summary"], "summary", 15, 350)
 
-    for sid, item in _at("fields", groups):
+    for _sid, item in _at("fields", groups):
         keys(item, "id title summary standard")
         title(item)
         string(item["standard"], "standard", 20, 450)
@@ -149,7 +175,9 @@ def validate(groups):
             require(qid.startswith(sid + "/"), f"question id must start with {sid}/")
             slug(qid.split("/", 1)[1], "question suffix")
             key = normalized(string(q["text"], "question text", 10, 280))
-            require(qid not in questions and key and key not in prompts, f"duplicate question {qid}")
+            require(
+                qid not in questions and key and key not in prompts, f"duplicate question {qid}"
+            )
             if "check" in q:
                 arithmetic(q["check"], recipe=True)
             questions[qid] = q
@@ -163,8 +191,10 @@ def validate(groups):
             require(pair not in edges, f"duplicate link {pair}")
             edges.add(pair)
     for field in groups["fields"]:
-        require(any(t["field"] == field for t in groups["topics"].values()),
-                f"{field} needs at least one topic")
+        require(
+            any(t["field"] == field for t in groups["topics"].values()),
+            f"{field} needs at least one topic",
+        )
 
     for sid, f in _at("findings", groups):
         keys(f, "id question kind claim method limits sources", "issue check follow_up responds_to")
@@ -191,16 +221,20 @@ def validate(groups):
         if "responds_to" in f:
             other = slug(f["responds_to"], "responds_to")
             prior = groups["findings"].get(other)
-            require(other != sid and prior and prior.get("question") == qid,
-                    f"{sid} must respond to a different finding on this question")
+            require(
+                other != sid and prior and prior.get("question") == qid,
+                f"{sid} must respond to a different finding on this question",
+            )
         if kind == "calculation":
             require("check" in f, "calculation requires a check")
         if "check" in f:
             arithmetic(f["check"])
         recipe = questions[qid].get("check")
         if recipe:
-            require("check" in f and all(f["check"][k] == v for k, v in recipe.items()),
-                    f"calculation inputs must match {qid}")
+            require(
+                "check" in f and all(f["check"][k] == v for k, v in recipe.items()),
+                f"calculation inputs must match {qid}",
+            )
 
     for start in groups["findings"]:
         seen = set()
@@ -217,11 +251,17 @@ def load(root=ROOT):
     d = root / "data"
     require(d.is_dir() and not d.is_symlink(), "missing data directory or unexpected symlink")
     for directory in sorted(d.iterdir()):
-        require(directory.name in groups and directory.is_dir() and not directory.is_symlink(),
-                f"unexpected directory {directory.name}")
+        require(
+            directory.name in groups and directory.is_dir() and not directory.is_symlink(),
+            f"unexpected directory {directory.name}",
+        )
         for path in sorted(directory.iterdir()):
-            require(RECORD.fullmatch(path.relative_to(root).as_posix()) and not path.is_symlink()
-                    and path.is_file(), f"invalid record path {path}")
+            require(
+                RECORD.fullmatch(path.relative_to(root).as_posix())
+                and not path.is_symlink()
+                and path.is_file(),
+                f"invalid record path {path}",
+            )
             require(path.stat().st_size <= MAX_BYTES, f"{path.name} too large")
             try:
                 groups[directory.name][path.stem] = parse(path.read_bytes())
@@ -233,7 +273,8 @@ def load(root=ROOT):
 def summary(groups):
     questions = [q for t in groups["topics"].values() for q in t["questions"]]
     findings = list(groups["findings"].values())
-    return (f"{len(groups['fields'])} fields, {len(groups['topics'])} topics, "
-            f"{len(questions)} questions, {len(findings)} findings, "
-            f"{len({f['question'] for f in findings})} questions with evidence.")
-
+    return (
+        f"{len(groups['fields'])} fields, {len(groups['topics'])} topics, "
+        f"{len(questions)} questions, {len(findings)} findings, "
+        f"{len({f['question'] for f in findings})} questions with evidence."
+    )

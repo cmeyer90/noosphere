@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Agent and maintainer entry point. Requires Python 3.10+ and Git."""
+
 from __future__ import annotations
 
 import argparse
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import shutil
 import subprocess
 import sys
 import unicodedata
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from tools import changes, github
 from tools.records import ROOT, load, normalized, require, slug, summary
@@ -42,8 +43,10 @@ def work(content, phrase, offline):
                 continue
             found += 1
             print(f"#{task['number']}  {qid}  {task['title']}")
-            print(f"  https://github.com/{github.REPO}/issues/{task['number']}  ·  "
-                  f"{task['comments']} comments")
+            print(
+                f"  https://github.com/{github.REPO}/issues/{task['number']}  ·  "
+                f"{task['comments']} comments"
+            )
         if found:
             print("Read the full issue, comments and linked PRs before claiming work.")
             return
@@ -63,8 +66,16 @@ def draft(content, args):
     name = slug(args.id)
     path = ROOT / "data" / "findings" / (name + ".json")
     label = "calculation" if "check" in question else "summary"
-    record = dict(id=name, question=args.question, issue=args.issue, kind=label,
-                  claim="", method="", limits="", sources=[dict(author="", title="", url="", locator="")])
+    record = dict(
+        id=name,
+        question=args.question,
+        issue=args.issue,
+        kind=label,
+        claim="",
+        method="",
+        limits="",
+        sources=[dict(author="", title="", url="", locator="")],
+    )
     if "check" in question:
         record["check"] = dict(question["check"], result=None)
     with path.open("x", encoding="utf-8") as stream:
@@ -82,8 +93,9 @@ def build(content, live=False):
         shutil.rmtree(SITE)
     shutil.copytree(ROOT / "site", SITE)
     (SITE / ".nojekyll").touch()
-    (SITE / "atlas.json").write_text(json.dumps(content, ensure_ascii=False, separators=(",", ":"))
-                                     + "\n", encoding="utf-8")
+    (SITE / "atlas.json").write_text(
+        json.dumps(content, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
+    )
     print(f"Built {SITE.name} with {len(content['github']['tasks'])} open research issues.")
 
 
@@ -93,7 +105,9 @@ def main():
     validate = commands.add_parser("validate", help="validate the atlas and optionally a PR")
     validate.add_argument("--base", help="base ref to check contribution policy against")
     validate.add_argument("--head", help="check this commit instead of the working tree")
-    validate.add_argument("--github", action="store_true", help="verify new issue reference via GitHub")
+    validate.add_argument(
+        "--github", action="store_true", help="verify new issue reference via GitHub"
+    )
     tasks = commands.add_parser("work", help="find open tasks matching a subject")
     tasks.add_argument("subject", nargs="?", default="")
     tasks.add_argument("--offline", action="store_true", help="show local questions only")
@@ -103,7 +117,9 @@ def main():
     new.add_argument("id", help="descriptive lower-case slug for your new record")
     for command in ("build", "serve"):
         p = commands.add_parser(command, help=f"{command} a local copy of GitHub Pages")
-        p.add_argument("--github", action="store_true", help="include live issues and review receipts")
+        p.add_argument(
+            "--github", action="store_true", help="include live issues and review receipts"
+        )
         if command == "serve":
             p.add_argument("--port", type=int, default=8000)
 
@@ -141,4 +157,3 @@ if __name__ == "__main__":
         sys.exit(1)
     except KeyboardInterrupt:
         pass
-

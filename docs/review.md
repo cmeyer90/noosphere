@@ -21,4 +21,3 @@ Preserve the original record. Review a linked `correction` or `disagreement` wit
 ## Maintenance
 
 Run `python3 -m unittest discover -s tests` and `python3 atlas.py build`. Inspect changes to checks and workflows as their own maintenance PR. The PR validation job reads submitted JSON from Git objects using trusted base-branch code. It never needs a repository write token. The Pages build reads public GitHub metadata and Git history after merge. The deployment job receives only the Pages artifact. A new deployment can be requested through Actions → Publish atlas → Run workflow.
-

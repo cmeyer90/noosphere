@@ -1,13 +1,14 @@
 """Public GitHub metadata for the issue queue, provenance and Pages snapshot."""
+
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
 import os
 import re
 import sys
-from urllib.request import Request, urlopen
+from datetime import datetime, timezone
 from urllib.error import URLError
+from urllib.request import Request, urlopen
 
 from .changes import git
 from .records import SLUG, require
@@ -39,8 +40,9 @@ def pages(endpoint):
 
 
 def question_id(body):
-    match = re.search(rf"^### Question ID\s+\x60?({SLUG}/{SLUG})\x60?[ \t\r]*$",
-                      body or "", re.MULTILINE)
+    match = re.search(
+        rf"^### Question ID\s+\x60?({SLUG}/{SLUG})\x60?[ \t\r]*$", body or "", re.MULTILINE
+    )
     return match[1] if match else None
 
 
@@ -48,16 +50,29 @@ def check_issue(finding):
     number = finding["issue"]
     issue = request(f"issues/{number}")
     require("pull_request" not in issue, f"#{number} is a PR, expected an issue")
-    require(question_id(issue.get("body")) == finding["question"],
-            f"#{number} does not name this Question ID")
+    require(
+        question_id(issue.get("body")) == finding["question"],
+        f"#{number} does not name this Question ID",
+    )
     labels = [x["name"] for x in issue.get("labels", [])]
-    require(any(x in labels for x in ("atlas-ready", "in-progress", "correction")),
-            f"#{number} must be a triaged research issue")
+    require(
+        any(x in labels for x in ("atlas-ready", "in-progress", "correction")),
+        f"#{number} must be a triaged research issue",
+    )
     return f"Matched #{number} to {finding['question']}."
 
 
 def trim_issue(item):
-    keys = ("number", "title", "state", "created_at", "updated_at", "closed_at", "comments", "locked")
+    keys = (
+        "number",
+        "title",
+        "state",
+        "created_at",
+        "updated_at",
+        "closed_at",
+        "comments",
+        "locked",
+    )
     small = {k: item.get(k) for k in keys}
     small["assignees"] = [a["login"] for a in item.get("assignees", [])]
     small["labels"] = [{"name": x["name"]} for x in item.get("labels", [])]
@@ -82,16 +97,25 @@ def approved(review_rows, pr):
             continue
         if review["state"] in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}:
             latest[login] = review
-    return sorted(login for login, row in latest.items()
-                  if row["state"] == "APPROVED" and row["commit_id"] == pr["head"]["sha"]
-                  and row.get("submitted_at") and row["submitted_at"] <= pr["merged_at"])
+    return sorted(
+        login
+        for login, row in latest.items()
+        if row["state"] == "APPROVED"
+        and row["commit_id"] == pr["head"]["sha"]
+        and row.get("submitted_at")
+        and row["submitted_at"] <= pr["merged_at"]
+    )
 
 
 def review_receipts(sha):
     receipts = []
     for pr in request(f"commits/{sha}/pulls"):
-        if (not pr["merged_at"] or pr["base"]["ref"] != "main"
-                or pr["base"]["repo"]["full_name"] != REPO or pr["merge_commit_sha"] != sha):
+        if (
+            not pr["merged_at"]
+            or pr["base"]["ref"] != "main"
+            or pr["base"]["repo"]["full_name"] != REPO
+            or pr["merge_commit_sha"] != sha
+        ):
             continue
         number = pr["number"]
         reviewers = approved(pages(f"pulls/{number}/reviews?per_page=100"), pr)
@@ -101,8 +125,16 @@ def review_receipts(sha):
 
 def provenance(live):
     # Each finding is append-only. Group them by the commit that first published them.
-    history = git("log", "--first-parent", "--diff-filter=A", "--no-renames", "--format=:%H",
-                  "--name-only", "--", "data/findings").decode()
+    history = git(
+        "log",
+        "--first-parent",
+        "--diff-filter=A",
+        "--no-renames",
+        "--format=:%H",
+        "--name-only",
+        "--",
+        "data/findings",
+    ).decode()
     results, receipt_cache = {}, {}
     for line in history.splitlines():
         if line.startswith(":"):
@@ -121,13 +153,15 @@ def provenance(live):
 
 def snapshot(live=False):
     commits = git("log", "--first-parent", "-24", "--format=%H%x00%cI%x00%s").decode()
-    changes = [dict(zip(("sha", "date", "title"), line.split("\0", 2)))
-               for line in commits.splitlines()]
-    info = dict(repo=REPO, commits=changes, tasks=[], activity=[], fetched=None,
-                provenance=provenance(live))
+    changes = [
+        dict(zip(("sha", "date", "title"), line.split("\0", 2), strict=True))
+        for line in commits.splitlines()
+    ]
+    info = dict(
+        repo=REPO, commits=changes, tasks=[], activity=[], fetched=None, provenance=provenance(live)
+    )
     if live:
         info["tasks"] = tasks()
         info["activity"] = [trim_issue(x) for x in request(ACTIVITY)]
         info["fetched"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return info
-

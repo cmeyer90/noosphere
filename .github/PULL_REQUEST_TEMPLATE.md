@@ -18,4 +18,3 @@ What remains uncertain? Is a specialist needed?
 - [ ] I agree to the applicable licenses in the README and will leave approval to someone else.
 
 For maintenance or area changes, replace the research sections with the linked proposal, scope, risk and tests.
-
