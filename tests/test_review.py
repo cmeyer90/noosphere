@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from review import collect, evidence, judge, policy
-from tests.test_atlas import guide_sample, sample
+from tests.test_atlas import corpus, guide_sample, sample
 from tools import github, records
 
 META = {"owner_branch": False, "title": "Check the 100-row triangle", "description": "Closes #1"}
@@ -31,7 +31,7 @@ def blob(path, data, oid="a" * 40):
 
 class Contribution(unittest.TestCase):
     def setUp(self):
-        self.base = records.load()
+        self.base = corpus()
 
     def check(self, f=None, g=None, **meta):
         return policy.package(
@@ -224,9 +224,12 @@ class Collection(unittest.TestCase):
         with (
             patch.object(github, "request", side_effect=answers.__getitem__),
             patch.object(collect, "git", return_value=base.encode()),
-            patch.object(github, "check_issue") as linked,
+            patch.object(records, "load", return_value=corpus()),
+            patch.object(github, "checked_issue", return_value={"labels": []}) as linked,
         ):
-            self.assertEqual(collect.collect(16, head, base)["submission"]["type"], "finding")
+            verified = collect.collect(16, head, base)
+            self.assertEqual(verified["submission"]["type"], "finding")
+            self.assertEqual(verified["lane"], "research")
             linked.assert_called_once()
             answers[f"git/trees/{head}?recursive=1"]["truncated"] = True
             with self.assertRaisesRegex(policy.Hold, "Incomplete"):
@@ -285,7 +288,7 @@ class Sources(unittest.TestCase):
             evidence.readable(b"Verify you are human. " * 100, {})
 
     def test_unrelated_text_does_not_count_as_evidence(self):
-        item = policy.package(records.load(), files(), META)
+        item = policy.package(corpus(), files(), META)
         with self.assertRaises(policy.Hold):
             evidence.passages(
                 "Snow melts in spring. " * 100, item["submission"], sample()["sources"][0], 1250
@@ -294,7 +297,7 @@ class Sources(unittest.TestCase):
 
 class Classification(unittest.TestCase):
     def setUp(self):
-        self.packet = policy.package(records.load(), files(), META)
+        self.packet = policy.package(corpus(), files(), META)
         self.evidence = [{"reference": 1, "passages": ["Private source passage"]}]
 
     def test_exact_grammar_and_control_tokens(self):
@@ -336,7 +339,7 @@ class Classification(unittest.TestCase):
             judge.review(self.packet, self.evidence, first)
 
     def test_non_research_still_undergoes_review(self):
-        packet = policy.package(records.load(), {"docs/guide.md": b"How to read a citation."}, META)
+        packet = policy.package(corpus(), {"docs/guide.md": b"How to read a citation."}, META)
         criteria = list(judge.questions(packet, []))
         self.assertEqual(
             [r[2] for r in criteria], [judge.SOFTWARE, judge.ABUSE, judge.SCOPE, judge.QUALITY]
@@ -345,7 +348,7 @@ class Classification(unittest.TestCase):
 
 class ReferencesAndReceipts(unittest.TestCase):
     def test_registered_source_needs_a_separate_review(self):
-        before = records.load()
+        before = corpus()
         record = {
             "task": 1,
             "source": {**sample()["sources"][0], "url": "https://example.org/mathematics"},
@@ -378,10 +381,10 @@ class ReferencesAndReceipts(unittest.TestCase):
 
     def test_only_one_closing_reference(self):
         with self.assertRaises(policy.Hold):
-            policy.package(records.load(), files(), {**META, "description": "Closes #1\nFixes #99"})
+            policy.package(corpus(), files(), {**META, "description": "Closes #1\nFixes #99"})
 
     def test_exact_equations_outrank_keyword_density(self):
-        packet = policy.package(records.load(), files(), META)
+        packet = policy.package(corpus(), files(), META)
         text = "Triangle dots for 100 rows and a triangular number. " * 50
         text += "The formula is the sum of every row (1) and half the product (2)."
         result = evidence.passages(text, packet["submission"], packet["references"][0], 1200)
@@ -395,7 +398,7 @@ class ReferencesAndReceipts(unittest.TestCase):
             "state": "success",
             "target_url": target,
             "created_at": "2026-06-01",
-            "creator": {"login": "github-actions[bot]", "type": "Bot"},
+            "creator": {"login": "github-actions[bot]", "type": "Bot", "id": 41898282},
         }
         other = {**ok, "context": "Noosphere / AI review"}
         date = "2026-06-02"
