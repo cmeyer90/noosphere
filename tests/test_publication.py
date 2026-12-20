@@ -106,6 +106,9 @@ class Boundaries(unittest.TestCase):
             self.assertIn("github.event_name == 'pull_request_target'", block)
             self.assertIn(permission + ": write", block)
             self.assertEqual(block.count(": write"), 1)
+        self.assertIn("needs.merge.result == 'success'", job("complete"))
+        self.assertIn("issues: write", job("complete"))
+        self.assertEqual(job("complete").count(": write"), 1)
         self.assertIn("needs.merge.result == 'success'", job("refresh"))
         self.assertIn("pages.yml/dispatches", job("refresh"))
         self.assertIn("-f ref=main", job("refresh"))
@@ -215,6 +218,43 @@ class Publication(unittest.TestCase):
         self.assertEqual((method, endpoint), ("PUT", "pulls/16/merge"))
         self.assertEqual((body["sha"], body["merge_method"]), (HEAD, "squash"))
         self.assertNotIn(self.pr["title"], body["commit_title"])
+
+    def test_complete_only_the_explicit_task_after_bot_merge(self):
+        self.pr.update(merged=True, merged_by=BOT)
+        self.reviews.append(self.approval)
+        self.write.return_value = {"number": 1, "state": "closed"}
+        publish.complete(self.rev)
+        self.write.assert_called_once_with(
+            "PATCH", "issues/1", {"state": "closed", "state_reason": "completed"}
+        )
+        self.write.reset_mock()
+        for body in ("Refs #1", "Closes #11", "Closes #1\nFixes #12", "Read #1"):
+            with patch.dict(self.pr, body=body):
+                meta = policy.fingerprint({"title": self.pr["title"], "body": body})
+                publish.complete(replace(self.rev, metadata=meta))
+        with patch.dict(self.task, state="closed"):
+            publish.complete(self.rev)
+        self.write.assert_not_called()
+
+    def test_no_task_mutation_if_evidence_changed(self):
+        self.pr.update(merged=True, merged_by=BOT)
+        self.reviews.append(self.approval)
+        for item, changes in [
+            (self.pr, {"merged": False}),
+            (self.pr, {"merged_by": AUTHOR}),
+            (self.pr, {"body": "Closes #99"}),
+            (self.pr, {"head": {"sha": OTHER}}),
+            (self.task, {"locked": True}),
+            (self.task, {"labels": [{"name": "hold"}]}),
+            (self.task, {"pull_request": {}}),
+            (self.task, {"body": "Edited"}),
+        ]:
+            with patch.dict(item, changes), self.assertRaises(policy.Hold):
+                publish.complete(self.rev)
+        self.reviews.clear()
+        with self.assertRaises(policy.Hold):
+            publish.complete(self.rev)
+        self.write.assert_not_called()
 
     def test_no_approval_or_different_approval_stops_merge(self):
         for changes in [
