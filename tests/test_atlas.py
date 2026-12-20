@@ -3,12 +3,15 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from argparse import Namespace
+from contextlib import redirect_stdout
 from copy import deepcopy
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
 import atlas
-from tools import changes, github, records
+from tools import changes, github, knowledge, records
 
 
 def sample():
@@ -32,13 +35,33 @@ def sample():
     }
 
 
+def guide_sample():
+    return {
+        "id": "test-fixture-hundred",
+        "answer": "A triangle with 100 rows contains 5,050 dots.",
+        "background": "Each new row in the triangle has one more dot than the row above it.",
+        "why": "Pairing rows turns a long problem into a much smaller calculation.",
+        "evidence": "The fifty pairs of rows have a total of one hundred and one dots each.",
+        "connections": [
+            {
+                "topic": "graph-theory",
+                "reason": "Pairing the edges of a graph also lets us check a result.",
+            }
+        ],
+    }
+
+
 class Content(unittest.TestCase):
     def setUp(self):
         self.base = records.load()
         self.data = deepcopy(self.base)
         self.addition = sample()
         self.data["findings"]["test-fixture-hundred"] = self.addition
-        self.paths = {"data/findings/test-fixture-hundred.json": "A"}
+        self.data["guides"]["test-fixture-hundred"] = guide_sample()
+        self.paths = {
+            "data/findings/test-fixture-hundred.json": "A",
+            "data/guides/test-fixture-hundred.json": "A",
+        }
 
     def check(self):
         records.validate(self.data)
@@ -46,6 +69,43 @@ class Content(unittest.TestCase):
 
     def test_valid(self):
         self.assertIn("issue #1", self.check())
+
+    def test_guide_required_and_connections_checked(self):
+        bad = {"data/findings/test-fixture-hundred.json": "A"}
+        with self.assertRaisesRegex(records.Invalid, "reader guide"):
+            changes.policy(bad, self.base, self.data)
+        for name in ("triangular-numbers", "non-existent"):
+            self.data["guides"]["test-fixture-hundred"]["connections"][0]["topic"] = name
+            with self.assertRaisesRegex(records.Invalid, "connection"):
+                self.check()
+
+    def test_guide_citations_exist(self):
+        self.data["guides"]["test-fixture-hundred"]["sections"] = [
+            {
+                "heading": "Further reading",
+                "text": "The cited location should explain the numerical argument.",
+                "cite": [2],
+            }
+        ]
+        with self.assertRaisesRegex(records.Invalid, "source number"):
+            self.check()
+
+    def test_answer_states_do_not_infer_consensus(self):
+        q = "triangular-numbers/hundred"
+        self.assertEqual(knowledge.index(self.base)[q]["status"], "open")
+        item = knowledge.index(self.data)[q]
+        self.assertEqual(item["status"], "answered")
+        self.assertEqual(item["answer"], guide_sample()["answer"])
+        self.assertIsNone(knowledge.outcome([{"kind": "inconclusive"}])[1])
+        for kind, state in (
+            ("correction", "contested"),
+            ("disagreement", "contested"),
+            ("summary", "multiple"),
+        ):
+            self.assertEqual(knowledge.outcome([self.addition, {"kind": kind}]), (state, None))
+        self.assertEqual(
+            knowledge.outcome([self.addition, {"kind": "verification"}])[1], self.addition
+        )
 
     def test_wrong_result(self):
         self.addition["check"]["result"] = 5000
@@ -65,7 +125,9 @@ class Content(unittest.TestCase):
 
     def test_missing_evidence(self):
         self.addition["sources"] = []
-        with self.assertRaisesRegex(records.Invalid, "sources"):
+        with self.assertRaisesRegex(
+            records.Invalid, r"data/findings/test-fixture-hundred\.json: sources"
+        ):
             self.check()
 
     def test_missing_issue(self):
@@ -111,6 +173,47 @@ class Content(unittest.TestCase):
         with self.assertRaisesRegex(records.Invalid, "different finding"):
             self.check()
 
+    def test_verification_is_a_distinct_record_on_the_same_question(self):
+        record = self.addition
+        record.update(
+            kind="verification",
+            question="triangular-numbers/ten",
+            claim="Ten rows comprise five pairs of eleven dots, summing to fifty-five dots.",
+            check={"operation": "sum-range", "start": 1, "end": 10, "result": 55},
+        )
+        with self.assertRaisesRegex(records.Invalid, "responds_to"):
+            self.check()
+        record["responds_to"] = "ten-rows"
+        self.assertIn("issue #1", self.check())
+        self.assertEqual(self.base["findings"]["ten-rows"], self.data["findings"]["ten-rows"])
+        record["responds_to"] = "aps-criteria-purpose"
+        with self.assertRaisesRegex(records.Invalid, "different finding"):
+            self.check()
+
+    def test_draft_response_never_overwrites_a_record(self):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch("atlas.ROOT", Path(temp)),
+            redirect_stdout(StringIO()),
+        ):
+            directory = Path(temp) / "data/findings"
+            directory.mkdir(parents=True)
+            args = Namespace(
+                id="test-answer", question="triangular-numbers/ten", issue=9, responds_to="ten-rows"
+            )
+            atlas.draft(self.base, args)
+            record = json.loads((directory / "test-answer.json").read_text())
+            self.assertEqual(record["kind"], "verification")
+            self.assertEqual(record["responds_to"], "ten-rows")
+            self.assertEqual(record["check"]["end"], 10)
+            with self.assertRaises(FileExistsError):
+                atlas.draft(self.base, args)
+            self.assertTrue((Path(temp) / "data/guides/test-answer.json").exists())
+            args.id = "another-answer"
+            args.responds_to = "missing"
+            with self.assertRaisesRegex(records.Invalid, "prior finding"):
+                atlas.draft(self.base, args)
+
     def test_duplicate_json_key(self):
         with self.assertRaisesRegex(records.Invalid, "duplicate key"):
             records.parse(b'{"same":1,"same":2}')
@@ -149,6 +252,18 @@ class Content(unittest.TestCase):
 
 
 class GitHubTests(unittest.TestCase):
+    def test_control_codes_are_removed_from_cli_output(self):
+        self.assertEqual(atlas.printable("Title\x1b[31m\n\x00text"), "Title[31mtext")
+
+    def test_outside_text_is_not_syndicated_even_with_a_label(self):
+        items = [
+            {"labels": [{"name": "atlas-ready"}], "user": {"login": "other"}, "number": 7},
+            {"labels": [], "user": None, "pull_request": {}, "number": 8},
+        ]
+        with patch("tools.github.pages", return_value=items):
+            self.assertEqual(list(github.open_work()), [])
+            self.assertEqual(github.tasks(), [])
+
     def test_issue_form_variants(self):
         for text in (
             "### Question ID\n\ntriangular-numbers/hundred\n\n",
@@ -225,8 +340,21 @@ class GitObjects(unittest.TestCase):
                 changes.diff("HEAD", root=root), {"data/findings/test-fixture-hundred.json": "A"}
             )
             git("add", "data")
+            (root / "data/guides/test-fixture-hundred.json").write_text(json.dumps(guide_sample()))
+            git("add", "data")
             git("commit", "-qm", "valid")
             self.assertIn("issue #1", changes.check_change("HEAD^", "HEAD", root=root))
+            self.assertEqual(changes.tree("HEAD", root), records.load(root))
+            new.write_text('{"id":"oops"')
+            git("commit", "-qam", "malformed json")
+            with self.assertRaisesRegex(records.Invalid, "test-fixture-hundred.json: invalid JSON"):
+                changes.tree("HEAD", root)
+            new.write_text(json.dumps(sample()))
+            (root / "new-code.py").write_text("raise Exception('This file must never run')")
+            git("add", ".")
+            git("commit", "-qm", "mixed submission")
+            with self.assertRaisesRegex(records.Invalid, "separate"):
+                changes.check_change("HEAD~3", "HEAD", root=root)
             new.unlink()
             new.symlink_to("ten-rows.json")
             git("add", "data")

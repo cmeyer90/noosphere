@@ -1,10 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none" stroke="#c0abff" stroke-width="1.6">
-  <circle cx="22" cy="22" r="19"/>
-  <g transform="rotate(-32 22 22)">
-    <ellipse cx="22" cy="22" rx="11" ry="19"/>
-    <ellipse cx="22" cy="22" rx="4" ry="19"/>
-    <ellipse cx="22" cy="22" rx="19" ry="9.6"/>
-    <path d="M3 22h38"/>
-  </g>
-  <circle cx="35.5" cy="8.5" r="3.8" fill="#e4daff" stroke="#0a0b13" stroke-width="1.3"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M2.5 9.5C8 10.1 14.3 13 18.6 18V35C14.2 30.5 8.6 28 2.5 27.1ZM37.5 9.5C32 10 25.7 13 21.4 18V35C25.8 30.5 31.4 28 37.5 27.1Z" fill="#106651"/>
+<path d="M7.2 5.2C13 6.9 17 10.2 18.75 14.9A30 30 0 0 0 7.2 8.1ZM32.8 5.2C27 6.9 23 10.2 21.25 14.9A30 30 0 0 1 32.8 8.1Z" fill="#106651"/>
+<path d="m20 1.6 2.5 4.2-2.5 4.3-2.5-4.3Z" fill="#cb8a3e"/>
+<path d="M6.5 16.1a29 29 0 0 1 8.5 4.5M6.5 21.1a29 29 0 0 1 8.5 4.5m18.5-9.5a29 29 0 0 0-8.5 4.5m8.5.5a29 29 0 0 0-8.5 4.5" stroke="#fff" stroke-width="1.6"/>
+</g></svg>

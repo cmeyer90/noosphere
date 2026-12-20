@@ -1,0 +1,17 @@
+{
+  "id": "smallpox-1977",
+  "answer": "The World Health Organization places the last known naturally occurring case of smallpox in Somalia in 1977. It records the cases linked to a 1978 laboratory accident separately.",
+  "background": "A date attached to the “last case” depends on the category being counted. Here the question concerns natural transmission. A separate historical question asks when authorities had enough evidence to certify global eradication.",
+  "why": "Two apparently different dates can both be correct if they mark different events. The distinction matters when reading a timeline or comparing descriptions of an eradication campaign. A date for a detected illness and a date for a later institutional decision answer different questions.",
+  "evidence": "Read the first answer in the WHO overview as a chronology. Identify the country and year attached to the last natural case, then identify the sentence about the subsequent incident. Keep both categories explicit when citing the date.",
+  "connections": [
+    {
+      "topic": "testimony",
+      "reason": "A claim about the last known case depends on reports from many observers. The philosophy of testimony asks what can justify relying on a chain of reports."
+    },
+    {
+      "topic": "urbanization",
+      "reason": "Historical comparisons become misleading when two records count different categories under the same label. Population statistics have a similar problem with the word “urban”."
+    }
+  ]
+}

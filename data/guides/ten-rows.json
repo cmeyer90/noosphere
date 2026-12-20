@@ -1,0 +1,22 @@
+{
+  "id": "ten-rows",
+  "answer": "Ten rows contain 55 dots. Pair the shortest row with the longest, the second shortest with the second longest, and so on. The five pairs each contain 11 dots.",
+  "background": "A triangular number counts dots laid out in rows of increasing length. Start with one dot, put two beneath it, then three, and continue through ten. The question asks for the total number of dots in the whole arrangement.",
+  "why": "Pairing gives a way to see structure in a sum. Instead of remembering ten running totals, a reader can check five copies of the same quantity. A second argument, duplicating the entire triangle and making a rectangle, also works when there is an odd number of rows.",
+  "evidence": "Write the pairs as (1, 10), (2, 9), (3, 8), (4, 7) and (5, 6). Each has sum 11, so 5 × 11 = 55. Compare that with the formula in MathWorld, 10 × 11 ÷ 2. The validator checks the arithmetic independently of this explanation.",
+  "connections": [
+    {
+      "topic": "graph-theory",
+      "reason": "Pairing also explains the bridge puzzle. A visit on a closed walk uses an arriving and a departing bridge. An unpaired bridge end prevents a complete round trip."
+    }
+  ],
+  "sections": [
+    {
+      "heading": "A proof you can draw",
+      "text": "Make a second copy of the same triangular arrangement. Turn one copy upside down and place the two together, lining up rows. Every row of the resulting rectangle has 11 dots, and there are 10 rows. Half of 110 is 55. For any positive number n of rows, the same construction gives half of n times n + 1, or n(n + 1) ÷ 2.",
+      "cite": [
+        1
+      ]
+    }
+  ]
+}

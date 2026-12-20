@@ -1,0 +1,17 @@
+{
+  "id": "jikji-1377",
+  "answer": "The surviving second volume of Jikji was printed in July 1377 at Heungdeok Temple in Cheongju, Korea. UNESCO identifies the method as movable metal type.",
+  "background": "Jikji is a Korean work on Buddhist teachings. In movable-type printing, separate pieces carry characters that a printer can arrange into a page and reuse. The register entry concerns a surviving volume that can be tied to a place and a date.",
+  "why": "A dated book is physical evidence that a technique was in use by a particular time. It places a precise point on a history of printing across cultures. Establishing when a technique was first invented is a larger question that surviving objects alone may leave open.",
+  "evidence": "Look in the UNESCO register for the volume number, the place, the date and the material used for the type. Keep those four details together. A claim about the second volume should not silently expand into a claim about every copy of the work.",
+  "connections": [
+    {
+      "topic": "woodblock-prints",
+      "reason": "Both processes transfer ink from a prepared surface. A block can carry a whole image, whereas separate metal characters can be rearranged to print different pages."
+    },
+    {
+      "topic": "unicode",
+      "reason": "Typesetters need a supply of physical signs to compose a page. Digital text systems face a related question about which characters need distinct representations."
+    }
+  ]
+}

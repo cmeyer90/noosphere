@@ -13,7 +13,7 @@ import unicodedata
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from tools import changes, github
+from tools import changes, github, knowledge
 from tools.records import ROOT, load, normalized, require, slug, summary
 
 SITE = ROOT / "_site"
@@ -21,6 +21,11 @@ SITE = ROOT / "_site"
 
 def search_key(text):
     return normalized(unicodedata.normalize("NFKD", text))
+
+
+def printable(text):
+    """Keep control characters in GitHub titles and descriptions out of terminals."""
+    return "".join(c for c in text if c.isprintable())[:500]
 
 
 def questions(content, term=""):
@@ -44,10 +49,16 @@ def work(content, phrase, offline):
                 continue
             found += 1
             scope = re.search(r"^### Assignment\s+(.+)", task["body"], re.MULTILINE)
-            print(f"#{task['number']}  {qid}  {task['title']}")
+            print(f"#{task['number']}  {qid}  {printable(task['title'])}")
             if scope:
-                print("  " + "".join(c for c in scope[1] if c.isprintable())[:500])
-            if "specialist review" in labels:
+                print("  " + printable(scope[1]))
+            prior = github.finding_id(task["body"])
+            if prior:
+                print(f"  Follow-up to {prior}. Add --responds-to {prior} when drafting.")
+            if (
+                "specialist review" in labels
+                or content["topics"][qid.split("/")[0]]["field"] == "medicine"
+            ):
                 print("  Specialist review required.")
             print(
                 f"  https://github.com/{github.REPO}/issues/{task['number']}  ·  "
@@ -71,6 +82,9 @@ def draft(content, args):
     require(args.issue > 0, "provide a positive GitHub issue number")
     name = slug(args.id)
     path = ROOT / "data" / "findings" / (name + ".json")
+    reader = ROOT / "data" / "guides" / path.name
+    if reader.exists() or path.exists():
+        raise FileExistsError(f"A record already exists for {name}. Pick a new ID.")
     label = "calculation" if "check" in question else "summary"
     record = dict(
         id=name,
@@ -84,15 +98,33 @@ def draft(content, args):
     )
     if "check" in question:
         record["check"] = dict(question["check"], result=None)
-    with path.open("x", encoding="utf-8") as stream:
-        json.dump(record, stream, indent=2, ensure_ascii=False)
-        stream.write("\n")
-    print(f"Created {path.relative_to(ROOT)} for {question['text']}")
-    print("Fill in the evidence and limitations. See docs/records.md for the allowed fields.")
+    if args.responds_to:
+        prior = content["findings"].get(args.responds_to)
+        require(
+            prior and prior["question"] == args.question, "select a prior finding on this question"
+        )
+        record.update(kind="verification", responds_to=args.responds_to)
+    explanation = dict(
+        id=name,
+        answer="",
+        background="",
+        why="",
+        evidence="",
+        connections=[dict(topic="", reason="")],
+    )
+    reader.parent.mkdir(exist_ok=True)
+    for dest, item in [(path, record), (reader, explanation)]:
+        with dest.open("x", encoding="utf-8") as stream:
+            json.dump(item, stream, indent=2, ensure_ascii=False)
+            stream.write("\n")
+        print(f"Created {dest.relative_to(ROOT)} for {question['text']}")
+    if args.responds_to:
+        print("Set kind to the actual outcome, such as verification, correction or disagreement.")
+    print("Fill in the research record and its reader guide. See docs/records.md.")
 
 
 def build(content, live=False):
-    content = dict(content, github=github.snapshot(live))
+    content = dict(content, knowledge=knowledge.index(content), github=github.snapshot(live))
     require(not SITE.is_symlink(), "unexpected _site symlink")
     if SITE.exists():
         require((SITE / ".nojekyll").is_file(), "refusing to replace an unknown _site folder")
@@ -101,6 +133,9 @@ def build(content, live=False):
     (SITE / ".nojekyll").touch()
     (SITE / "atlas.json").write_text(
         json.dumps(content, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
+    )
+    (SITE / "answers.json").write_text(
+        json.dumps(knowledge.export(content), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(f"Built {SITE.name} with {len(content['github']['tasks'])} issue and PR records.")
 
@@ -121,6 +156,9 @@ def main():
     new.add_argument("question", help="topic/question from the issue")
     new.add_argument("issue", type=int, help="issue number without #")
     new.add_argument("id", help="descriptive lower-case slug for your new record")
+    new.add_argument(
+        "--responds-to", metavar="FINDING", help="recheck or challenge a prior finding"
+    )
     for command in ("build", "serve"):
         p = commands.add_parser(command, help=f"{command} a local copy of GitHub Pages")
         p.add_argument(

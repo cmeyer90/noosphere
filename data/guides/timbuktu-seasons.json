@@ -1,0 +1,17 @@
+{
+  "id": "timbuktu-seasons",
+  "answer": "A manuscript featured by the Library of Congress explains how movements of the stars can mark the beginnings of seasons. The exhibition presents it as a teaching text.",
+  "background": "The exhibition brings together manuscripts preserved in libraries in and around Timbuktu, in present-day Mali. Its entry called Structure of the Heavens places astronomical knowledge in a practical setting. An observer can connect a recurring pattern in the sky to a point in the seasonal calendar.",
+  "why": "This object gives a concrete example of what scholars taught and how that knowledge could be used. It also raises a question for historians. How much of a teaching practice can be recovered from a diagram, a written explanation and a modern curator’s description?",
+  "evidence": "Find the Structure of the Heavens entry and compare its caption with the displayed manuscript. The claim about seasons is attributed to the curator. A separate reading of the original text would require the relevant language skills and a legible copy.",
+  "connections": [
+    {
+      "topic": "orbits",
+      "reason": "Repeated motions in the sky can serve as a clock. A geometric law of orbital motion and a manuscript describing seasonal signs use that regularity for different purposes."
+    },
+    {
+      "topic": "arabic-calligraphy",
+      "reason": "The shapes made by a scribe can matter when deciphering a handwritten label in a diagram. Understanding pen and script helps a reader distinguish marks from later interpretation."
+    }
+  ]
+}

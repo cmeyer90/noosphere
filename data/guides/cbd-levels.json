@@ -1,0 +1,17 @@
+{
+  "id": "cbd-levels",
+  "answer": "The Convention on Biological Diversity includes variation within a species, differences among species and the diversity of ecosystems. Counting species covers just one part of that definition.",
+  "background": "Biodiversity is a way of describing variety in the living world. Think of a region containing both a wetland and a forest. A species inventory can list the organisms observed there. A separate investigation could compare differences among members of one population or examine the habitats themselves.",
+  "why": "Two surveys can report the same species count even when one area has lost a habitat or variation within a population. Before comparing results, it helps to ask which part of biodiversity an indicator was designed to capture.",
+  "evidence": "Open Article 2 and locate the entry defining biological diversity. Separate the phrases by the level they describe. The treaty’s definition supplies the categories. A real assessment also needs a sampling plan and a stated measure for each category.",
+  "connections": [
+    {
+      "topic": "evolution",
+      "reason": "Variation within a population gives natural selection differences to act on. A species count alone cannot tell us which traits vary or whether an organism can pass those traits on."
+    },
+    {
+      "topic": "commons",
+      "reason": "Managing a shared forest requires deciding what to monitor. Counting species and tracking habitat area give different kinds of feedback to the people responsible."
+    }
+  ]
+}

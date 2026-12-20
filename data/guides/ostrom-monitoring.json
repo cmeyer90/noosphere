@@ -1,0 +1,27 @@
+{
+  "id": "ostrom-monitoring",
+  "answer": "In the prize committee’s account of Elinor Ostrom’s work, people who use a shared resource can monitor it themselves or rely on monitors who answer to them.",
+  "background": "A common resource can be used by many people, yet what one person takes can reduce what remains for others. Consider an irrigation system. An agreement about turns is useful only if people have a way to know whether the distribution of water follows the agreement.",
+  "why": "Who observes the use of a resource affects who can question an apparent violation. A monitor who must explain decisions to the users gives those users a way to check the monitoring itself. This is one feature of the enduring institutions Ostrom studied.",
+  "evidence": "Read item (iv) in the committee’s discussion of design principles. Separate who carries out the monitoring from the group to whom that person is accountable. Then consider what additional evidence would be needed to explain success in an individual case.",
+  "connections": [
+    {
+      "topic": "biodiversity",
+      "reason": "Managing a shared forest requires deciding which changes users will monitor. Tracking the number of species and tracking changes to habitats can yield different assessments."
+    },
+    {
+      "topic": "voting",
+      "reason": "Monitoring a rule and choosing a rule are separate parts of governance. Voting systems give one way to study how people with different preferences might choose a rule."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Monitoring",
+      "meaning": "Observing how a resource is used and whether agreed rules are being followed."
+    },
+    {
+      "term": "Accountability",
+      "meaning": "An obligation to explain decisions to others who can question them."
+    }
+  ]
+}

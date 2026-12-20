@@ -1,0 +1,27 @@
+{
+  "id": "transit-light-curve",
+  "answer": "When an orbiting planet passes in front of its star from our viewpoint, the star briefly looks dimmer. The dip in a graph of brightness over time is the transit signal.",
+  "background": "An exoplanet is a planet orbiting a star outside our solar system. A telescope may collect light from the star and planet together. A light curve records how that combined brightness changes over time. During a transit the planet blocks a small part of the stellar disk.",
+  "why": "An object too faint to see beside its star can still reveal itself by blocking light. Repeated dips give observers a way to look for a regular orbit. A single dip can have other explanations, so it gives astronomers a reason to keep observing.",
+  "evidence": "On NASA’s light curve, locate the brightness before the crossing, the lower interval during the crossing and the return afterwards. Time runs across the chart. The dip measures a change in the light reaching the telescope.",
+  "connections": [
+    {
+      "topic": "orbits",
+      "reason": "The interval between repeated transits can reveal an orbital period. Orbital motion explains why the planet can return to the same position in our view."
+    },
+    {
+      "topic": "gravitational-waves",
+      "reason": "Both a light curve and a gravitational wave trace show how a measurement changes over time. In one the measurement is brightness, in the other it is strain."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Transit",
+      "meaning": "The passage of one object in front of another as seen from a particular position."
+    },
+    {
+      "term": "Light curve",
+      "meaning": "A plot of the brightness of an astronomical source against time."
+    }
+  ]
+}

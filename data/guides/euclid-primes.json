@@ -1,0 +1,22 @@
+{
+  "id": "euclid-primes",
+  "answer": "Any finite collection of prime numbers leaves at least one prime out. Euclid’s construction works no matter how many primes someone includes in the proposed list.",
+  "background": "A prime is a whole number greater than one with no positive divisors except one and itself. Start with the list 2, 3 and 5. A common multiple of them is 30. Adding one gives 31, which leaves remainder one when divided by any number in the original list.",
+  "why": "The strength of the argument is that the list was arbitrary. Anyone who claims to have finished listing the primes faces the same construction. A finite list therefore can never exhaust all the primes.",
+  "evidence": "In Book IX, Proposition 20, follow both cases for the new number. If it is prime, it is missing from the list. Otherwise it has a prime divisor. No listed prime can divide both a common multiple and the number one larger, since it would have to divide their difference, one.",
+  "connections": [
+    {
+      "topic": "infinity",
+      "reason": "Proving that no finite list contains all primes establishes infinitude. Asking whether an infinite sequence can contain every member of a set is a further question about the size of infinity."
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Does adding one always produce a prime?",
+      "text": "No. Start with 2, 3, 5, 7, 11 and 13. Their product plus one is 30,031, which equals 59 × 509. Neither factor is in the original list. This example illustrates why the second case in Euclid’s proof matters.",
+      "cite": [
+        1
+      ]
+    }
+  ]
+}

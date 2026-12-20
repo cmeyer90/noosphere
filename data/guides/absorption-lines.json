@@ -1,0 +1,23 @@
+{
+  "id": "absorption-lines",
+  "answer": "A gas between a light source and an observer can absorb particular wavelengths. Those wavelengths arrive with less intensity than their neighbors, so a spectrum shows dark lines.",
+  "background": "A spectrum spreads light out according to wavelength. With a continuous source you expect an uninterrupted band of colors. If atoms in cooler gas along the path absorb some wavelengths, narrow dips appear in the band.",
+  "why": "Looking at the color of a star gives only part of the story. The positions of its absorption lines give clues about the material the light encountered on its journey. Researchers can compare the pattern with measurements of substances studied on Earth.",
+  "evidence": "Find the continuous spectrum in NASA’s diagram. Compare it with the absorption example one position at a time. The dark marks occupy particular places in a band that is otherwise bright. They represent less light at those wavelengths.",
+  "connections": [
+    {
+      "topic": "photosynthesis",
+      "reason": "Photosynthetic pigments absorb some wavelengths more readily than others. Both cases ask how the distribution of incoming light changes when it meets matter."
+    },
+    {
+      "topic": "exoplanets",
+      "reason": "A transit dims a star for a short time. Spectroscopy asks an additional question about which wavelengths become fainter."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Wavelength",
+      "meaning": "The distance from one crest of a wave to the next. Different wavelengths of visible light correspond to different colors."
+    }
+  ]
+}

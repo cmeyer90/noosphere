@@ -22,39 +22,105 @@ const test = base.extend({
     expect(errors).toEqual([])
   },
 })
-async function open(page, hash = 'map') {
+async function open(page, hash = 'library') {
   await page.goto('./#' + hash)
   await expect(page.locator('#boot')).toBeHidden()
+  await expect(page.locator('h1')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
-test('field, topic, source, close and browser history', async ({ page }) => {
+test('home displays the conclusion without opening a source or graph', async ({ page }) => {
+  const requests = []
+  page.on('request', (req) => requests.push(req.url()))
   await open(page)
-  await expect(page.locator('.field-label:visible')).toHaveCount(10)
-  await page.locator('.field-label[href="#field/mathematics"]').click()
-  await expect(page.locator('#detail-title')).toHaveText('Mathematics')
-  await expect(page.locator('#zoom-readout')).not.toHaveText('100%')
-  await page.locator('.panel-content a[href="#topic/triangular-numbers"]').click()
-  await page.locator('.question-row').first().click()
-  await expect(page.locator('.calc')).toContainText('55')
-  await expect(page.locator('.source-card')).toHaveAttribute('href', /^https:\/\/mathworld/)
+  const data = await page.evaluate(async () => await (await fetch('./answers.json')).json())
+  const n = data.questions.filter((q) => q.status === 'answered').length
+  await expect(page.locator('.answer-row')).toHaveCount(n)
+  await expect(page.locator('.answer-text').first()).toContainText('designer')
+  expect(requests.some((url) => /graph\.js|d3\.js/.test(url))).toBeFalsy()
+  await page.click('[data-field=biology]')
+  await expect(page.locator('h1')).toHaveText('Biology')
+  await expect(page.locator('.answer-row').first()).toContainText('carbon dioxide')
+  await page.click('[data-tab=open]')
+  await expect(page.locator('.gap-row').first()).toBeVisible()
+  await page.click('[data-tab=topics]')
+  await expect(page.locator('.topic-row').first()).toBeVisible()
+  await page.click('[data-field=""]')
+  await expect(page.locator('.topic-row')).toHaveCount(new Set(data.questions.map((q) => q.topic)).size)
+})
+test('the detailed article has context, measured signals, citations and linked explanations', async ({
+  page,
+}) => {
+  await open(page)
+  await page.keyboard.press('/')
+  await page.locator('#library-query').fill('GW150914')
+  await page.locator('#library-query').press('Enter')
+  await expect(page.locator('h1')).toContainText('GW150914')
+  await expect(page.locator('.lede')).toContainText('09:50:45 UTC')
+  await expect(page.locator('.glossary')).toContainText('Interferometer')
+  await expect(page.getByRole('heading', { name: 'Why it matters' })).toBeVisible()
+  const traces = page.locator('.chart-plot polyline')
+  await expect(traces).toHaveCount(2)
+  const before = await traces.first().getAttribute('points')
+  await page.click('[data-view=aligned]')
+  await expect(traces.first()).not.toHaveAttribute('points', before)
+  await expect(page.locator('.wave-figure figcaption')).toContainText('6.9 milliseconds')
+  await page.locator('.contents [data-jump^=sources]').click()
+  await expect(page.locator('.reader-sources li').first()).toBeInViewport()
+  await page.locator('.related-item[href="#topic/exoplanets"]').click()
+  await expect(page.locator('h1')).toHaveText('Exoplanets')
   await page.goBack()
-  await expect(page.locator('#detail-title')).toHaveText('Triangular numbers')
-  await page.keyboard.press('Escape')
-  await expect(page.locator('#panel')).toBeHidden()
+  await expect(page.locator('h1')).toContainText('GW150914')
+  await page.goBack()
+  await expect(page.locator('#library-query')).toHaveValue('GW150914')
+})
+test('finding links, open questions and source anchors are reachable', async ({ page }) => {
+  await open(page, 'finding/ten-rows')
+  await expect(page.locator('.calc')).toContainText('55')
+  await page.click('.record summary')
+  await expect(page.locator('.claim')).toContainText('55')
+  await expect(page.locator('.source-card')).toHaveAttribute('href', /^https:\/\/mathworld/)
+  await expect(page.locator('.recheck a').first()).toHaveAttribute('href', /finding=ten-rows/)
+  await page.locator('.next-question').click()
+  await expect(page.locator('.lede')).toContainText('open')
+  await page.goto('./#question/gravitational-waves/detectors/sources')
+  await expect(page.locator('.reader-sources li').first()).toBeInViewport()
+})
+test('graph fits every actual topic, focuses its neighbors and returns to the library', async ({
+  page,
+}) => {
+  await open(page, 'graph')
+  const n = await page.evaluate(
+    async () => Object.keys((await (await fetch('./atlas.json')).json()).topics).length
+  )
+  await expect(page.locator('.node')).toHaveCount(n)
+  await page.click('[data-camera=plus]')
+  await expect(page.locator('#zoom-readout')).toHaveText('130%')
+  await page.keyboard.press('0')
   await expect(page.locator('#zoom-readout')).toHaveText('100%')
+  await page.locator('a.node[href="#graph/gravitational-waves"]').click()
+  await expect(page.locator('.graph-card h2')).toHaveText('Gravitational waves')
+  await expect(page.locator('.graph-edge.connected')).toHaveCount(
+    await page.locator('.graph-related').count()
+  )
+  await page.locator('.graph-card .text-link').click()
+  await expect(page.locator('.lede')).toContainText('first direct detection')
+  await page.click('.reader-bar .back')
+  await expect(page.locator('.graph-card h2')).toHaveText('Gravitational waves')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.graph-card')).toBeHidden()
 })
 test('query by alias, then open a matching task and generate its prompt', async ({ page }) => {
   await open(page)
   await expect(page.locator('[data-task-count]')).toHaveText('1')
-  await page.keyboard.press('/')
+  await page.keyboard.press('Control+k')
   await page.locator('#query').fill('APS')
   await page.keyboard.press('Enter')
-  await expect(page.locator('#detail-title')).toHaveText('Antiphospholipid syndrome')
-  await page.locator('#panel a[href="#question/aps/populations"]').click()
+  await expect(page.locator('h1')).toHaveText('Antiphospholipid syndrome')
+  await page.locator('h2 a[href="#question/aps/populations"]').click()
   await page.locator('.task-card').click()
   await expect(page.locator('.task-notes')).toContainText('Report the cohort definitions.')
-  await expect(page.locator('.task-notes a.text-link')).toHaveAttribute('href', /issues\/701$/)
-  await page.locator('.panel-footer button').click()
+  await expect(page.locator('.task-notes .text-link')).toHaveAttribute('href', /issues\/701$/)
+  await page.locator('.task-detail .actions .primary').click()
   await expect(page.locator('#prompt')).toHaveValue(/AGENTS.md.*45 minutes.*#701.*specialist review/)
   await page.selectOption('#minutes', '60')
   await expect(page.locator('#prompt')).toHaveValue(/60 minutes/)
@@ -67,16 +133,17 @@ test('user topic is quoted and links to the new area form', async ({ page }) => 
   await page.locator('#subject').fill('History of "maps"')
   await expect(page.locator('#prompt')).toHaveValue(/history of .*maps.*propose it/i)
   await page.click('#human-mode')
-  await expect(page.locator('a[href*="template=area.yml"]')).toBeVisible()
+  await expect(page.locator('#human-box a[href*="template=area.yml"]')).toBeVisible()
 })
-test('list and queue can be filtered', async ({ page }) => {
+
+test('filter results survive opening and closing a topic', async ({ page }) => {
   await open(page, 'list')
-  await page.locator('#filter-list').fill('Nyaya')
-  await expect(page.locator('.directory-topics a:visible')).toHaveCount(1)
-  await page.locator('.directory-topics a:visible').click()
-  await expect(page.locator('#detail-title')).toContainText('Nyāya')
-  await page.click('button[data-do=close-panel]')
-  await expect(page.locator('#filter-list')).toHaveValue('Nyaya')
+  await page.fill('#library-query', 'Nyaya')
+  await expect(page.locator('.topic-row')).toHaveCount(1)
+  await page.locator('.topic-row h2 a').click()
+  await expect(page.locator('h1')).toContainText('Nyāya')
+  await page.click('.reader-bar .back')
+  await expect(page.locator('#library-query')).toHaveValue('Nyaya')
   await page.click('[data-page=tasks]')
   await page.selectOption('#filter-field', 'mathematics')
   await expect(page.locator('#task-total')).toContainText('0 tasks')
@@ -117,73 +184,62 @@ test('offline snapshot survives a GitHub rate limit', async ({ page }) => {
   await expect(page.locator('#detail-title')).toContainText('APS')
 })
 
-test('mobile reader expands, restores the map and opens navigation', async ({ page }) => {
+test('mobile reading, glossary, graph and navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await open(page, 'question/aps/purpose')
-  await expect(page.locator('.claim')).toBeVisible()
-  await page.click('[data-do=expand]')
-  await expect(page.locator('#panel')).not.toHaveClass(/expanded/)
-  await page.click('button[data-do=close-panel]')
+  await open(page, 'question/gravitational-waves/detectors')
+  await page.click('.term-jump')
+  await expect(page.locator('.glossary')).toBeInViewport()
+  await page.click('.menu')
+  await page.click('.mobile-nav a[href="#graph"]')
+  await page.selectOption('#jump-topic', 'gravitational-waves')
+  await expect(page.locator('.graph-card')).toContainText('Hanford')
+  await expect(page.locator('.node.active text')).toBeVisible()
   await page.click('.menu')
   await page.click('.mobile-nav a[href="#activity"]')
-  await expect(page.locator('.timeline')).toBeVisible()
-  await expect(page.locator('.event.issues, .event:has(.issues)')).toHaveCount(1)
+  await expect(page.locator('.event .issues')).toHaveCount(1)
 })
-test('fit, pan and zoom', async ({ page }) => {
-  await open(page)
-  await page.click('[data-do=zoom-in]')
-  await expect(page.locator('#zoom-readout')).toHaveText('140%')
-  const point = page.locator('.field-label[href="#field/computing"]')
-  const before = await point.boundingBox()
-  await page.mouse.move(400, 400)
-  await page.mouse.down()
-  await page.mouse.move(438, 450, { steps: 5 })
-  await page.mouse.up()
-  await expect.poll(async () => (await point.boundingBox())?.x).toBeGreaterThan(before.x + 25)
-  await page.keyboard.press('0')
-  await expect(page.locator('#zoom-readout')).toHaveText('100%')
-})
-test('direct links, unknown records and search escape', async ({ page }) => {
+test('direct links, missing records, coverage and keyboard escape', async ({ page }) => {
   await open(page, 'finding/aps-criteria-purpose')
-  await expect(page.locator('.claim')).toContainText('ACR/EULAR')
+  await expect(page.locator('.lede')).toContainText('ACR/EULAR')
   await page.click('.search-button')
-  await page.locator('#query').fill('missing topic about pebbles')
+  await page.fill('#query', 'unknown pebbles query')
   await expect(page.locator('#results')).toContainText('Propose a new area')
   await page.keyboard.press('Escape')
-  await expect(page.locator('#panel')).toBeVisible()
+  await expect(page.locator('.prose')).toBeVisible()
   await page.goto('./#topic/unknown-record')
-  await expect(page.locator('#page h1')).toHaveText('Record unavailable')
-  await page.locator('#page a[href="#map"]').click()
-  await expect(page.locator('#space')).toBeVisible()
+  await expect(page.locator('h1')).toHaveText('Record unavailable')
+  await page.locator('#page a[href="#library"]').click()
+  await page.locator('.side-note a').click()
+  await expect(page.locator('h1')).toHaveText('Library coverage')
+  await page.click('.coverage-table [href="#field/medicine"]')
+  await expect(page.locator('h1')).toHaveText('Medicine')
 })
-test('responsive map keeps all fields inside the viewport', async ({ page }) => {
+test('responsive library keeps controls and article text in view', async ({ page }) => {
   await open(page)
   for (const [width, height] of [
     [320, 568],
     [390, 844],
+    [568, 320],
     [768, 1024],
     [920, 720],
     [1280, 720],
     [1536, 900],
   ]) {
     await page.setViewportSize({ width, height })
-    await page.waitForFunction((w) => parseInt(document.querySelector('#sky').style.width) === w, width)
-    const errors = await page.evaluate(() => {
-      const rects = [...document.querySelectorAll('.field-label')].map((a) => a.getBoundingClientRect())
-      return rects.filter(
-        (r, i) =>
-          !r.width ||
-          r.left < 0 ||
-          r.right > innerWidth ||
-          r.top < 0 ||
-          r.bottom > innerHeight ||
-          rects.some(
-            (q, j) =>
-              i !== j && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top
-          )
-      ).length
+    await page.waitForFunction((w) => innerWidth === w, width)
+    const issues = await page.evaluate(() => {
+      const els = [
+        ...document.querySelectorAll(
+          '.field-nav,.library-heading,.answer-meta,.library-search,.result-tools,.result-tabs,.row-copy,.utilities'
+        ),
+      ].filter((e) => e.offsetWidth > 0)
+      return els
+        .filter(
+          (e) => e.scrollWidth > e.clientWidth + 2 || e.getBoundingClientRect().right > innerWidth + 1
+        )
+        .map((e) => e.className)
     })
-    expect(errors, 'field labels at ' + width + '×' + height).toBe(0)
+    expect(issues, 'clipping at ' + width).toEqual([])
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width)
   }
 })
@@ -194,7 +250,10 @@ test('accessibility audit of core views', async ({ page, browserName }) => {
   await open(page)
   let problems = []
   for (const route of [
-    'map',
+    'library',
+    'graph',
+    'graph/gravitational-waves',
+    'question/gravitational-waves/detectors',
     'coverage',
     'list',
     'question/aps/purpose',
@@ -225,20 +284,6 @@ test('accessibility audit of core views', async ({ page, browserName }) => {
   expect(problems).toEqual([])
 })
 
-test('coverage follows questions with evidence and survives a round trip', async ({ page }) => {
-  await open(page)
-  await page.click('[data-do=layer]')
-  await expect(page.locator('#atlas-title')).toHaveText('Evidence coverage')
-  await expect(page.locator('.field-label .fraction')).toHaveCount(10)
-  const field = page.locator('.field-label[href="#field/mathematics"]')
-  const fraction = await field.locator('.fraction').innerText()
-  await field.click()
-  await expect(page.locator('.coverage-title b')).toHaveText(fraction)
-  await page.click('button[data-do=close-panel]')
-  await expect(page.locator('[data-do=layer]')).toHaveAttribute('aria-pressed', 'true')
-  await page.click('[data-do=layer]')
-  await expect(page.locator('.fraction')).toHaveCount(0)
-})
 test('triaged work in progress opens the PR instead of suggesting duplicate work', async ({ page }) => {
   await page.route('https://api.github.com/**', (r) =>
     r.fulfill({
@@ -257,9 +302,9 @@ test('triaged work in progress opens the PR instead of suggesting duplicate work
     })
   )
   await open(page, 'question/aps/populations')
-  await expect(page.locator('.panel-footer a')).toHaveAttribute('href', /pull\/709$/)
-  await expect(page.locator('.empty-evidence')).toHaveCount(0)
-  await expect(page.locator('.panel-content')).toContainText('Awaiting review')
+  await expect(page.locator('.article-footer .primary')).toHaveAttribute('href', /pull\/709$/)
+  await expect(page.locator('.prose .task-card')).toHaveCount(1)
+  await expect(page.locator('.prose')).toContainText('Awaiting review')
   await page.click('[data-page=tasks]')
   await expect(page.locator('.queue-item')).toHaveCount(0)
 })

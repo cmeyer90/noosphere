@@ -1,0 +1,19 @@
+{
+  "id": "condorcet-winner",
+  "answer": "A Condorcet winner is a candidate who beats every other candidate in a separate head-to-head majority vote.",
+  "background": "Imagine three candidates, A, B and C. Compare A with B using each voter’s ranking. Then compare A with C. If a majority prefers A in both comparisons, A is the Condorcet winner. The voters supporting A need not be the same people in the two comparisons.",
+  "why": "A count of first choices answers one question about the voters. Head-to-head comparisons answer another. A candidate who is many people’s second choice may do well in separate contests even without collecting the most first choices.",
+  "evidence": "Find the definition of a Condorcet winner in the encyclopedia’s discussion of majority ordering. Check a candidate against every opponent. A tie or a loss in even one comparison prevents a candidate from meeting this definition.",
+  "connections": [
+    {
+      "topic": "graph-theory",
+      "reason": "Represent each candidate with a point and draw an arrow from the winner of each pair to the loser. The question becomes whether one point has an outgoing arrow to every other point."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Pairwise comparison",
+      "meaning": "A contest between two alternatives using only which of those two each voter prefers."
+    }
+  ]
+}

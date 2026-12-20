@@ -1,0 +1,17 @@
+{
+  "id": "kepler-areas",
+  "answer": "In Kepler’s second law, a line from the Sun to a planet sweeps out equal areas in equal times. The planet moves fastest near the Sun and slowest farther away.",
+  "background": "Imagine drawing a line from the Sun to a planet each day. The line sweeps across a wedge of the planet’s orbit. Close to the Sun the wedge is short and wide. Far away it is long and narrow. The two wedges can enclose the same area.",
+  "why": "The law connects distance to motion. It explains how a planet can follow a predictable path without moving at constant speed. A diagram with positions marked at equal times should have larger gaps near the Sun than at the distant end of the ellipse.",
+  "evidence": "Find the equal-time sectors in NASA’s illustration of the second law. Compare the lengths of the arcs as well as the areas inside the wedges. The quantity that stays fixed is the area per unit time.",
+  "connections": [
+    {
+      "topic": "exoplanets",
+      "reason": "When a planet crosses the face of a distant star, its speed along the orbit helps determine how long the dip in starlight lasts."
+    },
+    {
+      "topic": "timbuktu",
+      "reason": "Both a planetary orbit and a seasonal calendar connect repeated observations of the sky with the passage of time. The kinds of prediction differ."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "testimony-reasons",
+  "answer": "On the reductionist account described in the encyclopedia, a listener needs positive grounds for trusting testimony and no unresolved reason to doubt it.",
+  "background": "Testimony is information we get from what someone tells us. Suppose a colleague reports that a meeting has moved. You may know from experience that the colleague organizes the meetings. You may also have received a conflicting notice. The example gives you both a reason for trust and a reason to check.",
+  "why": "Much of what we know comes through other people. The debate matters whenever readers decide whether a report is enough or whether they need supporting reasons. The reductionist position is one answer to that question, and other philosophers defend alternatives.",
+  "evidence": "Read the part of section 1.1 headed Positive Reasons. Identify what makes a report credible on this view and what could undermine it. Keep the account attached to its philosophical position rather than treating it as a settled rule.",
+  "connections": [
+    {
+      "topic": "perception",
+      "reason": "An eyewitness and a listener may come to believe the same thing by different routes. The account of perception asks about the first route, while testimony concerns what passes from one person to another."
+    },
+    {
+      "topic": "manas",
+      "reason": "A transcript invites trust in the people who heard and recorded a performance. Knowing how it was made helps a reader evaluate its attribution."
+    }
+  ]
+}

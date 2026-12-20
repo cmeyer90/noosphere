@@ -1,0 +1,17 @@
+{
+  "id": "qalam-materials",
+  "answer": "UNESCO names reeds and bamboo stems as traditional materials for a qalam, the pen used in Arabic calligraphy.",
+  "background": "A qalam carries ink to the writing surface. A calligrapher prepares the tip so that the angle and movement of the pen affect the width of a stroke. The material of the tool is one part of a craft that also involves ink, a writing surface and practiced movements.",
+  "why": "When looking at a page, it is easy to focus on the finished letters. Asking how the pen was made brings the craft behind those letters into view. Preserving an example of writing and preserving the knowledge needed to make its tools are two different tasks.",
+  "evidence": "Read the materials passage in the heritage inventory. Separate the materials used for the writing implement from those listed for ink and paper. The description documents traditional practice and leaves room for variation among practitioners.",
+  "connections": [
+    {
+      "topic": "timbuktu",
+      "reason": "To read a manuscript, a historian has to recognize the forms of handwritten letters. The making and handling of the pen help explain why two examples of the same letter may look different."
+    },
+    {
+      "topic": "woodblock-prints",
+      "reason": "The edge of a pen and the edge of a carved block both shape the line a viewer sees on paper."
+    }
+  ]
+}

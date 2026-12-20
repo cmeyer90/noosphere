@@ -1,0 +1,23 @@
+{
+  "id": "seafloor-stripes",
+  "answer": "Researchers found alternating bands of magnetic orientation, with corresponding patterns on opposite sides of mid-ocean ridges. The paired stripes supported the idea that new crust forms at a ridge and moves away from it.",
+  "background": "A mid-ocean ridge is a long chain of underwater mountains. As newly formed rock cools, magnetic minerals can preserve the direction of Earth’s magnetic field at that time. Earth’s magnetic polarity has reversed repeatedly, so rocks that formed at different times can preserve opposite orientations.",
+  "why": "Imagine a recording made at the center of two conveyor belts moving in opposite directions. Each change at the center would appear once on each belt. Finding a matching sequence on opposite sides of a ridge gave scientists a way to test the movement of the ocean floor.",
+  "evidence": "In the US Geological Survey diagram, begin at the ridge and follow the bands outwards on each side. Compare the sequence and widths of the stripes. The match matters more than any one stripe. The diagram represents magnetic measurements, so the colors do not describe visible paint-like marks on rock.",
+  "connections": [
+    {
+      "topic": "ice-cores",
+      "reason": "Both rock and ice preserve properties of an earlier environment. A magnetic orientation records the field during cooling, whereas a bubble encloses a sample of actual air."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Polarity",
+      "meaning": "The orientation of a magnetic field, including which direction is magnetic north."
+    },
+    {
+      "term": "Seafloor spreading",
+      "meaning": "The formation of oceanic crust at a ridge and its movement away from the ridge over time."
+    }
+  ]
+}

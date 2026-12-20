@@ -1,0 +1,17 @@
+{
+  "id": "ukiyo-e-roles",
+  "answer": "An ukiyo-e print typically involved a designer, a block carver, a printer and a publisher. The publisher often initiated the project and chose the subject.",
+  "background": "Ukiyo-e is a tradition of Japanese pictures that includes prints made from carved wooden blocks. A design had to become marks on a block, then layers of ink on paper. Those steps required distinct skills, often supplied by different people.",
+  "why": "A museum label may give a single artist’s name. Looking at a print as a collaboration changes what to look for. A fine curve depends on a carver’s hand, and the meeting of two colors depends on how the printer aligned the paper. The choice of subject may also reflect the publisher’s judgment.",
+  "evidence": "The Metropolitan Museum of Art describes the production sequence. Follow the drawing from designer to carver and then to printer, and notice who commissioned the work. To attribute one particular sheet, check its marks and collection record separately.",
+  "connections": [
+    {
+      "topic": "jikji",
+      "reason": "Both traditions used a prepared surface to transfer ink. Compare the work of carving a complete image with arranging individual pieces of movable type."
+    },
+    {
+      "topic": "arabic-calligraphy",
+      "reason": "A calligrapher’s cut pen shapes each stroke. A block carver translates a drawn stroke into a surface that can reproduce it repeatedly."
+    }
+  ]
+}

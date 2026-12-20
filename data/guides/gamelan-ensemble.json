@@ -1,0 +1,17 @@
+{
+  "id": "gamelan-ensemble",
+  "answer": "UNESCO uses gamelan for an Indonesian musical ensemble and for the set of instruments it plays. These can include gongs, drums, other percussion, bamboo flutes and string instruments.",
+  "background": "An ensemble is a group that makes music together. A set of instruments can also be understood as a unit because their sounds and playing roles fit together. In a description of a gamelan, the word might refer to the musicians, the instruments or both.",
+  "why": "This distinction matters to someone cataloguing a recording or a museum object. A photograph may identify particular instruments, while a performance shows how musicians use them together. A list of objects alone leaves much of that knowledge out.",
+  "evidence": "Compare the first definition in UNESCO’s description with the list of instruments that follows it. The wording establishes the range of the term. A claim about the exact instruments or tuning of an individual ensemble would require a record of that ensemble.",
+  "connections": [
+    {
+      "topic": "manas",
+      "reason": "A live performance has features that a written list cannot capture. Compare preserving the words of an epic with preserving the timing and interaction of musicians."
+    },
+    {
+      "topic": "spectroscopy",
+      "reason": "A sounding instrument can produce several frequencies at once. Separating a mixture into frequencies also helps scientists study light, although the two kinds of waves differ."
+    }
+  ]
+}

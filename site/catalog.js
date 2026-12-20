@@ -18,20 +18,19 @@ export const fold = (s) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 
-// x and y are anchor fractions of the fit view. Tilt and spread shape the star fields.
-export const anchors = {
-  mathematics: ['#aa88ff', 0.287, 0.215, -0.35, 1.02],
-  physics: ['#69a1ff', 0.536, 0.168, 0.12, 1.1],
-  biology: ['#57e094', 0.776, 0.234, 0.53, 0.94],
-  philosophy: ['#f3bb72', 0.137, 0.482, -0.7, 0.96],
-  computing: ['#54d9f5', 0.393, 0.457, 0.36, 1.15],
-  earth: ['#4adbc6', 0.644, 0.465, -0.3, 1.0],
-  medicine: ['#ff7585', 0.863, 0.536, -0.25, 0.97],
-  history: ['#ff9468', 0.26, 0.734, 0.44, 0.98],
-  society: ['#edd17b', 0.505, 0.748, -0.37, 0.96],
-  arts: ['#ec87df', 0.737, 0.765, -0.3, 1.02],
+// Field colors are chosen for contrast on paper. New fields inherit a safe color.
+const palette = {
+  mathematics: '#6353ab',
+  physics: '#285ca0',
+  biology: '#287743',
+  philosophy: '#9b5d12',
+  computing: '#006f8b',
+  earth: '#147469',
+  medicine: '#ad4059',
+  history: '#a45323',
+  society: '#486b8b',
+  arts: '#934a86',
 }
-
 function section(body, name) {
   const lines = (body || '').replaceAll('\r', '').split('\n')
   const at = lines.indexOf('### ' + name)
@@ -60,8 +59,8 @@ export function catalog(data) {
     activity: data.github.activity,
   }
   for (const f of values(data.fields)) {
-    const layout = Object.hasOwn(anchors, f.id) ? anchors[f.id] : ['#b7a6f8', 0.5, 0.5, 0, 1]
-    fields[f.id] = { ...f, layout, color: layout[0], topics: [], questions: [], findings: [] }
+    const color = Object.hasOwn(palette, f.id) ? palette[f.id] : '#38655b'
+    fields[f.id] = { ...f, color, topics: [], questions: [], findings: [] }
   }
   for (const t of values(data.topics)) {
     const field = fields[t.field]
@@ -74,22 +73,36 @@ export function catalog(data) {
     }
   }
   db.links = []
-  for (const t of values(topics)) {
-    for (const link of t.links) {
-      const other = topics[link.topic]
-      t.related.push({ topic: other, reason: link.reason })
-      other.related.push({ topic: t, reason: link.reason })
-      db.links.push([t, other])
-    }
+  const connected = new Set()
+  function connect(from, link) {
+    const other = topics[link.topic]
+    const key = [from.id, other.id].sort().join('/')
+    if (connected.has(key)) return
+    connected.add(key)
+    from.related.push({ topic: other, reason: link.reason })
+    other.related.push({ topic: from, reason: link.reason })
+    db.links.push([from, other, link.reason])
   }
   for (const f of values(data.findings)) {
     const q = questions[f.question]
     const history = data.github.provenance[f.id] || { reviews: [] }
     const reviewed = history.reviews.find((x) => x.reviewers?.length > 0)
-    const item = (findings[f.id] = { ...f, question: q, history, reviewed })
+    const item = (findings[f.id] = { ...f, question: q, history, reviewed, guide: data.guides?.[f.id] })
+    item.references = [...f.sources, ...(item.guide?.sources || [])]
+    for (const link of item.guide?.connections || []) connect(q.topic, link)
     q.findings.push(item)
     q.topic.findings.push(item)
     q.field.findings.push(item)
+  }
+  for (const topic of values(topics)) {
+    for (const link of topic.links) connect(topic, link)
+    for (const q of topic.questions) {
+      const entry = data.knowledge?.[q.id]
+      q.state =
+        entry?.status || (q.findings.length === 1 ? 'answered' : q.findings.length ? 'multiple' : 'open')
+      q.lead = entry ? findings[entry.lead] : q.findings[0]
+      q.answer = entry ? entry.answer : q.lead?.claim
+    }
   }
   for (const item of [...values(fields), ...values(topics)]) {
     item.covered = item.questions.filter((q) => q.findings.length).length
@@ -123,7 +136,9 @@ export function catalog(data) {
         ['comparison', 'reproduction', 'source check'].find((x) => labels.includes(x)) || 'research'
       const minutes = Number.parseInt(section(issue.body, 'Time budget'), 10)
       const reserved = labels.includes('in-progress') || issue.assignees?.length > 0
+      const prior = section(issue.body, 'Finding ID').replace(/^\x60|\x60$/g, '')
       const task = {
+        prior: findings[prior]?.question === q ? findings[prior] : null,
         reserved,
         pr: reserved ? references.get(issue.number) : null,
         q,

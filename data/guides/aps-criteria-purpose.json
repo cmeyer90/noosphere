@@ -1,0 +1,67 @@
+{
+  "id": "aps-criteria-purpose",
+  "answer": "The 2023 ACR/EULAR criteria give researchers a consistent way to form study groups for antiphospholipid syndrome (APS). The authors prioritized high specificity so that few people judged not to have APS would enter the APS group.",
+  "background": "Antiphospholipid syndrome is an autoimmune disorder associated with abnormal blood clots. Research teams need a shared definition of the group they are studying. In 2023, two rheumatology organizations published a classification system that combines clinical information with laboratory findings.",
+  "why": "Imagine two studies investigating the same question. One enrolls a narrowly defined group and the other a broader one. A difference between their results might come from who entered the studies. Checking the classification rules helps readers judge whether it makes sense to compare the groups.",
+  "evidence": "Open the paper’s abstract. The Objective names the intended uses and the priority placed on specificity. The Results compare performance against expert assessments in validation groups. The Conclusion returns to use in research. Those three passages answer different questions about purpose, performance and scope.",
+  "connections": [
+    {
+      "topic": "clinical-trials",
+      "reason": "A study’s eligibility rules describe who may participate. A trial registry gives readers a place to look for the planned population before interpreting the published result."
+    },
+    {
+      "topic": "dataset-documentation",
+      "reason": "A classification rule changes who appears in a dataset. Recording how examples were selected helps later readers understand which groups are represented."
+    }
+  ],
+  "terms": [
+    {
+      "term": "APS",
+      "meaning": "Antiphospholipid syndrome. The abbreviation identifies the condition studied in the paper."
+    },
+    {
+      "term": "Specificity",
+      "meaning": "Among people classified as negative by a reference assessment, the fraction a rule also classifies as negative."
+    },
+    {
+      "term": "Cohort",
+      "meaning": "A group of people included in a study under a stated definition."
+    },
+    {
+      "term": "ACR and EULAR",
+      "meaning": "The American College of Rheumatology and the European Alliance of Associations for Rheumatology."
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Why classification and diagnosis differ",
+      "text": "A study needs rules that different centers can apply consistently. Clinical assessment concerns an individual’s history and circumstances. A rule designed for high specificity can exclude people whom specialists consider to have the condition. A reader cannot use a study’s inclusion rule to settle a personal medical question.",
+      "cite": [
+        1,
+        3
+      ]
+    },
+    {
+      "heading": "How to compare two studies",
+      "text": "Start with the methods. Look for the named criteria, the year of the definition, the population from which participants came and the comparison group. If a paper only says “patients with APS,” those details remain to be checked before comparing its results with another study.",
+      "cite": [
+        1,
+        3
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "author": "National Heart, Lung, and Blood Institute",
+      "title": "Antiphospholipid syndrome",
+      "url": "https://www.nhlbi.nih.gov/health/antiphospholipid-syndrome",
+      "locator": "Opening overview of APS and abnormal blood clots."
+    },
+    {
+      "author": "RMD Open",
+      "title": "2023 ACR/EULAR classification criteria for antiphospholipid syndrome · more lights rise but shade remains",
+      "url": "https://rmdopen.bmj.com/content/11/3/e006014",
+      "locator": "Discussion of relying on research classification criteria in clinical practice and of potential selection bias."
+    }
+  ]
+}

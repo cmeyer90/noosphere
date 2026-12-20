@@ -1,0 +1,303 @@
+import { icon } from './icons.js'
+import { values, escape as h, plural, fold, proposal } from './catalog.js'
+import { out, fieldIcon, select, contribute } from './views.js'
+
+// A reading order, never a ranking of evidence quality.
+const featured = [
+  'ukiyo-e-roles',
+  'carbon-in-plants',
+  'gw150914-detection',
+  'rosetta-scripts',
+  'konigsberg-round-trip',
+  'aps-criteria-purpose',
+  'ice-air-bubbles',
+  'khipu-accounts',
+  'ren-two-senses',
+  'web-cern',
+  'transit-light-curve',
+  'ten-rows',
+  'cedilla-sequences',
+]
+const artwork = {
+  'woodblock-prints': [
+    'wave.jpg',
+    'Hokusai, Under the Wave off Kanagawa, The Metropolitan Museum of Art',
+    'https://www.metmuseum.org/art/collection/search/45434',
+  ],
+  photosynthesis: [
+    'leaf.jpg',
+    'Green leaves, Rosendahl, public domain',
+    'https://commons.wikimedia.org/wiki/File:Green_leaves_macro.jpg',
+  ],
+  'rosetta-stone': [
+    'stone.jpg',
+    'The Rosetta Stone, photographed by Matija Podhraški',
+    'https://commons.wikimedia.org/wiki/File:Rosetta_stone.jpg',
+  ],
+}
+export function picture(id, credit = false) {
+  const art = Object.hasOwn(artwork, id) && artwork[id]
+  if (!art) return ''
+  const [image, alt, url] = art
+  const img = `<img src="./assets/images/${image}" loading="lazy" alt="${h(alt)}" />`
+  return credit
+    ? `<figure class="photo">${img}<figcaption>${out(url, h(alt), 'credit')}</figcaption></figure>`
+    : img
+}
+export const fieldName = (f) =>
+  `<a class="field-name" href="#field/${f.id}" style="--accent:${f.color}">${fieldIcon(f, 16)}${h(f.title)}</a>`
+export const pathTag = (t) =>
+  `<div class="path-tag">${fieldName(t.field)}${icon('right', 13)}<a href="#topic/${t.id}">${h(t.title)}</a></div>`
+const statusNames = {
+  contested: 'Conflicting findings',
+  inconclusive: 'Inconclusive',
+  multiple: 'Multiple findings',
+  open: 'Open question',
+}
+export function resultText(q) {
+  if (q.answer) return h(q.answer)
+  return (
+    {
+      contested:
+        'A contributor has published a correction or a competing interpretation. Compare the evidence before drawing a conclusion.',
+      inconclusive:
+        'The investigation did not establish a conclusive answer. Read what was checked and what remains uncertain.',
+      multiple: 'This question has more than one result. Read the findings and compare their scope.',
+    }[q.state] || 'This question is still open.'
+  )
+}
+export function reviewLabel(q) {
+  if (q.state !== 'answered') return `<span class="state-label">${h(statusNames[q.state])}</span>`
+  if (q.lead?.reviewed) return `<span class="reviewed">${icon('check', 15)}Reviewed</span>`
+  const checked = q.findings.some((f) => f.kind === 'verification' && f.reviewed)
+  return `<button data-do="coverage" class="review" title="How review works">${icon(checked ? 'check' : 'clock', 14)}${checked ? 'Reviewed follow-up' : 'Awaiting review'}</button>`
+}
+const urls = (q) => new Set(q.findings.flatMap((f) => f.references.map((s) => s.url)))
+export function answerRow(q, { art = true, trail = true } = {}) {
+  const t = q.topic,
+    url = '#question/' + q.id
+  const image =
+    art && (picture(t.id) || (t.id === 'gravitational-waves' ? '<span data-mini-signal></span>' : ''))
+  return `<article class="answer-row ${image ? 'with-art' : ''}" style="--accent:${t.field.color}">
+  <div class="row-copy">${trail ? pathTag(t) : ''}
+  <h2><a href="${url}">${h(q.text)}</a></h2>
+  <p class="answer-text">${resultText(q)}</p>
+  <div class="answer-meta">
+  <a class="read-link" href="${url}">Read explanation ${icon('arrow', 15)}</a>
+  <a class="source-count" href="${url}/sources">${icon('book', 15)}${plural(urls(q).size, 'source')}</a>
+  ${reviewLabel(q)}</div>
+  </div>
+  ${image ? `<a class="thumb" href="${url}" aria-label="Read about ${h(t.title)}">${image}</a>` : ''}
+ </article>`
+}
+export function gapRow(q, trail = true) {
+  const url = '#question/' + q.id
+  return `<article class="answer-row gap-row">
+  <div class="row-copy">${trail ? pathTag(q.topic) : ''}<h2><a href="${url}">${h(q.text)}</a></h2>
+    <div class="answer-meta">
+    <a class="read-link" href="${url}">View question ${icon('arrow', 15)}</a>
+    ${q.tasks.length ? `<a href="#task/${q.tasks[0].number}">${icon('issue', 15)}${plural(q.tasks.length, 'open task')}</a>` : q.pending.length ? `<a href="#task/${q.pending[0].number}">${icon('clock', 15)}${q.pending[0].pr ? 'Awaiting review' : 'In progress'}</a>` : '<span>Needs evidence</span>'}
+    </div>
+  </div>
+ </article>`
+}
+function topicRow(t) {
+  return `<article class="answer-row topic-row">
+  <div class="row-copy">${fieldName(t.field)}
+  <h2><a href="#topic/${t.id}">${h(t.title)} ${icon('arrow', 18)}</a></h2>
+  <p class="answer-text">${h(t.summary)}</p>
+  <div class="answer-meta"><span>${plural(t.questions.filter((q) => q.answer).length, 'answer')}</span><span>${plural(t.questions.filter((q) => !q.answer).length, 'open question')}</span>
+  <a href="#graph/${t.id}">${icon('graph', 16)}${plural(t.related.length, 'connection')}</a></div></div>
+ </article>`
+}
+
+const tabs = [
+  ['answers', 'Answers'],
+  ['open', 'Open questions'],
+  ['topics', 'Topics'],
+]
+function groups(area) {
+  return {
+    answers: values(area.questions).filter((q) => q.answer),
+    open: values(area.questions).filter((q) => !q.answer),
+    topics: values(area.topics),
+  }
+}
+export function libraryState(db, path, params) {
+  const [, id, section] = path.split('/')
+  const field = path.startsWith('field/') ? db.fields[id] : undefined
+  const mode = path === 'list' ? 'topics' : field ? section : id
+  return {
+    base: 'library',
+    library: true,
+    path,
+    field,
+    mode: tabs.some(([key]) => key === mode) ? mode : 'answers',
+    query: (params.get('q') || '').slice(0, 160),
+    order: params.get('sort') === 'az' ? 'az' : 'featured',
+    title: field?.title || 'Knowledge library',
+  }
+}
+function libraryURL(view, field, mode) {
+  const params = new URLSearchParams()
+  if (view.query) params.set('q', view.query)
+  if (view.order === 'az') params.set('sort', 'az')
+  return (
+    '#' +
+    (field ? 'field/' + field.id : 'library') +
+    (mode === 'answers' ? '' : '/' + mode) +
+    (params.size ? '?' + params : '')
+  )
+}
+const orderedFields = (db) => values(db.fields).sort((a, b) => a.title.localeCompare(b.title))
+export function libraryPage(db, view) {
+  const fields = orderedFields(db),
+    f = view.field,
+    area = f || db
+  const all = values(db.questions),
+    done = all.filter((q) => q.answer).length
+  const list = [null, ...fields]
+  return `<div class="library-layout">
+ <aside class="browse" aria-label="Browse by field">
+  <h2>Browse by field</h2>
+  <nav class="field-nav">${list
+    .map(
+      (
+        item
+      ) => `<a class="field-choice" data-field="${item?.id || ''}" href="${h(libraryURL(view, item, view.mode))}" ${(item || null) === (f || null) ? 'aria-current="page"' : ''}>
+    ${item ? fieldIcon(item, 19) : icon('layers', 19)}<span>${h(item?.title || 'All fields')}</span><span class="field-count">${groups(item || db)[view.mode].length}</span></a>`
+    )
+    .join('')}</nav>
+  <div class="side-note"><a href="#coverage"><span>Library coverage</span>${icon('arrow', 16)}</a>
+   <div class="track"><span style="width:${(done * 100) / all.length}%"></span></div>
+   <p>${done} of ${all.length} questions answered</p>
+  </div>
+  ${out(proposal, 'Suggest a field', 'suggest')}
+ </aside>
+ <section class="library-main">
+  <div class="library-heading"><h1>${h(view.title)}</h1><button class="quiet how" data-do="how">${icon('info', 16)}<span>How it works</span></button></div>
+  ${f ? `<p class="field-summary">${h(f.summary)}</p>` : ''}
+  <div class="library-filters">
+   <div class="search-inline library-search">
+   ${icon('search', 21)}
+   <input type="search" id="library-query" placeholder="${matchMedia('(max-width: 620px)').matches ? 'Search library' : 'Search questions, answers and topics'}" aria-label="Search questions, answers and topics" value="${h(view.query)}" autocomplete="off" maxlength="160" aria-controls="results-list">
+   <kbd>/</kbd></div>
+   <div class="mobile-fields">${select(
+     'choose-field',
+     'Browse by field',
+     list.map((item) => [item?.id || '', item?.title || 'All fields']),
+     f?.id || ''
+   )}</div>
+  </div>
+  <div class="result-tools"><nav class="result-tabs" aria-label="Browse library">${tabs.map(([key, label]) => `<a data-tab="${key}" href="${h(libraryURL(view, f, key))}" ${key === view.mode ? 'aria-current="page"' : ''}>${label}<span>${groups(area)[key].length}</span></a>`).join('')}</nav>
+   <div class="sort">${icon('sort', 15)}${select(
+     'sort-library',
+     'Sort results',
+     [
+       ['featured', 'Featured'],
+       ['az', 'A to Z'],
+     ],
+     view.order
+   )}</div>
+  </div>
+  <div id="result-status" class="sr-only" role="status"></div>
+  <div id="results-list"></div>
+  <div class="library-end"><a href="#coverage" class="text-link">See coverage ${icon('arrow', 15)}</a>${out(proposal, 'Propose a new area')}</div>
+ </section>
+ </div>`
+}
+const position = (id) => {
+  const idx = featured.indexOf(id)
+  return idx < 0 ? 10000 : idx
+}
+const rank = (x) => position((x.topic || x).findings[0]?.id)
+const words = new WeakMap()
+function keywords(item) {
+  if (words.has(item)) return words.get(item)
+  const t = item.topic || item
+  const text = fold(
+    [
+      item.id,
+      t.title,
+      t.field.title,
+      t.summary,
+      ...t.aliases,
+      item.text,
+      ...item.findings.flatMap((f) => [
+        f.claim,
+        f.guide?.answer,
+        f.guide?.background,
+        f.guide?.why,
+        ...f.references.flatMap((s) => [s.title, s.author]),
+        ...(f.guide?.terms?.map((val) => val.term) || []),
+      ]),
+    ].join(' ')
+  )
+  words.set(item, text)
+  return text
+}
+export function filterLibrary(db, view, changeURL = false) {
+  const input = document.getElementById('library-query')
+  if (!input) return
+  view.query = input.value
+  view.order = document.getElementById('sort-library').value
+  if (changeURL) history.replaceState(history.state, '', libraryURL(view, view.field, view.mode))
+  const tokens = fold(view.query).split(' ').filter(Boolean)
+  const match = (item) =>
+    !tokens.length ||
+    tokens.every((token) =>
+      keywords(item)
+        .split(' ')
+        .some((s) => s.startsWith(token))
+    )
+  const groupsHere = groups(view.field || db)
+  for (const link of document.querySelectorAll('[data-tab]')) {
+    const key = link.dataset.tab
+    link.href = libraryURL(view, view.field, key)
+    link.querySelector('span').textContent = groupsHere[key].filter(match).length
+  }
+  for (const link of document.querySelectorAll('.field-choice')) {
+    const f = db.fields[link.dataset.field]
+    link.href = libraryURL(view, f, view.mode)
+    link.querySelector('.field-count').textContent = groups(f || db)[view.mode].filter(match).length
+  }
+  const rows = groupsHere[view.mode].filter(match)
+  rows.sort(
+    (a, b) =>
+      (view.order === 'featured' ? rank(a) - rank(b) : 0) ||
+      (a.title || a.text).localeCompare(b.title || b.text)
+  )
+  const label = tabs.find(([key]) => key === view.mode)[1].toLowerCase()
+  document.getElementById('result-status').textContent = rows.length + ' ' + label
+  const html = rows
+    .map((item) =>
+      view.mode === 'topics'
+        ? topicRow(item)
+        : view.mode === 'answers'
+          ? answerRow(item)
+          : item.findings.length
+            ? answerRow(item)
+            : gapRow(item)
+    )
+    .join('')
+  document.getElementById('results-list').innerHTML =
+    html ||
+    `<div class="empty-state"><h2>No matching ${label}</h2><p>Try a broader term or look in another field.</p><div class="actions">
+ <button class="secondary" data-do="clear-library">Show all fields</button>${out(proposal, 'Propose a new area')}</div></div>`
+}
+export function bindLibrary(db, view, refresh) {
+  const input = document.getElementById('library-query')
+  const update = () => {
+    filterLibrary(db, view, true)
+    refresh()
+  }
+  input.oninput = update
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') document.querySelector('#results-list h2 a')?.click()
+    if (e.key === 'Escape' && !input.value) input.blur()
+  }
+  document.getElementById('sort-library').onchange = update
+  document.getElementById('choose-field').onchange = (e) =>
+    (location.hash = libraryURL(view, db.fields[e.target.value], view.mode))
+  filterLibrary(db, view)
+}

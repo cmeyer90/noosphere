@@ -1,0 +1,27 @@
+{
+  "id": "rosetta-scripts",
+  "answer": "The Rosetta Stone carries Egyptian hieroglyphs, Demotic and Greek. Those are the three writing systems identified by the British Museum on the surviving stone.",
+  "background": "A script is a system of written signs. A language is what those signs represent. The Rosetta Stone contains versions of a decree set out in three visibly different blocks. The differences in signs give a reader a way to locate the blocks before knowing what any of them says.",
+  "why": "The same text expressed through familiar and unfamiliar writing gives scholars clues about the unfamiliar signs. That is why the Rosetta Stone matters to decipherment. It also explains why the number of scripts and the number of languages need to be counted separately.",
+  "evidence": "Use the museum’s large-print guide to find the object catalogued as EA24. The accompanying account identifies the writing systems. Compare its labels with the visible blocks and distinguish what you can see on the stone from what you learn from the guide.",
+  "connections": [
+    {
+      "topic": "unicode",
+      "reason": "A script and the underlying language are different levels of description. Unicode adds another level, the numbers used to represent characters in software. The distinction matters when a museum publishes a digital transcription."
+    },
+    {
+      "topic": "arabic-calligraphy",
+      "reason": "Both inscriptions and calligraphy invite a reader to separate the meaning of a text from the shapes a writer gives its signs."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Demotic",
+      "meaning": "A script used for Egyptian writing, here the middle band of the inscription."
+    },
+    {
+      "term": "Decipherment",
+      "meaning": "Working out how a writing system represents words or sounds so that surviving texts can be read."
+    }
+  ]
+}

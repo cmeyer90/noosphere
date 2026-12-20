@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import subprocess
+from io import BytesIO
 from pathlib import Path
 
 from .records import COLLECTIONS, MAX_BYTES, RECORD, ROOT, Invalid, parse, require, validate
 
 
-def git(*args, cwd=ROOT):
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True).stdout
+def git(*args, cwd=ROOT, stdin=None):
+    return subprocess.run(
+        ["git", *args], input=stdin, cwd=cwd, check=True, capture_output=True
+    ).stdout
 
 
 def revision(ref, root):
@@ -40,6 +43,7 @@ def tree(ref, root=ROOT):
     """Read regular JSON blobs only. Never import or execute the submitted tree."""
     sha = revision(ref, root)
     groups = {name: {} for name in COLLECTIONS}
+    blobs = []
     manifest = git("ls-tree", "-r", "-z", "-l", sha, "--", "data", cwd=root)
     for entry in manifest.split(b"\0"):
         if not entry:
@@ -52,10 +56,23 @@ def tree(ref, root=ROOT):
             match and mode == b"100644" and kind == b"blob", f"unexpected path or mode {path!r}"
         )
         require(int(size) <= MAX_BYTES, f"record too large {path}")
-        try:
-            groups[match[1]][match[2]] = parse(git("cat-file", "blob", oid.decode(), cwd=root))
-        except Invalid as e:
-            raise Invalid(f"{path}: {e}") from e
+        blobs.append((oid, size, path, match[1], match[2]))
+
+    # Read bounded batches of inspected object IDs. Never ask Git to check out
+    # the candidate, run a text conversion, or interpret a submitted path.
+    for start in range(0, len(blobs), 256):
+        chunk = blobs[start : start + 256]
+        request = b"".join(item[0] + b"\n" for item in chunk)
+        stream = BytesIO(git("cat-file", "--batch", cwd=root, stdin=request))
+        for oid, size, path, group, key in chunk:
+            header = oid + b" blob " + size + b"\n"
+            require(stream.readline() == header, f"unexpected Git object for {path}")
+            raw = stream.read(int(size))
+            require(stream.read(1) == b"\n", f"truncated Git object for {path}")
+            try:
+                groups[group][key] = parse(raw)
+            except Invalid as e:
+                raise Invalid(f"{path}: {e}") from e
     return groups
 
 
@@ -70,16 +87,28 @@ def policy(changes, base, result):
     for path in records:
         require(RECORD.fullmatch(path), f"unexpected record path {path!r}")
     findings = [p for p in records if p.startswith("data/findings/")]
+    guides = [p for p in records if p.startswith("data/guides/")]
     if findings:
         require(
-            len(records) == 1 and changes[findings[0]] == "A",
+            len(findings) == 1 and changes[findings[0]] == "A",
             "submit a single new finding, never modify or delete an existing one",
+        )
+        require(
+            len(records) == 2
+            and guides == [findings[0].replace("findings/", "guides/")]
+            and changes[guides[0]] == "A",
+            "include the matching reader guide alongside the finding",
         )
         finding = result["findings"][Path(findings[0]).stem]
         require("issue" in finding, "a new finding must cite its GitHub issue number")
         return (
             f"One finding for issue #{finding['issue']}. Evidence still needs independent review."
         )
+    if guides:
+        require(
+            len(records) == 1 and changes[guides[0]] in {"A", "M"}, "revise one guide at a time"
+        )
+        return "Reader guide. Check the explanation against the finding and all sources."
     for path in records:
         if changes[path] == "A":
             continue

@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-COLLECTIONS = ("fields", "topics", "findings")
+COLLECTIONS = ("fields", "topics", "findings", "guides")
 KINDS = {
     "summary",
     "observation",
@@ -20,9 +21,10 @@ KINDS = {
     "negative",
     "inconclusive",
     "correction",
+    "verification",
 }
 SLUG = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
-RECORD = re.compile(rf"data/(fields|topics|findings)/({SLUG})\.json")
+RECORD = re.compile(rf"data/({'|'.join(COLLECTIONS)})/({SLUG})\.json")
 MAX_BYTES = 32 * 1024
 
 
@@ -134,13 +136,43 @@ def arithmetic(check, recipe=False):
         )
 
 
-def _at(group, records):
-    for sid, record in records[group].items():
-        try:
-            require(slug(record.get("id")) == sid, "id must match the filename")
-            yield sid, record
-        except Invalid as e:
-            raise Invalid(f"data/{group}/{sid}.json: {e}") from e
+def guide(item, finding, topics):
+    """Check the public explanation against its research record."""
+    keys(item, "id answer background why evidence connections", "terms sections sources")
+    string(item["answer"], "answer", 20, 420)
+    for name in ("background", "why", "evidence"):
+        string(item[name], name, 35, 1400)
+    urls = {s["url"] for s in finding["sources"]}
+    for source in array(item.get("sources", []), "additional sources", 0, 12):
+        url = reference(source)
+        require(url not in urls, "duplicate source in guide or finding")
+        urls.add(url)
+    for section in array(item.get("sections", []), "sections", 0, 12):
+        keys(section, "heading text cite")
+        string(section["heading"], "heading", 3, 110)
+        string(section["text"], "section text", 30, 1600)
+        for n in array(section["cite"], "citations", 1, 12):
+            require(type(n) is int and 1 <= n <= len(urls), "unknown source number")
+    for term in array(item.get("terms", []), "terms", 0, 12):
+        keys(term, "term meaning")
+        string(term["term"], "term", 1, 70)
+        string(term["meaning"], "definition", 10, 450)
+    linked = {finding["question"].split("/")[0]}
+    for connection in array(item["connections"], "connections", 1, 10):
+        keys(connection, "topic reason")
+        topic = slug(connection["topic"], "topic")
+        require(topic in topics and topic not in linked, "unknown, self or duplicate connection")
+        string(connection["reason"], "connection", 25, 440)
+        linked.add(topic)
+
+
+@contextmanager
+def _at(group, sid, record):
+    try:
+        require(slug(record.get("id")) == sid, "id must match the filename")
+        yield
+    except Invalid as e:
+        raise Invalid(f"data/{group}/{sid}.json: {e}") from e
 
 
 def validate(groups):
@@ -155,86 +187,98 @@ def validate(groups):
         titles.add(t)
         string(record["summary"], "summary", 15, 350)
 
-    for _sid, item in _at("fields", groups):
-        keys(item, "id title summary standard")
-        title(item)
-        string(item["standard"], "standard", 20, 450)
+    for sid, item in groups["fields"].items():
+        with _at("fields", sid, item):
+            keys(item, "id title summary standard")
+            title(item)
+            string(item["standard"], "standard", 20, 450)
 
     prompts = set()
-    for sid, t in _at("topics", groups):
-        keys(t, "id field title summary aliases questions links")
-        title(t)
-        require(slug(t["field"], "field") in groups["fields"], f"unknown field for {sid}")
-        aliases = array(t["aliases"], "aliases", 0, 32)
-        for a in aliases:
-            string(a, "alias", 1, 100)
-        require(len(set(aliases)) == len(aliases), f"repeated alias in {sid}")
-        for q in array(t["questions"], "questions", 1, 64):
-            keys(q, "id text", "check")
-            qid = string(q["id"], "question id", 3, 146)
-            require(qid.startswith(sid + "/"), f"question id must start with {sid}/")
-            slug(qid.split("/", 1)[1], "question suffix")
-            key = normalized(string(q["text"], "question text", 10, 280))
-            require(
-                qid not in questions and key and key not in prompts, f"duplicate question {qid}"
-            )
-            if "check" in q:
-                arithmetic(q["check"], recipe=True)
-            questions[qid] = q
-            prompts.add(key)
-        for link in array(t["links"], "links", 0, 40):
-            keys(link, "topic reason")
-            target = slug(link["topic"], "linked topic")
-            require(target != sid and target in groups["topics"], f"bad link {sid} → {target}")
-            string(link["reason"], "link reason", 15, 350)
-            pair = tuple(sorted((sid, target)))
-            require(pair not in edges, f"duplicate link {pair}")
-            edges.add(pair)
+    for sid, t in groups["topics"].items():
+        with _at("topics", sid, t):
+            keys(t, "id field title summary aliases questions links")
+            title(t)
+            require(slug(t["field"], "field") in groups["fields"], f"unknown field for {sid}")
+            aliases = array(t["aliases"], "aliases", 0, 32)
+            for a in aliases:
+                string(a, "alias", 1, 100)
+            require(len(set(aliases)) == len(aliases), f"repeated alias in {sid}")
+            for q in array(t["questions"], "questions", 1, 64):
+                keys(q, "id text", "check")
+                qid = string(q["id"], "question id", 3, 146)
+                require(qid.startswith(sid + "/"), f"question id must start with {sid}/")
+                slug(qid.split("/", 1)[1], "question suffix")
+                key = normalized(string(q["text"], "question text", 10, 280))
+                require(
+                    qid not in questions and key and key not in prompts, f"duplicate question {qid}"
+                )
+                if "check" in q:
+                    arithmetic(q["check"], recipe=True)
+                questions[qid] = q
+                prompts.add(key)
+            for link in array(t["links"], "links", 0, 40):
+                keys(link, "topic reason")
+                target = slug(link["topic"], "linked topic")
+                require(target != sid and target in groups["topics"], f"bad link {sid} → {target}")
+                string(link["reason"], "link reason", 15, 350)
+                pair = tuple(sorted((sid, target)))
+                require(pair not in edges, f"duplicate link {pair}")
+                edges.add(pair)
     for field in groups["fields"]:
         require(
             any(t["field"] == field for t in groups["topics"].values()),
             f"{field} needs at least one topic",
         )
 
-    for sid, f in _at("findings", groups):
-        keys(f, "id question kind claim method limits sources", "issue check follow_up responds_to")
-        qid = string(f["question"], "question", 3, 146)
-        require(qid in questions, f"{sid} refers to an unknown question {qid}")
-        kind = string(f["kind"], "kind")
-        require(kind in KINDS, f"unknown finding kind {kind!r}")
-        claim = normalized(string(f["claim"], "claim", 20, 1400))
-        require(claim and claim not in claims, f"empty or duplicate claim in {sid}")
-        claims.add(claim)
-        string(f["method"], "method", 20, 1600)
-        string(f["limits"], "limits", 15, 1000)
-        urls = set()
-        for source in array(f["sources"], "sources", 1, 12):
-            url = reference(source)
-            require(url not in urls, f"repeated source in {sid}, combine the locators")
-            urls.add(url)
-        if "issue" in f:
-            require(type(f["issue"]) is int and 0 < f["issue"] < 10**9, "invalid issue number")
-        if "follow_up" in f:
-            string(f["follow_up"], "follow_up", 10, 280)
-        if kind in {"correction", "disagreement"}:
-            require("responds_to" in f, f"{kind} needs a responds_to finding id")
-        if "responds_to" in f:
-            other = slug(f["responds_to"], "responds_to")
-            prior = groups["findings"].get(other)
-            require(
-                other != sid and prior and prior.get("question") == qid,
-                f"{sid} must respond to a different finding on this question",
+    for sid, f in groups["findings"].items():
+        with _at("findings", sid, f):
+            keys(
+                f,
+                "id question kind claim method limits sources",
+                "issue check follow_up responds_to",
             )
-        if kind == "calculation":
-            require("check" in f, "calculation requires a check")
-        if "check" in f:
-            arithmetic(f["check"])
-        recipe = questions[qid].get("check")
-        if recipe:
-            require(
-                "check" in f and all(f["check"][k] == v for k, v in recipe.items()),
-                f"calculation inputs must match {qid}",
-            )
+            qid = string(f["question"], "question", 3, 146)
+            require(qid in questions, f"{sid} refers to an unknown question {qid}")
+            kind = string(f["kind"], "kind")
+            require(kind in KINDS, f"unknown finding kind {kind!r}")
+            claim = normalized(string(f["claim"], "claim", 20, 1400))
+            require(claim and claim not in claims, f"empty or duplicate claim in {sid}")
+            claims.add(claim)
+            string(f["method"], "method", 20, 1600)
+            string(f["limits"], "limits", 15, 1000)
+            urls = set()
+            for source in array(f["sources"], "sources", 1, 12):
+                url = reference(source)
+                require(url not in urls, f"repeated source in {sid}, combine the locators")
+                urls.add(url)
+            if "issue" in f:
+                require(type(f["issue"]) is int and 0 < f["issue"] < 10**9, "invalid issue number")
+            if "follow_up" in f:
+                string(f["follow_up"], "follow_up", 10, 280)
+            if kind in {"correction", "disagreement", "verification"}:
+                require("responds_to" in f, f"{kind} needs a responds_to finding id")
+            if "responds_to" in f:
+                other = slug(f["responds_to"], "responds_to")
+                prior = groups["findings"].get(other)
+                require(
+                    other != sid and prior and prior.get("question") == qid,
+                    f"{sid} must respond to a different finding on this question",
+                )
+            if kind == "calculation":
+                require("check" in f, "calculation requires a check")
+            if "check" in f:
+                arithmetic(f["check"])
+            recipe = questions[qid].get("check")
+            if recipe:
+                require(
+                    "check" in f and all(f["check"][k] == v for k, v in recipe.items()),
+                    f"calculation inputs must match {qid}",
+                )
+
+    for sid, item in groups["guides"].items():
+        with _at("guides", sid, item):
+            require(sid in groups["findings"], "guide must correspond to an existing finding")
+            guide(item, groups["findings"][sid], groups["topics"])
 
     for start in groups["findings"]:
         seen = set()

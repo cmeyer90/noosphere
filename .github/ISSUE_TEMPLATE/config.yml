@@ -1,4 +1,4 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: Pick a research task
     url: https://github.com/cmeyer90/noosphere/issues?q=is%3Aissue%20is%3Aopen%20label%3Aatlas-ready
