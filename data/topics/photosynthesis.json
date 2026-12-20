@@ -1,0 +1,27 @@
+{
+  "id": "photosynthesis",
+  "field": "biology",
+  "title": "Photosynthesis",
+  "aliases": [
+    "plants",
+    "carbon fixation",
+    "sunlight"
+  ],
+  "summary": "Where a growing plant gets the carbon in its sugars.",
+  "questions": [
+    {
+      "id": "photosynthesis/carbon",
+      "text": "Where does the carbon in plant sugars come from?"
+    },
+    {
+      "id": "photosynthesis/mass",
+      "text": "What did van Helmont measure in the willow tree experiment, and what was missing?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "ice-cores",
+      "reason": "Both topics track carbon dioxide moving through the atmosphere."
+    }
+  ]
+}

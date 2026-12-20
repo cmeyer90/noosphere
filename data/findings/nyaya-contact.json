@@ -1,0 +1,16 @@
+{
+  "id": "nyaya-contact",
+  "question": "perception/contact",
+  "kind": "interpretation",
+  "claim": "In the translation of Nyāya-sūtra 1.1.4 quoted by the encyclopedia, contact between a sense organ and an object gives rise to perceptual cognition. The definition adds further conditions on that cognition.",
+  "method": "Read the definition attributed to Gautama and isolate the clause about how perception arises.",
+  "limits": "The role of contact is one element of a contested definition. Other Indian schools offer different analyses.",
+  "sources": [
+    {
+      "author": "Stanford Encyclopedia of Philosophy",
+      "title": "Perceptual Experience and Concepts in Classical Indian Philosophy",
+      "url": "https://plato.stanford.edu/entries/perception-india/",
+      "locator": "Section 2.2, Nyāya realism, quotation of sūtra 1.1.4"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "biodiversity",
+  "field": "biology",
+  "title": "Biodiversity",
+  "aliases": [
+    "conservation",
+    "species",
+    "ecology",
+    "ecosystems"
+  ],
+  "summary": "What counts as diversity when a species list leaves out part of the picture?",
+  "questions": [
+    {
+      "id": "biodiversity/levels",
+      "text": "Which levels of diversity does the Convention on Biological Diversity distinguish?"
+    },
+    {
+      "id": "biodiversity/measurement",
+      "text": "Which of those levels can a local species count capture?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "commons",
+      "reason": "Governing shared habitats can affect which species and populations persist."
+    }
+  ]
+}

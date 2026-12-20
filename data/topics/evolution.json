@@ -1,0 +1,28 @@
+{
+  "id": "evolution",
+  "field": "biology",
+  "title": "Natural selection",
+  "aliases": [
+    "evolution",
+    "Darwin",
+    "adaptation",
+    "selection"
+  ],
+  "summary": "How inherited variation can reshape a population over generations.",
+  "questions": [
+    {
+      "id": "evolution/variation",
+      "text": "How can competition for food change the distribution of a trait?"
+    },
+    {
+      "id": "evolution/evidence",
+      "text": "What observation would distinguish an inherited change from one acquired during life?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "biodiversity",
+      "reason": "Variation within a species supplies material on which selection can act."
+    }
+  ]
+}

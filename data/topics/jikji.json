@@ -1,0 +1,34 @@
+{
+  "id": "jikji",
+  "field": "history",
+  "title": "Early metal printing",
+  "aliases": [
+    "Jikji",
+    "Korea",
+    "Cheongju",
+    "Goryeo",
+    "movable type",
+    "book history"
+  ],
+  "summary": "A surviving volume and the history of movable metal type in Korea.",
+  "questions": [
+    {
+      "id": "jikji/edition",
+      "text": "When and where was the surviving Jikji volume printed?"
+    },
+    {
+      "id": "jikji/survival",
+      "text": "How do catalogues distinguish surviving examples from references to earlier works?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "woodblock-prints",
+      "reason": "Metal type and carved blocks provide different ways to reproduce marks on paper."
+    },
+    {
+      "topic": "the-web",
+      "reason": "Both printing and the Web changed the cost of circulating copies of a text."
+    }
+  ]
+}

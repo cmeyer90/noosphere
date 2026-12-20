@@ -1,0 +1,16 @@
+{
+  "id": "urban-definitions",
+  "question": "urbanization/definitions",
+  "kind": "summary",
+  "claim": "National statistics can use different definitions of an urban area. Comparing published urban shares without checking those definitions can mix differences in settlement with differences in classification.",
+  "method": "Review the World Bank discussion of national definitions and the examples of conflicting criteria.",
+  "limits": "The article concerns national series. A harmonized dataset may apply a common rule and needs a separate assessment.",
+  "sources": [
+    {
+      "author": "World Bank",
+      "title": "What does “urban” mean?",
+      "url": "https://blogs.worldbank.org/en/sustainablecities/what-does-urban-mean",
+      "locator": "Opening discussion of international comparisons and national definitions"
+    }
+  ]
+}

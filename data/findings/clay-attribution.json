@@ -1,0 +1,16 @@
+{
+  "id": "clay-attribution",
+  "question": "p-vs-np/attribution",
+  "kind": "summary",
+  "claim": "The Clay Mathematics Institute credits Stephen Cook and Leonid Levin with independent formulations of the P versus NP question.",
+  "method": "Use the institute’s historical attribution and keep the names distinct from the author of its later official description.",
+  "limits": "This records one institution’s attribution. Dates of formulation, publication and translation need separate bibliographic work.",
+  "sources": [
+    {
+      "author": "Clay Mathematics Institute",
+      "title": "P vs NP",
+      "url": "https://www.claymath.org/millennium/p-vs-np/",
+      "locator": "Historical note naming Cook and Levin"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "woodblock-prints",
+  "field": "arts",
+  "title": "Japanese woodblock prints",
+  "aliases": [
+    "ukiyo-e",
+    "Japan",
+    "Hokusai",
+    "printmaking"
+  ],
+  "summary": "How several makers bring a color print into existence.",
+  "questions": [
+    {
+      "id": "woodblock-prints/roles",
+      "text": "Which people shared the work of producing an ukiyo-e print?"
+    },
+    {
+      "id": "woodblock-prints/marks",
+      "text": "Which production roles can be identified from marks on a museum print?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "arabic-calligraphy",
+      "reason": "Both practices connect the shape of a mark to its tool and surface."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "the-web",
+  "field": "computing",
+  "title": "World Wide Web",
+  "aliases": [
+    "WWW",
+    "hypertext",
+    "Berners-Lee",
+    "internet",
+    "CERN"
+  ],
+  "summary": "The origins of a shared information system at a physics laboratory.",
+  "questions": [
+    {
+      "id": "the-web/proposal",
+      "text": "What problem was the early Web intended to solve at CERN?"
+    },
+    {
+      "id": "the-web/release",
+      "text": "Which software did CERN make freely available in 1993?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "unicode",
+      "reason": "Writing systems need a shared representation for text to travel across the Web."
+    },
+    {
+      "topic": "gravitational-waves",
+      "reason": "Physics collaborations publish observations and data across institutions on the Web."
+    }
+  ]
+}

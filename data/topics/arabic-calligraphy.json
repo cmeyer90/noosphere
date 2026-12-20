@@ -1,0 +1,28 @@
+{
+  "id": "arabic-calligraphy",
+  "field": "arts",
+  "title": "Arabic calligraphy",
+  "aliases": [
+    "qalam",
+    "Arabic script",
+    "handwriting",
+    "lettering"
+  ],
+  "summary": "How tools and materials shape written Arabic.",
+  "questions": [
+    {
+      "id": "arabic-calligraphy/pen",
+      "text": "What materials does UNESCO identify for the traditional qalam?"
+    },
+    {
+      "id": "arabic-calligraphy/training",
+      "text": "How do practitioners describe the transmission of pen-making skills?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "rosetta-stone",
+      "reason": "Both ask how a tool and a writing surface affect the form of a script."
+    }
+  ]
+}

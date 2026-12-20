@@ -1,0 +1,16 @@
+{
+  "id": "qalam-materials",
+  "question": "arabic-calligraphy/pen",
+  "kind": "summary",
+  "claim": "The heritage entry names reeds and bamboo stems as materials for making a qalam, the writing implement used in traditional Arabic calligraphy.",
+  "method": "Identify the sentence describing the pen and separate its materials from those listed for ink and paper.",
+  "limits": "The entry gives examples of traditional practice. It leaves open which tools an individual calligrapher used.",
+  "sources": [
+    {
+      "author": "UNESCO Intangible Cultural Heritage",
+      "title": "Arabic calligraphy · knowledge, skills and practices",
+      "url": "https://ich.unesco.org/en/RL/arabic-calligraphy-knowledge-skills-and-practices-01718",
+      "locator": "Nomination 01718, description of traditional materials"
+    }
+  ]
+}

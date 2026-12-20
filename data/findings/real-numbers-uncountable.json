@@ -1,0 +1,16 @@
+{
+  "id": "real-numbers-uncountable",
+  "question": "infinity/sizes",
+  "kind": "summary",
+  "claim": "The real numbers are uncountable. Any sequence indexed by the natural numbers omits at least one real number.",
+  "method": "Compare the definition of a countable set with the discussion of the cardinality of the real numbers in the following subsection.",
+  "limits": "This comparison leaves open what additional assumptions would determine the position of the continuum among infinite cardinalities.",
+  "sources": [
+    {
+      "author": "Stanford Encyclopedia of Philosophy",
+      "title": "Basic Set Theory",
+      "url": "https://plato.stanford.edu/entries/set-theory/basic-set-theory.html",
+      "locator": "Sections 5 and 5.1, countability and infinite cardinals"
+    }
+  ]
+}

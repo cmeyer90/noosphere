@@ -1,0 +1,16 @@
+{
+  "id": "timbuktu-seasons",
+  "question": "timbuktu/astronomy",
+  "kind": "summary",
+  "claim": "A manuscript in the Library of Congress exhibition describes using the movement of stars to find the beginnings of seasons. The curator presents the work as a teaching text.",
+  "method": "Identify the object under Structure of the Heavens and separate the curator’s account from the displayed diagram.",
+  "limits": "This description comes from a curated selection. It cannot establish how widely a particular method was taught.",
+  "sources": [
+    {
+      "author": "Library of Congress",
+      "title": "Ancient Manuscripts from the Desert Libraries of Timbuktu",
+      "url": "https://www.loc.gov/exhibits/mali/mali-exhibit.html",
+      "locator": "Structure of the Heavens, object description"
+    }
+  ]
+}

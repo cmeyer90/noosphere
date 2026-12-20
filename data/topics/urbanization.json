@@ -1,0 +1,28 @@
+{
+  "id": "urbanization",
+  "field": "society",
+  "title": "Urban populations",
+  "aliases": [
+    "cities",
+    "demography",
+    "urbanisation",
+    "census"
+  ],
+  "summary": "Where a city ends depends on how the boundary is drawn.",
+  "questions": [
+    {
+      "id": "urbanization/definitions",
+      "text": "Why might two national urban population shares be difficult to compare?"
+    },
+    {
+      "id": "urbanization/thresholds",
+      "text": "Which thresholds do two national statistical offices use to classify urban settlements?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "khipu",
+      "reason": "Administrative counts depend on what a society decides to record."
+    }
+  ]
+}

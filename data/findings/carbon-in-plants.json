@@ -1,0 +1,16 @@
+{
+  "id": "carbon-in-plants",
+  "question": "photosynthesis/carbon",
+  "kind": "summary",
+  "claim": "In photosynthesis, plants use light energy to build sugars from carbon dioxide and water. The carbon in those sugars comes from carbon dioxide.",
+  "method": "Identify the inputs and outputs in the source’s account and check which input contains carbon.",
+  "limits": "This is a net account for plants. It leaves out the intermediate reactions and the separate use of sugars in respiration.",
+  "sources": [
+    {
+      "author": "Arizona State University · Ask A Biologist",
+      "title": "Photosynthesis",
+      "url": "https://askabiologist.asu.edu/explore/snacking-sunlight",
+      "locator": "Opening explanation of how plants make sugar"
+    }
+  ]
+}

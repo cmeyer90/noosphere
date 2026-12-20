@@ -1,0 +1,16 @@
+{
+  "id": "euclid-primes",
+  "question": "primes/finite-list",
+  "kind": "derivation",
+  "claim": "Any finite collection of primes leaves out a prime. Euclid considers a number one greater than a common multiple of the listed primes. It is either prime itself or has a prime divisor missing from the collection.",
+  "method": "Follow the two cases in Proposition 20. A prime from the list dividing the new number would also divide their difference, one.",
+  "limits": "The construction guarantees a missing prime. It gives no estimate for the spacing between successive primes.",
+  "sources": [
+    {
+      "author": "Euclid · D. E. Joyce edition",
+      "title": "Elements, Book IX",
+      "url": "https://mathcs.clarku.edu/~djoyce/java/elements/bookIX/propIX20.html",
+      "locator": "Proposition 20, construction of EF and the two cases"
+    }
+  ]
+}

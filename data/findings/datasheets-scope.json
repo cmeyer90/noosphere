@@ -1,0 +1,16 @@
+{
+  "id": "datasheets-scope",
+  "question": "dataset-documentation/proposal",
+  "kind": "summary",
+  "claim": "Gebru and colleagues propose documenting why a dataset exists, what it contains, how it was collected and which uses its creators recommend.",
+  "method": "Extract the proposed categories from the abstract and distinguish the proposal from an empirical evaluation.",
+  "limits": "A completed datasheet supplies context. It cannot by itself establish that the data are representative or appropriate for a new use.",
+  "sources": [
+    {
+      "author": "Timnit Gebru et al.",
+      "title": "Datasheets for Datasets",
+      "url": "https://arxiv.org/abs/1803.09010",
+      "locator": "Abstract, second paragraph"
+    }
+  ]
+}

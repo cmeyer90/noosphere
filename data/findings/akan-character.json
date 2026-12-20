@@ -1,0 +1,16 @@
+{
+  "id": "akan-character",
+  "question": "akan-ethics/character",
+  "kind": "interpretation",
+  "claim": "The author explains suban as character. In the Akan examples, describing a person as generous or honest contributes to a judgment about their moral character.",
+  "method": "Trace the passage that moves from judgments about particular conduct to the term suban.",
+  "limits": "These examples belong to a particular account of Akan usage. They cannot stand in for all African ethical traditions.",
+  "sources": [
+    {
+      "author": "Stanford Encyclopedia of Philosophy",
+      "title": "African Ethics",
+      "url": "https://plato.stanford.edu/entries/african-ethics/",
+      "locator": "Discussion of Akan moral language, examples using suban"
+    }
+  ]
+}

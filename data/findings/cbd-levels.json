@@ -1,0 +1,16 @@
+{
+  "id": "cbd-levels",
+  "question": "biodiversity/levels",
+  "kind": "summary",
+  "claim": "The convention’s definition spans variation within a species, differences between species and diversity among ecosystems. A species list addresses only part of this scope.",
+  "method": "Read the first definition in Article 2 and distinguish its three units of comparison.",
+  "limits": "A treaty definition sets the scope of the term. It does not select a single indicator or establish a trend.",
+  "sources": [
+    {
+      "author": "Convention on Biological Diversity",
+      "title": "Article 2. Use of Terms",
+      "url": "https://www.cbd.int/convention/articles/?a=cbd-02",
+      "locator": "Entry for biological diversity"
+    }
+  ]
+}

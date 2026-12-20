@@ -1,0 +1,36 @@
+{
+  "id": "graph-theory",
+  "field": "mathematics",
+  "title": "Graph theory",
+  "aliases": [
+    "networks",
+    "Euler",
+    "Königsberg",
+    "Konigsberg"
+  ],
+  "summary": "What can the connections in a network tell us when distances and shapes are stripped away?",
+  "questions": [
+    {
+      "id": "graph-theory/bridges",
+      "text": "Could a walker cross each of the seven bridges of Königsberg once and return home?"
+    },
+    {
+      "id": "graph-theory/open-walk",
+      "text": "What changes if the walk may finish somewhere else?"
+    },
+    {
+      "id": "graph-theory/parallel",
+      "text": "Why does replacing two parallel bridges with one edge change this puzzle?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "the-web",
+      "reason": "A web page and its outgoing hyperlinks form part of a directed graph."
+    },
+    {
+      "topic": "voting",
+      "reason": "Pairwise election outcomes can be drawn as arrows between candidates."
+    }
+  ]
+}

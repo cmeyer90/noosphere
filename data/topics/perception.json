@@ -1,0 +1,29 @@
+{
+  "id": "perception",
+  "field": "philosophy",
+  "title": "Perception in Nyāya",
+  "aliases": [
+    "India",
+    "Nyaya",
+    "Gautama",
+    "pratyaksa",
+    "epistemology"
+  ],
+  "summary": "How classical Indian philosophers described the relation between the senses and the world.",
+  "questions": [
+    {
+      "id": "perception/contact",
+      "text": "What role does sense–object contact play in the Nyāya definition of perception?"
+    },
+    {
+      "id": "perception/contrast",
+      "text": "How does the account attributed to Diṅnāga differ from that definition?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "testimony",
+      "reason": "Accounts of knowledge distinguish what we perceive from what we learn through others."
+    }
+  ]
+}

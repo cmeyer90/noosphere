@@ -1,0 +1,28 @@
+{
+  "id": "gamelan",
+  "field": "arts",
+  "title": "Indonesian gamelan",
+  "aliases": [
+    "Indonesia",
+    "music",
+    "percussion",
+    "orchestra"
+  ],
+  "summary": "The instruments and people behind an ensemble tradition.",
+  "questions": [
+    {
+      "id": "gamelan/ensemble",
+      "text": "What does the term gamelan name in UNESCO’s entry?"
+    },
+    {
+      "id": "gamelan/local",
+      "text": "How do two named ensembles describe their instruments and tuning?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "manas",
+      "reason": "Both depend on skills passed between performers and across generations."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "spectroscopy",
+  "field": "physics",
+  "title": "Spectroscopy",
+  "aliases": [
+    "light",
+    "absorption lines",
+    "emission",
+    "spectra"
+  ],
+  "summary": "Reading the marks that matter leaves in a spectrum of light.",
+  "questions": [
+    {
+      "id": "spectroscopy/dark-lines",
+      "text": "Why do dark lines appear in an absorption spectrum?"
+    },
+    {
+      "id": "spectroscopy/sodium",
+      "text": "Where do the strongest visible sodium lines appear in a reference spectrum?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "photosynthesis",
+      "reason": "The light absorbed by a pigment can be studied one wavelength at a time."
+    },
+    {
+      "topic": "gamelan",
+      "reason": "Light and sound can both be separated into frequency components."
+    }
+  ]
+}

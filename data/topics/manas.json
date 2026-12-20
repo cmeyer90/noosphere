@@ -1,0 +1,29 @@
+{
+  "id": "manas",
+  "field": "arts",
+  "title": "Kyrgyz epic poetry",
+  "aliases": [
+    "Manas",
+    "Akyns",
+    "Kyrgyzstan",
+    "oral tradition",
+    "Sagynbay"
+  ],
+  "summary": "What changes when a living performance becomes a written work?",
+  "questions": [
+    {
+      "id": "manas/transcription",
+      "text": "Which performance tradition informed the 1920s transcription of Manas?"
+    },
+    {
+      "id": "manas/variation",
+      "text": "Which features of performance are hard to recover from the written version?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "timbuktu",
+      "reason": "A transcript and a manuscript each preserve a particular version of transmitted knowledge."
+    }
+  ]
+}

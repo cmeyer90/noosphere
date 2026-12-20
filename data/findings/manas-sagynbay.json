@@ -1,0 +1,16 @@
+{
+  "id": "manas-sagynbay",
+  "question": "manas/transcription",
+  "kind": "summary",
+  "claim": "UNESCO reports that the first part of the Manas trilogy was written down in the 1920s from the oral rendition of the epic singer Sagynbay.",
+  "method": "Check which part of the trilogy, decade and performer appear together in the heritage description.",
+  "limits": "The report identifies a particular rendition. A transcription alone cannot recover the full range of performances.",
+  "sources": [
+    {
+      "author": "UNESCO Intangible Cultural Heritage",
+      "title": "Art of Akyns, Kyrgyz epic tellers",
+      "url": "https://ich.unesco.org/en/RL/art-of-akyns-kyrgyz-epic-tellers-00065",
+      "locator": "Nomination 00065, paragraph on the Manas trilogy"
+    }
+  ]
+}

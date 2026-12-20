@@ -1,0 +1,33 @@
+{
+  "id": "dataset-documentation",
+  "field": "computing",
+  "title": "Machine learning datasets",
+  "aliases": [
+    "AI",
+    "machine learning",
+    "artificial intelligence",
+    "data statements",
+    "datasheets"
+  ],
+  "summary": "What a dataset’s creators can record so another person can judge whether to use it.",
+  "questions": [
+    {
+      "id": "dataset-documentation/proposal",
+      "text": "What information did the authors of Datasheets for Datasets propose recording?"
+    },
+    {
+      "id": "dataset-documentation/structure",
+      "text": "How does the published checklist separate intended uses from collection conditions?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "urbanization",
+      "reason": "Population data need a documented definition of which settlements count as urban."
+    },
+    {
+      "topic": "testimony",
+      "reason": "Dataset users depend on the accounts of the people who collected the data."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "orbits",
+  "field": "physics",
+  "title": "Planetary motion",
+  "aliases": [
+    "Kepler",
+    "orbital mechanics",
+    "solar system"
+  ],
+  "summary": "The geometry behind a planet’s changing speed.",
+  "questions": [
+    {
+      "id": "orbits/areas",
+      "text": "What stays constant in Kepler’s second law?"
+    },
+    {
+      "id": "orbits/publication",
+      "text": "Which works introduced the three laws, and when?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "timbuktu",
+      "reason": "Scholars in different settings used observations of celestial motion to reason about time."
+    }
+  ]
+}

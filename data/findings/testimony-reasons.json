@@ -1,0 +1,16 @@
+{
+  "id": "testimony-reasons",
+  "question": "testimony/reductionism",
+  "kind": "interpretation",
+  "claim": "On the reductionist account surveyed in the encyclopedia, a hearer needs independent grounds for regarding testimony as reliable and no unresolved reason to reject it.",
+  "method": "Reconstruct the conditions under Positive Reasons and preserve the authors’ attribution to reductionism.",
+  "limits": "This is a position in a debate. Rival accounts differ over whether a hearer must supply such grounds.",
+  "sources": [
+    {
+      "author": "Stanford Encyclopedia of Philosophy",
+      "title": "Epistemological Problems of Testimony",
+      "url": "https://plato.stanford.edu/entries/testimony-episprob/",
+      "locator": "Section 1.1, Reductionism, Positive Reasons"
+    }
+  ]
+}

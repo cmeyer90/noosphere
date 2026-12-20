@@ -1,0 +1,16 @@
+{
+  "id": "aps-criteria-purpose",
+  "question": "aps/purpose",
+  "kind": "summary",
+  "claim": "The authors designed the 2023 ACR/EULAR criteria to classify people into APS research groups with high specificity for observational studies and trials.",
+  "method": "Read the objective in the joint paper and compare it with the authors’ conclusion about its research use.",
+  "limits": "This records the authors’ intended use. It cannot determine an individual diagnosis, treatment or eligibility for a specific trial.",
+  "sources": [
+    {
+      "author": "Barbhaiya et al. · ACR/EULAR",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=1",
+      "locator": "Abstract, Objective and Conclusion, pp. 1687–1688"
+    }
+  ]
+}

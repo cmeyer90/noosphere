@@ -1,0 +1,32 @@
+{
+  "id": "gravitational-waves",
+  "field": "physics",
+  "title": "Gravitational waves",
+  "aliases": [
+    "GW150914",
+    "LIGO",
+    "black holes",
+    "relativity"
+  ],
+  "summary": "How detectors on Earth register a collision far beyond the Milky Way.",
+  "questions": [
+    {
+      "id": "gravitational-waves/detectors",
+      "text": "Which instruments recorded GW150914, and when?"
+    },
+    {
+      "id": "gravitational-waves/arrival",
+      "text": "What difference in arrival times did the discovery paper report?"
+    },
+    {
+      "id": "gravitational-waves/strain",
+      "text": "How does a strain measurement differ from a change in length?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "spectroscopy",
+      "reason": "Both turn a signal from a distant object into evidence about its physical properties."
+    }
+  ]
+}

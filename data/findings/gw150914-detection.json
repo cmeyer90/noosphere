@@ -1,0 +1,16 @@
+{
+  "id": "gw150914-detection",
+  "question": "gravitational-waves/detectors",
+  "kind": "observation",
+  "claim": "On 14 September 2015, the LIGO observatories in Livingston, Louisiana and Hanford, Washington recorded the signal named GW150914.",
+  "method": "Match the event date in the collaboration’s summary to the H1 and L1 traces in its first figure.",
+  "limits": "Identifying both detectors does not independently establish the source model or its parameters.",
+  "sources": [
+    {
+      "author": "LIGO Scientific Collaboration",
+      "title": "Observation of gravitational waves from a binary black hole merger",
+      "url": "https://ligo.org/science-summaries/GW150914/",
+      "locator": "Introduction and figure 1, H1 and L1 panels"
+    }
+  ]
+}

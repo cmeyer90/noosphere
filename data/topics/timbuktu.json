@@ -1,0 +1,28 @@
+{
+  "id": "timbuktu",
+  "field": "history",
+  "title": "Manuscripts of Timbuktu",
+  "aliases": [
+    "Mali",
+    "West Africa",
+    "Sahel",
+    "astronomy manuscripts"
+  ],
+  "summary": "The subjects taught through manuscripts preserved in West African libraries.",
+  "questions": [
+    {
+      "id": "timbuktu/astronomy",
+      "text": "Which practical use of astronomy appears in the Library of Congress exhibition?"
+    },
+    {
+      "id": "timbuktu/commerce",
+      "text": "What does the exhibition’s verse on commerce tell us about teaching law?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "arabic-calligraphy",
+      "reason": "Handwritten manuscripts carry evidence of how scribes shaped and transmitted text."
+    }
+  ]
+}

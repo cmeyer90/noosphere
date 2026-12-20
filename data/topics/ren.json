@@ -1,0 +1,29 @@
+{
+  "id": "ren",
+  "field": "philosophy",
+  "title": "Confucian ethics",
+  "aliases": [
+    "Analects",
+    "ren",
+    "Confucius",
+    "仁",
+    "benevolence"
+  ],
+  "summary": "How a central term in the Analects shifts with the question being asked.",
+  "questions": [
+    {
+      "id": "ren/readings",
+      "text": "Why might two translators choose different English words for ren?"
+    },
+    {
+      "id": "ren/compare",
+      "text": "How do two published translations render Analects 12.22?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "akan-ethics",
+      "reason": "Both discussions ask how translating a term for moral excellence can change its meaning."
+    }
+  ]
+}

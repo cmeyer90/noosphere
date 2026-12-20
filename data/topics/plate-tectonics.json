@@ -1,0 +1,28 @@
+{
+  "id": "plate-tectonics",
+  "field": "earth",
+  "title": "Plate tectonics",
+  "aliases": [
+    "geology",
+    "seafloor spreading",
+    "oceanic ridges",
+    "magnetic stripes"
+  ],
+  "summary": "How the ocean floor records the movement of rock.",
+  "questions": [
+    {
+      "id": "plate-tectonics/stripes",
+      "text": "What magnetic pattern did surveys find on either side of a mid-ocean ridge?"
+    },
+    {
+      "id": "plate-tectonics/dating",
+      "text": "How did independent dates for magnetic reversals help test seafloor spreading?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "evolution",
+      "reason": "Moving continents can separate populations and change opportunities for dispersal."
+    }
+  ]
+}

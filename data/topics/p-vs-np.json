@@ -1,0 +1,31 @@
+{
+  "id": "p-vs-np",
+  "field": "computing",
+  "title": "P vs NP",
+  "aliases": [
+    "P versus NP",
+    "P = NP",
+    "P != NP",
+    "P≠NP",
+    "P equals NP",
+    "complexity theory",
+    "P versus NP problem"
+  ],
+  "summary": "An archive of how the question entered the literature and how it is attributed.",
+  "questions": [
+    {
+      "id": "p-vs-np/attribution",
+      "text": "Who does the Clay Mathematics Institute credit with independently formulating the question?"
+    },
+    {
+      "id": "p-vs-np/editions",
+      "text": "How do library catalogues date the original publications and their English translations?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "the-web",
+      "reason": "Online editions and institutional archives shape how the history of computing is cited."
+    }
+  ]
+}

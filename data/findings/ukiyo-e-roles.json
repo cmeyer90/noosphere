@@ -1,0 +1,16 @@
+{
+  "id": "ukiyo-e-roles",
+  "question": "woodblock-prints/roles",
+  "kind": "summary",
+  "claim": "The Metropolitan Museum of Art describes a division of labor among the designer, block carver, printer and publisher. The publisher often initiated the project and chose its theme.",
+  "method": "Use the essay’s description of the publisher and trace how the design was transferred to a block and printed.",
+  "limits": "The account describes a pattern of production. Identifying the people behind a specific print needs object-level evidence.",
+  "sources": [
+    {
+      "author": "The Metropolitan Museum of Art",
+      "title": "Woodblock Prints in the Ukiyo-e Style",
+      "url": "https://www.metmuseum.org/essays/woodblock-prints-in-the-ukiyo-e-style",
+      "locator": "Paragraph on four collaborators and the following production sequence"
+    }
+  ]
+}

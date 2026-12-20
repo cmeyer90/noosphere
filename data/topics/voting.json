@@ -1,0 +1,28 @@
+{
+  "id": "voting",
+  "field": "society",
+  "title": "Voting systems",
+  "aliases": [
+    "elections",
+    "Condorcet",
+    "social choice",
+    "majority"
+  ],
+  "summary": "How individually consistent rankings can produce a collective cycle.",
+  "questions": [
+    {
+      "id": "voting/winner",
+      "text": "What makes a candidate a Condorcet winner?"
+    },
+    {
+      "id": "voting/cycle",
+      "text": "Can three voters with strict rankings produce a majority cycle?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "commons",
+      "reason": "Groups use different decision rules to govern shared resources."
+    }
+  ]
+}

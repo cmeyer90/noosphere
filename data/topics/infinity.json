@@ -1,0 +1,28 @@
+{
+  "id": "infinity",
+  "field": "mathematics",
+  "title": "Sizes of infinity",
+  "aliases": [
+    "countability",
+    "set theory",
+    "Cantor",
+    "cardinality"
+  ],
+  "summary": "An infinite list can contain every whole number. What else can it hold?",
+  "questions": [
+    {
+      "id": "infinity/sizes",
+      "text": "Can all real numbers be listed in a sequence indexed by natural numbers?"
+    },
+    {
+      "id": "infinity/fractions",
+      "text": "How can one list the rational numbers without missing any?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "graph-theory",
+      "reason": "Infinite graphs raise a counting question of their own. Can their vertices be listed in a sequence?"
+    }
+  ]
+}

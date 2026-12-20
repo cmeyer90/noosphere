@@ -1,0 +1,32 @@
+{
+  "id": "exoplanets",
+  "field": "physics",
+  "title": "Exoplanets",
+  "aliases": [
+    "transits",
+    "astronomy",
+    "planets",
+    "light curve"
+  ],
+  "summary": "What a star’s changing brightness reveals about planets orbiting it.",
+  "questions": [
+    {
+      "id": "exoplanets/transit",
+      "text": "What does a planetary transit look like in a light curve?"
+    },
+    {
+      "id": "exoplanets/bias",
+      "text": "Which orbital orientations make a transit hard to see from Earth?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "orbits",
+      "reason": "A repeating transit can reveal the period of a planet’s orbit."
+    },
+    {
+      "topic": "spectroscopy",
+      "reason": "Transit spectra can help distinguish gases in a planet’s atmosphere."
+    }
+  ]
+}

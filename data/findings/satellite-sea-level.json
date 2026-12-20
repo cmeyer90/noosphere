@@ -1,0 +1,16 @@
+{
+  "id": "satellite-sea-level",
+  "question": "sea-level/record",
+  "kind": "observation",
+  "claim": "NASA’s global satellite series starts in 1993. Its chart shows both an annual cycle and a longer-term rise. Coastal tide gauges provide a longer record for some locations.",
+  "method": "Read the time axis and chart notes for NASA’s satellite series and compare the stated scope of the tide gauge record.",
+  "limits": "The global average cannot predict a particular shoreline’s change in relative sea level.",
+  "sources": [
+    {
+      "author": "NASA Science",
+      "title": "Sea Level",
+      "url": "https://science.nasa.gov/earth/explore/earth-indicators/sea-leve/",
+      "locator": "Satellite time series and paragraph about coastal tide gauges"
+    }
+  ]
+}

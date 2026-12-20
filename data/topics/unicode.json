@@ -1,0 +1,33 @@
+{
+  "id": "unicode",
+  "field": "computing",
+  "title": "Unicode",
+  "aliases": [
+    "text encoding",
+    "normalization",
+    "NFC",
+    "NFD",
+    "characters"
+  ],
+  "summary": "How different sequences of code points can represent the same text.",
+  "questions": [
+    {
+      "id": "unicode/equivalence",
+      "text": "Can the letter Ç have more than one Unicode representation?"
+    },
+    {
+      "id": "unicode/normalization",
+      "text": "What do NFC and NFD produce for a capital C with a cedilla?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "arabic-calligraphy",
+      "reason": "A written character can take many visual forms while retaining its textual identity."
+    },
+    {
+      "topic": "rosetta-stone",
+      "reason": "The distinction between language and script matters when cataloguing written texts."
+    }
+  ]
+}

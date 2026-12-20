@@ -1,0 +1,16 @@
+{
+  "id": "ice-air-bubbles",
+  "question": "ice-cores/bubbles",
+  "kind": "summary",
+  "claim": "Bubbles trapped in an ice core preserve air from the past. Measuring gases in the bubbles gives information about atmospheric composition, while the surrounding ice carries other climate signals.",
+  "method": "Separate the material measured in NOAA’s discussion of trapped gases from the properties of the ice in the same account.",
+  "limits": "A bubble does not carry an exact calendar date. Interpreting when the air was enclosed requires an age model.",
+  "sources": [
+    {
+      "author": "NOAA National Centers for Environmental Information",
+      "title": "How Can Ice Teach Us About Climate?",
+      "url": "https://www.ncei.noaa.gov/news/how-can-ice-teach-us-about-climate",
+      "locator": "Passages on the composition of bubbles and the surrounding ice"
+    }
+  ]
+}

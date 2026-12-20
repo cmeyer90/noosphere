@@ -1,0 +1,27 @@
+{
+  "id": "primes",
+  "field": "mathematics",
+  "title": "Prime numbers",
+  "aliases": [
+    "number theory",
+    "Euclid",
+    "Elements"
+  ],
+  "summary": "How arguments about divisibility reveal properties of whole numbers.",
+  "questions": [
+    {
+      "id": "primes/finite-list",
+      "text": "What does Euclid establish about any finite collection of primes?"
+    },
+    {
+      "id": "primes/translation",
+      "text": "Where do modern retellings change the construction used in Book IX?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "infinity",
+      "reason": "Euclid’s argument supplies an example of a set that cannot be finite."
+    }
+  ]
+}

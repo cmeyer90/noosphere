@@ -1,0 +1,16 @@
+{
+  "id": "rosetta-scripts",
+  "question": "rosetta-stone/scripts",
+  "kind": "summary",
+  "claim": "The British Museum identifies three scripts on the surviving stone from Rashid. They are Egyptian hieroglyphs, Demotic and Greek.",
+  "method": "Use the exhibition guide’s account of the discovery and match the description to object EA24.",
+  "limits": "Counting scripts alone does not establish how many languages appear or whether all surviving passages correspond exactly.",
+  "sources": [
+    {
+      "author": "British Museum",
+      "title": "Hieroglyphs · unlocking ancient Egypt",
+      "url": "https://www.britishmuseum.org/sites/default/files/2022-10/Hieroglyphs_unlocking_ancient_Egypt_large_print_guide_The_British_Museum.pdf#page=22",
+      "locator": "Large print guide, discovery at Rashid and object EA24, pp. 22–23"
+    }
+  ]
+}

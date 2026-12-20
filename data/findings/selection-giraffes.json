@@ -1,0 +1,16 @@
+{
+  "id": "selection-giraffes",
+  "question": "evolution/variation",
+  "kind": "summary",
+  "claim": "In the museum’s giraffe example, if a longer neck is inherited and helps an animal leave more offspring, the average neck length of the population may increase over generations.",
+  "method": "Trace the example from variation in neck length to differences in food access, reproductive success and inheritance.",
+  "limits": "This is an illustration of selection. Establishing why giraffe necks evolved would require additional evidence about competing explanations.",
+  "sources": [
+    {
+      "author": "Natural History Museum, London",
+      "title": "What is natural selection?",
+      "url": "https://www.nhm.ac.uk/discover/what-is-natural-selection.html",
+      "locator": "Giraffes example, discussion of neck length and offspring"
+    }
+  ]
+}

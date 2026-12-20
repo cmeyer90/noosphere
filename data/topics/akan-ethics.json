@@ -1,0 +1,29 @@
+{
+  "id": "akan-ethics",
+  "field": "philosophy",
+  "title": "Akan moral thought",
+  "aliases": [
+    "Ghana",
+    "character",
+    "suban",
+    "African ethics",
+    "personhood"
+  ],
+  "summary": "How a judgment about conduct can also be a judgment about character.",
+  "questions": [
+    {
+      "id": "akan-ethics/character",
+      "text": "How does the African Ethics entry explain the Akan term suban?"
+    },
+    {
+      "id": "akan-ethics/personhood",
+      "text": "Where do accounts of personhood and accounts of good character diverge?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "commons",
+      "reason": "Both raise questions about obligations to a community."
+    }
+  ]
+}

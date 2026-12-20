@@ -1,0 +1,16 @@
+{
+  "id": "cedilla-sequences",
+  "question": "unicode/equivalence",
+  "kind": "summary",
+  "claim": "Ç can be encoded as one precomposed character or as C followed by a combining cedilla. Unicode treats the two sequences as canonically equivalent.",
+  "method": "Compare the two sides of the combining-sequence example in figure 1 of Unicode Standard Annex #15.",
+  "limits": "Canonical equivalence concerns the represented text. The two sequences still differ in their code points and can compare unequal byte for byte.",
+  "sources": [
+    {
+      "author": "Unicode Consortium",
+      "title": "Unicode Normalization Forms · UAX #15",
+      "url": "https://www.unicode.org/reports/tr15/",
+      "locator": "Section 1.1, figure 1, Combining sequence"
+    }
+  ]
+}

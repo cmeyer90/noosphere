@@ -1,0 +1,16 @@
+{
+  "id": "seafloor-stripes",
+  "question": "plate-tectonics/stripes",
+  "kind": "observation",
+  "claim": "Surveys mapped alternating bands of rock with different magnetic orientations on both sides of mid-ocean ridges. The paired bands helped scientists test the idea that new crust forms at a ridge and moves outward.",
+  "method": "Compare the description of the magnetic surveys with the diagram in the USGS account of seafloor spreading.",
+  "limits": "The pattern alone supplies no absolute spreading rate. Estimating a rate requires both distances and dates.",
+  "sources": [
+    {
+      "author": "US Geological Survey",
+      "title": "This Dynamic Earth · Developing the theory",
+      "url": "https://pubs.usgs.gov/gip/dynamic/developing.html",
+      "locator": "Magnetic striping and polar reversals, diagram and adjacent text"
+    }
+  ]
+}

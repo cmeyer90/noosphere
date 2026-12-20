@@ -1,0 +1,22 @@
+{
+  "id": "ten-rows",
+  "question": "triangular-numbers/ten",
+  "kind": "calculation",
+  "claim": "The first ten rows contain 55 dots. Pairing the first row with the last makes five pairs with eleven dots each.",
+  "method": "Add the integers 1 through 10. Compare the sum with 10 × 11 ÷ 2, the closed form for ten rows.",
+  "limits": "This checks a finite instance. A general argument must cover odd row counts as well.",
+  "sources": [
+    {
+      "author": "Wolfram MathWorld",
+      "title": "Triangular Number",
+      "url": "https://mathworld.wolfram.com/TriangularNumber.html",
+      "locator": "Equations (1) and (2)"
+    }
+  ],
+  "check": {
+    "operation": "sum-range",
+    "start": 1,
+    "end": 10,
+    "result": 55
+  }
+}

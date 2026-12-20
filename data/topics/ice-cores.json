@@ -1,0 +1,28 @@
+{
+  "id": "ice-cores",
+  "field": "earth",
+  "title": "Ice core records",
+  "aliases": [
+    "climate history",
+    "atmosphere",
+    "paleoclimate",
+    "glaciers"
+  ],
+  "summary": "A record of past air preserved inside layers of ice.",
+  "questions": [
+    {
+      "id": "ice-cores/bubbles",
+      "text": "What part of an ice core preserves a sample of past air?"
+    },
+    {
+      "id": "ice-cores/age",
+      "text": "Why can air trapped in a core be younger than the surrounding ice?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "sea-level",
+      "reason": "Changes in land ice connect long climate records to sea level."
+    }
+  ]
+}

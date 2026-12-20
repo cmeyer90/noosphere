@@ -1,0 +1,16 @@
+{
+  "id": "absorption-lines",
+  "question": "spectroscopy/dark-lines",
+  "kind": "summary",
+  "claim": "A gas in front of a continuous light source can absorb light at particular wavelengths. Less light reaches the observer there, leaving dark lines in the spectrum.",
+  "method": "Compare the illustration’s absorption rows to the continuous rainbow and read the explanation of light passing through a gas.",
+  "limits": "The diagram illustrates the mechanism. It cannot by itself identify the composition of an unknown object.",
+  "sources": [
+    {
+      "author": "NASA Science",
+      "title": "Absorption and Emission Spectra of Various Elements",
+      "url": "https://science.nasa.gov/asset/webb/absorption-and-emission-spectra-of-various-elements/",
+      "locator": "Absorption Spectra, caption and graphic"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "ren-two-senses",
+  "question": "ren/readings",
+  "kind": "interpretation",
+  "claim": "The Chinese Ethics entry distinguishes ren as a broad ideal of moral excellence from a narrower concern for others in Analects 12.22. A translation that foregrounds one sense can obscure the other.",
+  "method": "Follow the entry’s comparison of translations and its treatment of the dialogue in 12.22.",
+  "limits": "This is an interpretive distinction. It does not settle which rendering best fits every passage.",
+  "sources": [
+    {
+      "author": "Stanford Encyclopedia of Philosophy",
+      "title": "Chinese Ethics",
+      "url": "https://plato.stanford.edu/entries/ethics-chinese/",
+      "locator": "Discussion of the narrower sense of ren and Analects 12.22"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "konigsberg-round-trip",
+  "question": "graph-theory/bridges",
+  "kind": "derivation",
+  "claim": "There is no such round trip. In the historical layout, each of the four land masses touches an odd number of bridges. Every visit on a closed walk would have to pair an arrival with a departure.",
+  "method": "Count the ends of the seven edges in the diagram. The counts are 3, 3, 3 and 5. Even the starting land mass must pair the departure with the final return.",
+  "limits": "The argument describes the historical network and the requirement to return home. A different bridge layout needs its own count.",
+  "sources": [
+    {
+      "author": "Wolfram MathWorld",
+      "title": "Königsberg Bridge Problem",
+      "url": "https://mathworld.wolfram.com/KoenigsbergBridgeProblem.html",
+      "locator": "First diagram and the two paragraphs below it"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "rosetta-stone",
+  "field": "history",
+  "title": "Rosetta Stone",
+  "aliases": [
+    "Egypt",
+    "Rashid",
+    "Demotic",
+    "hieroglyphs",
+    "decipherment"
+  ],
+  "summary": "A single inscription that brings several writing systems together.",
+  "questions": [
+    {
+      "id": "rosetta-stone/scripts",
+      "text": "Which three scripts appear on the Rosetta Stone?"
+    },
+    {
+      "id": "rosetta-stone/languages",
+      "text": "Why do catalogues count the scripts differently from the languages?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "timbuktu",
+      "reason": "Both collections require attention to the relationship between script, language and translation."
+    }
+  ]
+}

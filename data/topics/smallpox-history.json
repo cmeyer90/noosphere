@@ -1,0 +1,27 @@
+{
+  "id": "smallpox-history",
+  "field": "medicine",
+  "title": "Smallpox eradication",
+  "aliases": [
+    "global health",
+    "public health history",
+    "eradication"
+  ],
+  "summary": "How a final recorded case differs from an international declaration of eradication.",
+  "questions": [
+    {
+      "id": "smallpox-history/last-case",
+      "text": "Where and when was the last known naturally occurring case of smallpox?"
+    },
+    {
+      "id": "smallpox-history/milestones",
+      "text": "Which dates mark international certification and formal endorsement of eradication?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "testimony",
+      "reason": "Accounts of eradication depend on the interpretation and verification of reports across regions."
+    }
+  ]
+}

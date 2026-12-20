@@ -1,0 +1,16 @@
+{
+  "id": "gamelan-ensemble",
+  "question": "gamelan/ensemble",
+  "kind": "summary",
+  "claim": "UNESCO uses gamelan for both an Indonesian ensemble and its instruments. Gongs, drums and other percussion can appear alongside bamboo flutes and string instruments.",
+  "method": "Compare the opening definition in the inventory with the instruments listed immediately after it.",
+  "limits": "An international inventory describes a broad practice. The instruments and tuning of a particular local ensemble may differ.",
+  "sources": [
+    {
+      "author": "UNESCO Intangible Cultural Heritage",
+      "title": "Gamelan",
+      "url": "https://ich.unesco.org/en/RL/gamelan-01607",
+      "locator": "Nomination 01607, first paragraph of the description"
+    }
+  ]
+}

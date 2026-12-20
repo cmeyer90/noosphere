@@ -1,0 +1,16 @@
+{
+  "id": "trial-registration-timing",
+  "question": "clinical-trials/timing",
+  "kind": "summary",
+  "claim": "WHO recommends registering a trial before recruitment of its first participant. This gives readers a dated account of the planned study.",
+  "method": "Locate the timing question in WHO’s clinical trial guidance and compare it with the preceding discussion of public registration.",
+  "limits": "This is a recommendation about timing. A register entry alone cannot show that the investigators followed the plan or reported every outcome.",
+  "sources": [
+    {
+      "author": "World Health Organization",
+      "title": "Clinical trials",
+      "url": "https://www.who.int/news-room/questions-and-answers/item/clinical-trials",
+      "locator": "Registration timing, passage on recruitment of the first participant"
+    }
+  ]
+}

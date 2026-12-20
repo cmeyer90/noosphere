@@ -1,0 +1,34 @@
+{
+  "id": "aps",
+  "field": "medicine",
+  "title": "Antiphospholipid syndrome",
+  "aliases": [
+    "APS",
+    "aPL",
+    "ACR",
+    "EULAR",
+    "Hughes syndrome",
+    "antiphospholipid antibody syndrome"
+  ],
+  "summary": "How studies of antiphospholipid syndrome define comparable groups of participants.",
+  "questions": [
+    {
+      "id": "aps/purpose",
+      "text": "What were the 2023 ACR/EULAR criteria for APS designed to do?"
+    },
+    {
+      "id": "aps/populations",
+      "text": "Which study populations were used to validate the 2023 classification criteria?"
+    },
+    {
+      "id": "aps/comparison",
+      "text": "How did the stated research purpose change between the 2006 and 2023 publications?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "clinical-trials",
+      "reason": "Classification rules can affect which participants enter a study."
+    }
+  ]
+}

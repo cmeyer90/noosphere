@@ -1,0 +1,16 @@
+{
+  "id": "transit-light-curve",
+  "question": "exoplanets/transit",
+  "kind": "summary",
+  "claim": "When a planet crosses the face of its star as seen by an observer, it blocks a fraction of the light. The observer records a dip in the star’s brightness.",
+  "method": "Follow NASA’s explanation of a light curve and identify the interval when the planet lies between the telescope and the star.",
+  "limits": "A lone dip is insufficient to identify a planet. The interpretation depends on geometry and other possible sources of dimming.",
+  "sources": [
+    {
+      "author": "NASA Science",
+      "title": "What’s a transit?",
+      "url": "https://science.nasa.gov/exoplanets/whats-a-transit/",
+      "locator": "Paragraphs on dimming and light curves"
+    }
+  ]
+}

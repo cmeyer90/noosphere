@@ -1,0 +1,33 @@
+{
+  "id": "khipu",
+  "field": "history",
+  "title": "Andean khipu",
+  "aliases": [
+    "quipu",
+    "Inka",
+    "Inca",
+    "Tawantinsuyu",
+    "knotted cords"
+  ],
+  "summary": "How cords and knots carried records through the Inka world.",
+  "questions": [
+    {
+      "id": "khipu/accounts",
+      "text": "What use of khipu is particularly well documented?"
+    },
+    {
+      "id": "khipu/collections",
+      "text": "How do two museum catalogues describe the construction of individual khipu?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "dataset-documentation",
+      "reason": "The meaning of a surviving record depends on its structure and context of collection."
+    },
+    {
+      "topic": "triangular-numbers",
+      "reason": "Rows of objects and groups of knots are two ways to make numbers visible."
+    }
+  ]
+}

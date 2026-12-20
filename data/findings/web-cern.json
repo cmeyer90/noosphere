@@ -1,0 +1,16 @@
+{
+  "id": "web-cern",
+  "question": "the-web/proposal",
+  "kind": "summary",
+  "claim": "Tim Berners-Lee conceived the Web at CERN in 1989 to make it easier for researchers at different institutions to share information automatically.",
+  "method": "Identify the date, place and intended users in CERN’s institutional history.",
+  "limits": "This describes the Web’s original setting. It does not date the invention of the Internet or of hypertext.",
+  "sources": [
+    {
+      "author": "CERN",
+      "title": "The birth of the Web",
+      "url": "https://home.cern/science/computing/the-birth-of-the-web",
+      "locator": "Opening section on Berners-Lee and information sharing"
+    }
+  ]
+}

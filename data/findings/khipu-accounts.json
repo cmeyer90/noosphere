@@ -1,0 +1,16 @@
+{
+  "id": "khipu-accounts",
+  "question": "khipu/accounts",
+  "kind": "summary",
+  "claim": "The Smithsonian’s account identifies accounting as a well-documented use of Inka khipu. Knots on cords helped keep track of quantities.",
+  "method": "Read the guide’s account of the record keepers and compare it with the photograph of the cords.",
+  "limits": "Evidence for accounting leaves open what other information particular khipu may carry.",
+  "sources": [
+    {
+      "author": "Smithsonian National Museum of the American Indian",
+      "title": "The Chaski · Official Messengers of the Inka Empire",
+      "url": "https://americanindian.si.edu/nk360/inka/pdf/inka-teachers-guide.pdf#page=6",
+      "locator": "Teacher guide, What is a khipu?, PDF p. 6"
+    }
+  ]
+}

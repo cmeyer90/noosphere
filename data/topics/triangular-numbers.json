@@ -1,0 +1,37 @@
+{
+  "id": "triangular-numbers",
+  "field": "mathematics",
+  "title": "Triangular numbers",
+  "aliases": [
+    "finite sums",
+    "arithmetic series",
+    "figurate numbers"
+  ],
+  "summary": "How many dots fit in a triangle made of rows of increasing length?",
+  "questions": [
+    {
+      "id": "triangular-numbers/ten",
+      "text": "How many dots are in the first ten rows?",
+      "check": {
+        "operation": "sum-range",
+        "start": 1,
+        "end": 10
+      }
+    },
+    {
+      "id": "triangular-numbers/hundred",
+      "text": "Do direct addition and the formula agree for a triangle with 100 rows?",
+      "check": {
+        "operation": "sum-range",
+        "start": 1,
+        "end": 100
+      }
+    }
+  ],
+  "links": [
+    {
+      "topic": "primes",
+      "reason": "Both topics describe sequences of positive integers with different patterns of spacing."
+    }
+  ]
+}

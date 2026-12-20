@@ -1,0 +1,16 @@
+{
+  "id": "ostrom-monitoring",
+  "question": "commons/monitoring",
+  "kind": "summary",
+  "claim": "The prize committee’s account of Ostrom’s work describes monitoring by users or by people answerable to them as a feature of enduring institutions for shared resources.",
+  "method": "Locate the monitoring principle in the committee’s summary and identify who carries it out and to whom they answer.",
+  "limits": "This is a synthesis of case research. A principle identified across cases does not guarantee successful governance in a new setting.",
+  "sources": [
+    {
+      "author": "Royal Swedish Academy of Sciences",
+      "title": "Economic Governance · scientific background on the 2009 economics prize",
+      "url": "https://www.nobelprize.org/uploads/2018/06/advanced-economicsciences2009.pdf#page=13",
+      "locator": "Discussion of Ostrom’s design principles, item (iv), p. 13"
+    }
+  ]
+}

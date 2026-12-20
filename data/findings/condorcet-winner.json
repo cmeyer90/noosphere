@@ -1,0 +1,16 @@
+{
+  "id": "condorcet-winner",
+  "question": "voting/winner",
+  "kind": "summary",
+  "claim": "A Condorcet winner beats every other candidate in a separate head-to-head majority comparison.",
+  "method": "Translate the definition in terms of the majority ordering into a test for each pair of candidates.",
+  "limits": "This defines what to look for. Some profiles have ties or cycles and supply no such winner.",
+  "sources": [
+    {
+      "author": "Stanford Encyclopedia of Philosophy",
+      "title": "Voting Methods",
+      "url": "https://plato.stanford.edu/entries/voting-methods/",
+      "locator": "Definition of Condorcet winner under the majority ordering"
+    }
+  ]
+}

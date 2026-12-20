@@ -1,0 +1,16 @@
+{
+  "id": "kepler-areas",
+  "question": "orbits/areas",
+  "kind": "summary",
+  "claim": "In Kepler’s model, a line from the Sun to a planet sweeps out the same area in any two equal intervals of time. The planet moves faster near the Sun.",
+  "method": "Compare the equal-area construction in the account of Astronomia Nova with NASA’s description of the second law.",
+  "limits": "This is the idealized orbit. Additional bodies can perturb a real planet’s motion.",
+  "sources": [
+    {
+      "author": "NASA Science",
+      "title": "Orbits and Kepler’s Laws",
+      "url": "https://science.nasa.gov/solar-system/orbits-and-keplers-laws/",
+      "locator": "Kepler’s Second Law and the account of the 1609 publication"
+    }
+  ]
+}

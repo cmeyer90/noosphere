@@ -1,0 +1,16 @@
+{
+  "id": "smallpox-1977",
+  "question": "smallpox-history/last-case",
+  "kind": "summary",
+  "claim": "WHO places the last known naturally occurring case of smallpox in Somalia in 1977. It lists later cases linked to a laboratory accident separately.",
+  "method": "Check the opening historical timeline in WHO’s smallpox questions and answers and retain its distinction between the two settings.",
+  "limits": "The last known natural case and the later certification of eradication are different historical milestones.",
+  "sources": [
+    {
+      "author": "World Health Organization",
+      "title": "Smallpox",
+      "url": "https://www.who.int/news-room/questions-and-answers/item/smallpox",
+      "locator": "First answer, chronology of the 1977 and 1978 cases"
+    }
+  ]
+}

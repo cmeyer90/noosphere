@@ -1,0 +1,28 @@
+{
+  "id": "testimony",
+  "field": "philosophy",
+  "title": "Knowledge from testimony",
+  "aliases": [
+    "social epistemology",
+    "knowledge",
+    "reliability",
+    "justification"
+  ],
+  "summary": "What could justify believing something on another person’s word?",
+  "questions": [
+    {
+      "id": "testimony/reductionism",
+      "text": "What does a reductionist account ask of a hearer?"
+    },
+    {
+      "id": "testimony/challenge",
+      "text": "Which objection does a non-reductionist raise against that demand?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "manas",
+      "reason": "An oral account can be a source of knowledge as well as a performance."
+    }
+  ]
+}

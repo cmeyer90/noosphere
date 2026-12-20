@@ -1,0 +1,33 @@
+{
+  "id": "clinical-trials",
+  "field": "medicine",
+  "title": "Clinical trial registration",
+  "aliases": [
+    "clinical trials",
+    "trial registry",
+    "WHO",
+    "ICTRP",
+    "transparency"
+  ],
+  "summary": "How a public record captures a study’s plan before the results are known.",
+  "questions": [
+    {
+      "id": "clinical-trials/timing",
+      "text": "When does WHO say a clinical trial should be registered?"
+    },
+    {
+      "id": "clinical-trials/outcomes",
+      "text": "Which details of a primary outcome does the WHO registration data set request?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "dataset-documentation",
+      "reason": "Both practices create a public record of how evidence was assembled."
+    },
+    {
+      "topic": "testimony",
+      "reason": "Readers rely on records produced by investigators they may never meet."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "jikji-1377",
+  "question": "jikji/edition",
+  "kind": "summary",
+  "claim": "UNESCO’s register dates the printing of Jikji’s second volume to July 1377 at Heungdeok Temple in Cheongju, Korea. The entry identifies movable metal type as the printing method.",
+  "method": "Check the register’s volume number, location and printing date against its description of the work.",
+  "limits": "A surviving impression can establish use by a date. It cannot establish the date when the technique was invented.",
+  "sources": [
+    {
+      "author": "UNESCO · Memory of the World",
+      "title": "Jikji, volume II",
+      "url": "https://www.unesco.org/en/memory-world/baegun-hwasang-chorok-buljo-jikji-simche-yojeol-volii-second-volume-anthology-great-buddhist-priests",
+      "locator": "First two paragraphs of the register description"
+    }
+  ]
+}

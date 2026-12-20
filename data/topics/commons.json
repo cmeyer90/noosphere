@@ -1,0 +1,28 @@
+{
+  "id": "commons",
+  "field": "society",
+  "title": "Governing the commons",
+  "aliases": [
+    "Elinor Ostrom",
+    "common-pool resources",
+    "governance",
+    "economics"
+  ],
+  "summary": "How users of a shared resource develop and enforce rules.",
+  "questions": [
+    {
+      "id": "commons/monitoring",
+      "text": "Who monitors the use of a resource in Ostrom’s account of durable governance?"
+    },
+    {
+      "id": "commons/cases",
+      "text": "How did two documented irrigation communities organize local monitoring?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "urbanization",
+      "reason": "The boundaries of a community affect who has a voice in shared decisions."
+    }
+  ]
+}

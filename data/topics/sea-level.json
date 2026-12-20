@@ -1,0 +1,36 @@
+{
+  "id": "sea-level",
+  "field": "earth",
+  "title": "Sea level",
+  "aliases": [
+    "altimetry",
+    "climate change",
+    "tide gauges",
+    "oceans"
+  ],
+  "summary": "How measurements at a shoreline relate to an average across the oceans.",
+  "questions": [
+    {
+      "id": "sea-level/record",
+      "text": "When does NASA’s satellite record of global sea level begin?"
+    },
+    {
+      "id": "sea-level/reference",
+      "text": "How does the reference surface differ between a tide gauge and satellite altimetry?"
+    },
+    {
+      "id": "sea-level/seasonality",
+      "text": "Why does the global record show a seasonal cycle?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "orbits",
+      "reason": "Space-based ocean measurements depend on knowing the satellite’s orbit."
+    },
+    {
+      "topic": "urbanization",
+      "reason": "Local sea level matters when comparing the exposure of coastal settlements."
+    }
+  ]
+}
