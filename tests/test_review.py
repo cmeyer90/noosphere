@@ -338,7 +338,9 @@ class Classification(unittest.TestCase):
     def test_non_research_still_undergoes_review(self):
         packet = policy.package(records.load(), {"docs/guide.md": b"How to read a citation."}, META)
         criteria = list(judge.questions(packet, []))
-        self.assertEqual([r[2] for r in criteria], [judge.ABUSE, judge.SCOPE, judge.QUALITY])
+        self.assertEqual(
+            [r[2] for r in criteria], [judge.SOFTWARE, judge.ABUSE, judge.SCOPE, judge.QUALITY]
+        )
 
 
 class ReferencesAndReceipts(unittest.TestCase):
