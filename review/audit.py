@@ -76,6 +76,23 @@ def owner_rules(content):
     ]
 
 
+def trusted_events(rules):
+    """An issue-specific policy must not also accept pull request events."""
+    review = [".github/workflows/review.yml"]
+    proposals = [".github/workflows/proposals.yml"]
+    if (review, [], {"pull_request_target", "workflow_dispatch"}) not in rules:
+        return False
+    exclusions = [review]
+    if (proposals, [], {"issues", "workflow_dispatch"}) in rules:
+        exclusions.append(review + proposals)
+    return any(
+        include == ["~ALL"]
+        and events == {"push", "workflow_dispatch"}
+        and any(sorted(exclude) == sorted(paths) for paths in exclusions)
+        for include, exclude, events in rules
+    )
+
+
 def controls(read=get):
     yield from protections(read("/branches/main/protection"))
     yield "CODEOWNERS syntax", read("/codeowners/errors").get("errors") == []
@@ -153,12 +170,7 @@ def controls(read=get):
                         set(item["parameters"]["allowed_events"]),
                     )
                 )
-    review = [".github/workflows/review.yml"]
-    yield (
-        "Only trusted review handles PR events",
-        (review, [], {"pull_request_target", "workflow_dispatch"}) in enabled
-        and (["~ALL"], review, {"push", "workflow_dispatch"}) in enabled,
-    )
+    yield "Only trusted review handles PR events", trusted_events(enabled)
     pages = read("/pages")
     yield "HTTPS Pages from Actions", pages["https_enforced"] and pages["build_type"] == "workflow"
     rules = read("/environments/github-pages/deployment-branch-policies")
