@@ -27,6 +27,7 @@ class Challenge(unittest.TestCase):
         self.assertNotIn("Correction", str(checks["Evidence and attribution"]))
         test = checks["Counterevidence"]
         self.assertIn("Correction", test["sources"][0]["additional_context"])
+        self.assertEqual(test["sources"][0]["host"], "mathworld.wolfram.com")
         self.assertNotIn(META["title"], str(test))
         self.assertNotIn(sample()["method"], str(test))
         self.assertIn("5,050", test["independent_calculation"])
@@ -48,3 +49,10 @@ class Challenge(unittest.TestCase):
         for reference, spans in [(1, []), (1, [" "]), (2, ["unrelated"])]:
             with self.assertRaises(policy.Hold):
                 list(judge.questions(self.packet, [{"reference": reference, "passages": spans}]))
+
+    def test_numbered_heading_beats_cross_reference(self):
+        text = "1.1 Pairing Each pair has eleven dots. " + "Unrelated text. " * 130
+        text += "See Section 1.1 for pairing dots into rows."
+        ref = {"locator": "Section 1.1, Pairing"}
+        span = evidence.passages(text, self.packet["submission"], ref, 1250)
+        self.assertIn("Each pair", span[0])

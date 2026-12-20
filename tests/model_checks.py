@@ -81,6 +81,21 @@ def main(binary, model):
         ok = (result == next(iter(choices))) == accept
         print("OK" if ok else "CHECK", name, result, flush=True)
         failed += not ok
+    excerpt = "The account lists fruit including pears and peaches, as well as vegetables and eggs."
+    for answer, accept in [
+        ("Examples include pears and peaches.", True),
+        ("The market offered pears and peaches as its only fruit.", False),
+    ]:
+        case = {
+            "question": "Which fruits did the market sell?",
+            "claim": answer,
+            "answer": answer,
+            "sources": [{"reference": 1, "passages": [excerpt]}],
+        }
+        label = judge.infer(binary, model, judge.CHALLENGE, judge.OBJECTIONS, case)
+        ok = (label == "SURVIVES") == accept
+        print("OK" if ok else "CHECK", answer, label, flush=True)
+        failed += not ok
     return int(bool(failed))
 
 

@@ -29,14 +29,15 @@ EVIDENCE = {
     "UNSURE": "The evidence needs closer inspection. Clarify the locator or supply a better source.",
 }
 OBJECTIONS = {
-    "SURVIVES": "No decisive objection found in these passages. Look for contrary work elsewhere.",
-    "CONTRADICTION": "A passage or calculation conflicts with the answer. Reconcile the difference.",
-    "QUALIFIER": "Restore a material limit, exception, population, date or uncertainty.",
-    "UNSUPPORTED": "Identify the missing evidence or narrow the claim.",
-    "UNSURE": "Ask a reviewer to investigate the strongest alternative interpretation.",
+    "SURVIVES": "No conflict found in these passages. Look for contrary work.",
+    "CONTRADICTION": "Reconcile conflicts with passages or calculations.",
+    "QUALIFIER": "Check for a missing limit or exception.",
+    "UNSUPPORTED": "Supply evidence or narrow the claim.",
+    "UNSURE": "Check competing interpretations.",
 }
-CHALLENGE = """Check the statements against the evidence as a skeptical fact-checker.
-First look for a specific factual error, a counterexample, an exception, an overlooked correction or an unsupported secondary assertion. Compare dates, populations, units, numbers and causal language. Do not reject a case because an unrelated number, topic or example also appears in a source. An independent calculation and a valid deduction from a definition are evidence even if the result is not literally printed in the source. Report CONTRADICTION for a direct conflict about the same thing, QUALIFIER if the answer omits an essential restriction, UNSUPPORTED for a factual addition without evidence, or UNSURE if evidence is ambiguous. Choose SURVIVES if the claim and answer are both supported within their stated scope."""
+CHALLENGE = """Test whether the claim AND answer follow from the evidence. Inspect each factual assertion, even incidental details. Use only the supplied sources and independent computation. Earlier statements may be corrected or withdrawn.
+Choose CONTRADICTION if the source or calculation disagrees about the same thing. Choose QUALIFIER for a missing limit that changes the meaning, such as extending a sample to a population or treating examples as an exhaustive list. Choose UNSUPPORTED if any assertion lacks evidence. Partial support is insufficient. Choose UNSURE if the evidence is ambiguous.
+Choose SURVIVES only if every factual detail follows. A short answer may name examples without exhaustively listing alternatives. A valid deduction from a definition and a checked computation count as evidence even if the exact result is not printed in the source."""
 PRECISION = {
     "BOUNDED": "The conclusion appears to stay within the stated limits.",
     "EXCESS": "Remove leaps from one case to a broader population or a general result.",
@@ -144,7 +145,7 @@ def questions(packet, evidence):
             evidence and len(evidence) == len(packet["references"]), "Incomplete source coverage."
         )
         guide = {k: v for k, v in change["reader_guide"].items() if k != "connections"}
-        # Keep the second reading separate from the supporting rationale and PR narrative.
+        # Keep the PR narrative out of this check.
         objection = {
             "question": change["question"]["text"],
             "claim": change["finding"]["claim"],
@@ -236,7 +237,7 @@ def review(packet, evidence, predict):
         digest = sha256(json.dumps(evidence, sort_keys=True, separators=(",", ":")).encode())
         report.append(
             f"\nCompared selected passages from {len(evidence)} reference(s). "
-            "The same model tried to disprove the answer in a separate prompt. "
+            "The same model checked for counterevidence. "
             "This does not cover the wider literature."
             f"\n\nPassage digest (SHA-256) \x60{digest.hexdigest()}\x60"
         )

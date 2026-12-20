@@ -171,6 +171,11 @@ def passages(text, submission, ref, budget):
         locator,
     )
     marks.extend(re.findall(r'["“]([^"”]{5,120})["”]', locator))
+    # Prefer headings over cross-references.
+    titles = [
+        re.compile(r"(?<![\d.])" + re.escape(n + " " + name.strip()) + r"\b")
+        for n, name in re.findall(r"\bsection\s+(\d+(?:\.\d+)*)\s*[,–:]\s*([^,;:.]{3,80})", locator)
+    ]
     if "item" in keywords:
         marks.extend(m[1] + "." for m in re.finditer(r"\bitem (\d+)\b", locator))
     width = min(1250, budget)
@@ -179,6 +184,7 @@ def passages(text, submission, ref, budget):
         part = text[start : start + width]
         tokens = words(part)
         hits = sum(mark in part.casefold() for mark in marks)
+        hits += 2 * any(title.search(part.casefold()) for title in titles)
         score = (
             len(tokens & topic) * 2 + len(tokens & detail) + len(tokens & keywords) * 3 + hits * 20
         )
@@ -190,9 +196,10 @@ def passages(text, submission, ref, budget):
     return [ranked[0][2]]
 
 
-# Search cues only. A mention of a correction or a limitation is not a verdict.
+# Search cues only.
 NOTICE = re.compile(
-    r"\b(retraction|retracted|withdrawn|correction|errat(?:um|a)|superseded)\b", re.I
+    r"\b(retractions?|retracted|withdraw(?:n|al)|corrections?|corrigend(?:um|a)|errat(?:um|a)|superseded)\b",
+    re.I,
 )
 CAVEAT = re.compile(
     r"\b(however|except|contrary|limitations?|uncertain|inconclusive|"
@@ -241,6 +248,7 @@ def excerpts(packet, folder):
         extra = counterpassage(section, spans, packet["submission"], width)
         if extra:
             item["additional_context"] = extra
+        item["host"] = urlsplit(ref["url"]).hostname
         evidence.append(item)
     if evidence:
         facts.corroborate(facts.claimed(packet["submission"]), documents, evidence)
