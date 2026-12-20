@@ -38,6 +38,7 @@ export function createMap(db, select) {
     enabled = false,
     time = 0,
     lastFrame = 0
+  let showCoverage = false
   let motionOn = !motionQuery.matches
   try {
     if (localStorage.getItem('motion') === 'off') motionOn = false
@@ -54,12 +55,18 @@ export function createMap(db, select) {
     return { x: clamp(c.x, w * (0.25 - z), w * 0.75), y: clamp(c.y, h * (0.25 - z), h * 0.75), z }
   }
   function showTip(node) {
-    if (!node || camera.z >= 1.72 || node.field) {
+    if (!node || camera.z >= 1.72 || dragging) {
       tip.hidden = true
       return
     }
     const p = screen(node)
-    tip.textContent = node.topic.title
+    tip.textContent = node.field
+      ? plural(node.field.topics.length, 'topic') +
+        ' · ' +
+        plural(node.field.questions.length, 'question') +
+        ' · ' +
+        plural(node.field.tasks.length, 'open task')
+      : node.topic.title
     tip.hidden = false
     tip.style.left = clamp(p.x, tip.clientWidth / 2 + 8, graph.w - tip.clientWidth / 2 - 8) + 'px'
     tip.style.top = Math.max(6, p.y - tip.clientHeight - 14) + 'px'
@@ -80,7 +87,14 @@ export function createMap(db, select) {
     a.innerHTML = topic
       ? escape(item.title)
       : icon(item.id, 18) + '<span>' + escape(item.title) + '</span>'
-    a.setAttribute('aria-label', item.title + ', ' + plural(item.questions.length, 'question'))
+    if (!topic && showCoverage) {
+      const percent = Math.round((item.covered * 100) / item.questions.length)
+      a.innerHTML += ' <span class="fraction">' + percent + '%</span>'
+      a.setAttribute(
+        'aria-description',
+        item.covered + ' of ' + item.questions.length + ' questions have findings'
+      )
+    } else a.setAttribute('aria-label', item.title + ', ' + plural(item.questions.length, 'question'))
     a.addEventListener('pointerenter', () => {
       if (!dragging) highlight(p)
     })
@@ -350,12 +364,15 @@ export function createMap(db, select) {
     if (enabled) resize(true)
   })
   return {
-    open(field, topic) {
+    open(field, topic, layer) {
+      const redrawLabels = showCoverage !== layer
+      showCoverage = layer
       const changed = active !== field || !enabled
       enabled = true
       active = field
       focus = topic
-      if (!graph || graph.w !== space.clientWidth || graph.h !== space.clientHeight) resize(true)
+      if (redrawLabels || !graph || graph.w !== space.clientWidth || graph.h !== space.clientHeight)
+        resize(true)
       else if (changed) focusView()
       else position()
       startPulse()

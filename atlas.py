@@ -102,7 +102,7 @@ def build(content, live=False):
     (SITE / "atlas.json").write_text(
         json.dumps(content, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
     )
-    print(f"Built {SITE.name} with {len(content['github']['tasks'])} open research issues.")
+    print(f"Built {SITE.name} with {len(content['github']['tasks'])} issue and PR records.")
 
 
 def main():

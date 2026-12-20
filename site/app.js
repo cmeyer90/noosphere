@@ -49,7 +49,7 @@ function readView() {
     record = id
     question = db.findings[id]?.question
   }
-  if (type === 'task') task = db.tasks.find((x) => String(x.number) === id)
+  if (type === 'task') task = [...db.tasks, ...db.pending].find((x) => String(x.number) === id)
   if (task) question = task.q
   if (question) topic = question.topic
   if (topic) field = topic.field
@@ -62,12 +62,15 @@ function readView() {
           ? 'list'
           : task
             ? 'tasks'
-            : 'map'
+            : view?.layer
+              ? 'coverage'
+              : 'map'
     const from = history.state?.from || returnTo
     history.replaceState({ from }, '', location.href)
     return {
       path,
-      base: from.split('/')[0],
+      base: from === 'coverage' ? 'map' : from.split('/')[0],
+      layer: from === 'coverage',
       from,
       field,
       topic,
@@ -86,6 +89,7 @@ function readView() {
       title: 'Activity',
     }
   if (type === 'about') return { path, base: type, title: 'About' }
+  if (type === 'coverage') return { path, base: 'map', title: 'Evidence coverage', layer: true }
   if (type === 'map' || type === 'list') return { path, base: type, title: 'Knowledge atlas' }
   return {
     path,
@@ -178,6 +182,10 @@ function layout() {
   el('atlas').hidden = !atlas
   el('atlas').classList.toggle('directory', base === 'list')
   el('map-layer').hidden = base !== 'map'
+  el('atlas-title').textContent = view.layer ? 'Evidence coverage' : 'Knowledge atlas'
+  el('totals').hidden = !!view.layer
+  el('evidence-summary').hidden = !view.layer
+  $('[data-do=layer]').setAttribute('aria-pressed', String(!!view.layer))
   el('directory').hidden = base !== 'list'
   page.hidden = atlas
   panel.hidden = !shown
@@ -204,7 +212,7 @@ function layout() {
       if (lastFocus?.isConnected) lastFocus.focus({ preventScroll: true })
     } else window.scrollTo(0, 0)
   }
-  if (base === 'map') map.open(field, topic)
+  if (base === 'map') map.open(field, topic, !!view.layer)
   else map.close()
 }
 
@@ -245,11 +253,16 @@ function act(command, button) {
     case 'motion':
       button.innerHTML = motionLabel(map.toggleMotion())
       break
+    case 'layer':
+      location.hash = view.layer ? 'map' : 'coverage'
+      break
     case 'coverage':
       coverage(db)
       break
     case 'contribute':
-      contributeDialog(view, db)
+      if (view.task?.reserved || (view.question?.pending.length && !view.question?.tasks.length)) {
+        contributeDialog({ field: view.field }, db)
+      } else contributeDialog(view, db)
       break
     case 'expand':
       panel.classList.toggle('expanded')
@@ -291,7 +304,7 @@ async function refreshIssues() {
   if (lastSync > Date.now() - 60000) return
   lastSync = Date.now()
   try {
-    const rows = await githubRows('issues?state=open&labels=atlas-ready&per_page=100', true)
+    const rows = await githubRows('issues?state=open&per_page=100', true)
     const changed =
       JSON.stringify(rows.map((i) => [i.number, i.updated_at])) !==
       JSON.stringify(db.github.tasks.map((i) => [i.number, i.updated_at]))
@@ -299,10 +312,14 @@ async function refreshIssues() {
     db.live = true
     updateTaskCount()
     if (view.base === 'tasks' && el('filter-field')) filterTasks(db)
-    if (view.base === 'missing' && view.issue && db.tasks.some((t) => String(t.number) === view.issue))
+    if (
+      view.base === 'missing' &&
+      view.issue &&
+      [...db.tasks, ...db.pending].some((t) => String(t.number) === view.issue)
+    )
       layout()
     if (view.field && changed) {
-      if (view.task && !db.tasks.some((t) => t.number === view.task.number)) {
+      if (view.task && ![...db.tasks, ...db.pending].some((t) => t.number === view.task.number)) {
         layout()
         toast('The task is no longer in the open queue.')
       } else {
@@ -319,14 +336,16 @@ async function refreshIssues() {
 async function boot() {
   loadIcons()
   if (!/Mac|iPhone|iPad/.test(navigator.platform)) $('.search-button kbd').textContent = 'Ctrl K'
-  $('.search-button').setAttribute(
-    'aria-label',
-    'Search the atlas ' + $('.search-button kbd').textContent
-  )
   const res = await fetch('./atlas.json')
   if (!res.ok) throw Error('Could not load atlas')
   db = catalog(await res.json())
   el('boot').hidden = true
+  const questions = values(db.questions)
+  $('#evidence-summary span').textContent =
+    questions.filter((q) => q.findings.length).length +
+    ' of ' +
+    questions.length +
+    ' questions have findings'
   el('totals').innerHTML = [
     total(values(db.fields).length, 'fields'),
     total(values(db.topics).length, 'topics'),

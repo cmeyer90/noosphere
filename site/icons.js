@@ -11,6 +11,7 @@ const paths = {
   back: 'm14.5 5-7 7 7 7',
   down: 'm5 9 7 7 7-7',
   list: 'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',
+  coverage: 'M10 3a9 9 0 1 0 11 11H10V3Zm4 0v7h7a9 9 0 0 0-7-7Z',
   menu: 'M3 6h18M3 12h18M3 18h18',
   fit: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
   shuffle:

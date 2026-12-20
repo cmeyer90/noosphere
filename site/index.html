@@ -42,14 +42,9 @@
         <a href="#about" data-page="about">About</a>
       </nav>
       <div class="utilities">
-        <button
-          class="search-button"
-          data-do="search"
-          aria-label="Search the atlas"
-          aria-keyshortcuts="Control+k Meta+k"
-        >
-          <span data-icon="search"></span><span class="search-label">Search the atlas</span
-          ><kbd>⌘ K</kbd>
+        <button class="search-button" data-do="search" aria-keyshortcuts="Control+k Meta+k">
+          <span data-icon="search"></span><span class="search-label">Search the atlas</span>
+          <kbd>⌘ K</kbd>
         </button>
         <a
           class="repo"
@@ -79,7 +74,10 @@
       <section id="atlas" aria-label="Explore the atlas" hidden>
         <div class="atlas-head">
           <div>
-            <h1>Knowledge atlas</h1>
+            <h1 id="atlas-title">Knowledge atlas</h1>
+            <button class="totals" data-do="coverage" id="evidence-summary" hidden>
+              <span></span><span data-icon="info"></span>
+            </button>
             <div id="totals" class="totals"></div>
           </div>
           <div class="switch" aria-label="Atlas view">
@@ -100,6 +98,9 @@
           </div>
           <div class="map-hints">
             <button class="subtle" data-do="guide"><span data-icon="help"></span>Map guide</button>
+            <button class="subtle" data-do="layer" aria-pressed="false" title="Evidence coverage">
+              <span data-icon="coverage"></span>Coverage
+            </button>
             <button class="subtle random" data-do="random" title="Explore a random topic">
               <span data-icon="shuffle"></span>Random topic
             </button>

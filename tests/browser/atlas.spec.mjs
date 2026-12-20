@@ -188,10 +188,12 @@ test('responsive map keeps all fields inside the viewport', async ({ page }) => 
 test('accessibility audit of core views', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'One engine suffices for the automated audit')
   await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') })
+  await page.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64' }))
   await open(page)
   let problems = []
   for (const route of [
     'map',
+    'coverage',
     'list',
     'question/aps/purpose',
     'tasks',
@@ -219,4 +221,42 @@ test('accessibility audit of core views', async ({ page, browserName }) => {
     if (results.length) problems.push({ route, results })
   }
   expect(problems).toEqual([])
+})
+
+test('coverage follows questions with evidence and survives a round trip', async ({ page }) => {
+  await open(page)
+  await page.click('[data-do=layer]')
+  await expect(page.locator('#atlas-title')).toHaveText('Evidence coverage')
+  await expect(page.locator('.field-label .fraction')).toHaveCount(10)
+  const field = page.locator('.field-label[href="#field/mathematics"]')
+  const fraction = await field.locator('.fraction').innerText()
+  await field.click()
+  await expect(page.locator('.coverage-title b')).toHaveText(fraction)
+  await page.click('button[data-do=close-panel]')
+  await expect(page.locator('[data-do=layer]')).toHaveAttribute('aria-pressed', 'true')
+  await page.click('[data-do=layer]')
+  await expect(page.locator('.fraction')).toHaveCount(0)
+})
+test('triaged work in progress opens the PR instead of suggesting duplicate work', async ({ page }) => {
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({
+      json: [
+        { ...fixture, labels: [{ name: 'in-progress' }] },
+        {
+          number: 709,
+          pull_request: {},
+          state: 'open',
+          body: 'Closes #701',
+          labels: [],
+          title: 'Review fixture',
+        },
+      ],
+    })
+  )
+  await open(page, 'question/aps/populations')
+  await expect(page.locator('.panel-footer a')).toHaveAttribute('href', /pull\/709$/)
+  await expect(page.locator('.empty-evidence')).toHaveCount(0)
+  await expect(page.locator('.panel-content')).toContainText('Awaiting review')
+  await page.click('[data-page=tasks]')
+  await expect(page.locator('.queue-item')).toHaveCount(0)
 })

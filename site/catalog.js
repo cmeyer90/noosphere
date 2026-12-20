@@ -60,7 +60,7 @@ export function catalog(data) {
     activity: data.github.activity,
   }
   for (const f of values(data.fields)) {
-    const layout = anchors[f.id] || ['#b7a6f8', 0.5, 0.5, 0, 1]
+    const layout = Object.hasOwn(anchors, f.id) ? anchors[f.id] : ['#b7a6f8', 0.5, 0.5, 0, 1]
     fields[f.id] = { ...f, layout, color: layout[0], topics: [], questions: [], findings: [] }
   }
   for (const t of values(data.topics)) {
@@ -96,17 +96,24 @@ export function catalog(data) {
     item.reviewed = item.findings.filter((f) => f.reviewed).length
   }
   db.setTasks = (rows) => {
-    db.tasks = []
-    for (const item of [...values(fields), ...values(topics), ...values(questions)]) item.tasks = []
+    for (const item of [db, ...values(fields), ...values(topics), ...values(questions)]) {
+      item.tasks = []
+      item.pending = []
+    }
+    // Only issue triage changes availability. A PR reference cannot claim work.
+    const references = new Map()
+    for (const pr of rows.filter((i) => i.pull_request && i.state === 'open')) {
+      for (const match of (pr.body || '').matchAll(/^(?:closes|fixes|resolves|refs) +#(\d+)\b/gim)) {
+        if (Number.isSafeInteger(pr.number)) references.set(Number(match[1]), pr.number)
+      }
+    }
     for (const issue of rows) {
       const labels = issue.labels.map((x) => x.name)
       if (
         issue.state !== 'open' ||
         issue.pull_request ||
         issue.locked ||
-        issue.assignees?.length ||
-        !labels.includes('atlas-ready') ||
-        labels.includes('in-progress')
+        !(labels.includes('atlas-ready') || labels.includes('in-progress'))
       )
         continue
       const id = section(issue.body, 'Question ID').replace(/^\x60|\x60$/g, '')
@@ -115,7 +122,10 @@ export function catalog(data) {
       const type =
         ['comparison', 'reproduction', 'source check'].find((x) => labels.includes(x)) || 'research'
       const minutes = Number.parseInt(section(issue.body, 'Time budget'), 10)
+      const reserved = labels.includes('in-progress') || issue.assignees?.length > 0
       const task = {
+        reserved,
+        pr: reserved ? references.get(issue.number) : null,
         q,
         field: q.field,
         topic: q.topic,
@@ -130,7 +140,7 @@ export function catalog(data) {
         specialist: labels.includes('specialist review') || q.field.id === 'medicine',
         url: repo + '/issues/' + issue.number,
       }
-      for (const group of [db, q, q.topic, q.field]) group.tasks.push(task)
+      for (const group of [db, q, q.topic, q.field]) group[reserved ? 'pending' : 'tasks'].push(task)
     }
     db.tasks.sort((a, b) => a.number - b.number)
   }

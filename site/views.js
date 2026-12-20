@@ -15,7 +15,27 @@ export const contribute = (label = 'Contribute', buttonClass = 'primary') =>
   `<button class="${buttonClass}" data-do="contribute">${icon('plus')}${h(label)}</button>`
 const label = (text) => `<span class="badge">${h(text)}</span>`
 const meta = (...items) => `<span class="meta">${items.filter(Boolean).map(h).join('<i></i>')}</span>`
-const taskNumber = (item) => (item.tasks.length ? plural(item.tasks.length, 'task') : '')
+const taskNumber = (item) =>
+  item.tasks.length ? plural(item.tasks.length, 'task') : item.pending.length ? 'In progress' : ''
+const pendingBlock = (t) =>
+  out(
+    t.pr ? repo + '/pull/' + t.pr : t.url,
+    '<span class="mini-title">' +
+      icon(t.pr ? 'merge' : 'clock', 16) +
+      (t.pr ? 'Awaiting review · PR #' + t.pr : 'Work in progress · Issue #' + t.number) +
+      '</span><span class="with-arrow">' +
+      h(t.title) +
+      icon('external', 16) +
+      '</span>',
+    'task-card',
+    ''
+  )
+const reviewAction = (t) =>
+  out(
+    t.pr ? repo + '/pull/' + t.pr : t.url,
+    t.pr ? 'Review pull request #' + t.pr : 'View work in progress',
+    'primary'
+  )
 const breadcrumb = (url, title) => `<a class="crumb" href="${url}">${icon('back', 16)}${h(title)}</a>`
 const dateText = (value, withTime = false) =>
   new Date(value).toLocaleDateString('en-US', {
@@ -127,11 +147,13 @@ function questionDetail(q, db, preferred) {
     .sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred))
   return `${fieldTag(q.field)}<h2 class="question-title" id="detail-title">${h(q.text)}</h2>
     <div class="record-id">${h(q.id)}</div>
-    ${q.tasks.map(taskBlock).join('')}
+    ${q.tasks.map(taskBlock).join('')}${q.pending.map(pendingBlock).join('')}
     ${
       findings.length
         ? findings.map((f) => evidence(f, db)).join('')
-        : `<div class="empty-evidence"><h3>Needs evidence</h3>
+        : q.pending.length
+          ? '<p class="notice">Work has started on this question. The atlas will show the finding after review and publication.</p>'
+          : `<div class="empty-evidence"><h3>Needs evidence</h3>
       <p>No finding has been added yet. ${q.tasks.length ? 'Check the open task before starting.' : 'Propose a focused task so another contributor can check the result.'}</p>
       ${q.tasks.length ? '' : out(issueForm(q.id), 'Propose a task')}</div>`
     }
@@ -152,13 +174,14 @@ function taskDetail(task) {
   ]
   return `${fieldTag(task.field)}<h2 id="detail-title" class="question-title">${h(task.title)}</h2>
     ${taskMeta(task)}
+    ${task.reserved ? pendingBlock(task) : ''}
     <a class="task-card" href="#question/${task.q.id}"><span class="mini-title">Research question</span>
     <span class="with-arrow">${h(task.q.text)} ${icon('right', 16)}</span></a>
     <div class="task-notes">
       <h4>Assignment</h4><p>${h(task.body || 'Read the full assignment on GitHub.')}</p>
       ${task.done ? `<h4>Done when</h4><p>${h(task.done)}</p>` : ''}
       ${sources.length ? `<h4>Starting evidence</h4>${sources.slice(0, 2).map(sourceCard).join('')}` : ''}
-      <h4>Before you start</h4><p>Check the latest comments and linked pull requests. Claim one task at a time.</p>
+      ${task.reserved ? '<p>This task is already in progress.</p>' : '<h4>Before you start</h4><p>Check the latest comments and linked pull requests. Claim one task at a time.</p>'}
       ${out(task.url, 'Open issue #' + task.number + ' on GitHub')}
     </div>`
 }
@@ -172,6 +195,7 @@ export function detail(view, db) {
       : topic
         ? breadcrumb('#field/' + field.id, field.title)
         : breadcrumb('#map', 'Atlas')
+  const pending = task?.reserved ? task : !task && !question?.tasks.length ? question?.pending[0] : null
   let content, cta
   if (task) {
     content = taskDetail(task)
@@ -193,7 +217,7 @@ export function detail(view, db) {
       <button data-do="close-panel" title="Close (Esc)" aria-label="Close details">${icon('close', 19)}</button>
     </div>
     <div class="panel-content" tabindex="0">${content}</div>
-    <div class="panel-footer">${contribute(cta)}</div>`
+    <div class="panel-footer">${pending ? reviewAction(pending) : contribute(cta)}</div>`
 }
 
 export function directory(db) {

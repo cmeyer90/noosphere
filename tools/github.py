@@ -76,11 +76,18 @@ def trim_issue(item):
     small = {k: item.get(k) for k in keys}
     small["assignees"] = [a["login"] for a in item.get("assignees", [])]
     small["labels"] = [{"name": x["name"]} for x in item.get("labels", [])]
+    small["body"] = (item.get("body") or "")[:5000]
     if "pull_request" in item:
         small["pull_request"] = {"merged_at": item["pull_request"].get("merged_at")}
-    else:
-        small["body"] = (item.get("body") or "")[:5000]
     return small
+
+
+def open_work():
+    """Include triaged work and open PRs in the static queue snapshot."""
+    for item in pages("issues?state=open&per_page=100"):
+        labels = {label["name"] for label in item["labels"]}
+        if "pull_request" in item or labels.intersection({"in-progress", "atlas-ready"}):
+            yield trim_issue(item)
 
 
 def tasks():
@@ -161,7 +168,7 @@ def snapshot(live=False):
         repo=REPO, commits=changes, tasks=[], activity=[], fetched=None, provenance=provenance(live)
     )
     if live:
-        info["tasks"] = tasks()
+        info["tasks"] = list(open_work())
         info["activity"] = [trim_issue(x) for x in request(ACTIVITY)]
         info["fetched"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return info
