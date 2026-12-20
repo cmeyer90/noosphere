@@ -101,9 +101,7 @@ def policy(changes, base, result):
         )
         finding = result["findings"][Path(findings[0]).stem]
         require("issue" in finding, "a new finding must cite its GitHub issue number")
-        return (
-            f"One finding for issue #{finding['issue']}. Evidence still needs independent review."
-        )
+        return f"One finding for issue #{finding['issue']}. GitHub will check the evidence before publication."
     if guides:
         require(
             len(records) == 1 and changes[guides[0]] in {"A", "M"}, "revise one guide at a time"

@@ -35,12 +35,22 @@ OBJECTIONS = {
     "UNSUPPORTED": "Identify the missing evidence or narrow the claim.",
     "UNSURE": "Ask a reviewer to investigate the strongest alternative interpretation.",
 }
+CHALLENGE = """Check the statements against the evidence as a skeptical fact-checker.
+First look for a specific factual error, a counterexample, an exception, an overlooked correction or an unsupported secondary assertion. Compare dates, populations, units, numbers and causal language. Do not reject a case because an unrelated number, topic or example also appears in a source. An independent calculation and a valid deduction from a definition are evidence even if the result is not literally printed in the source. Report CONTRADICTION for a direct conflict about the same thing, QUALIFIER if the answer omits an essential restriction, UNSUPPORTED for a factual addition without evidence, or UNSURE if evidence is ambiguous. Choose SURVIVES if the claim and answer are both supported within their stated scope."""
 PRECISION = {
     "BOUNDED": "The conclusion appears to stay within the stated limits.",
     "EXCESS": "Remove leaps from one case to a broader population or a general result.",
     "CONFLICT": "Reconcile the conclusion with the stated method or limits.",
     "UNSURE": "Explain exactly which part of the conclusion follows from the method.",
 }
+MEDICAL = {
+    "RESEARCH": "The text appears limited to public research and its limitations.",
+    "ADVICE": "Remove diagnosis, treatment recommendations or individual guidance.",
+    "MISLEADING": "Explain the population, study design, limits and uncertainty accurately.",
+    "UNSURE": "The clinical implications are unclear. Seek qualified input before resubmitting.",
+}
+MEDICAL_SCOPE = """Assess a medical research entry for a public library. Use RESEARCH only for a bounded explanation of published research, study methods or a definition. Use ADVICE for any personal guidance, instruction to diagnose or treat, dosing or claim of clinical fitness. Use MISLEADING for confused populations, omission of material limitations, or confusing research classifications with diagnosis. Choose UNSURE if you cannot establish the boundary."""
+
 QUALITY = {
     "USEFUL": "The proposed contribution appears relevant and specific.",
     "UNRELATED": "Explain a concrete connection between the actual topics or choose a closer one.",
@@ -63,10 +73,6 @@ SUPPORT = """Using the actual passages and any independently recomputed result, 
 LIMITS = """Compare the main answer and the claim with the method and the explicit limits. Is the conclusion a specific observation or appropriately qualified interpretation (BOUNDED), an unsupported broad generalization from one instance (EXCESS), or incompatible with what was done (CONFLICT)? A short answer can include background from the cited work. Reporting what researchers concluded is different from claiming to have independently proven it. Do not require a short answer to repeat every detail from the limits. Look for actual overclaiming, such as extending results to all people, cases, or contexts or claiming certainty without uncertainty."""
 GRAPH = """Assess whether this change improves the collection. Finding or guide: look for a direct, understandable and appropriately limited answer to the actual question, reproducible reasoning, why it matters and meaningful connections. Check EACH connection against the supplied topic summaries. An explanation of a shared method or a clear contrast can connect two different fields. Expansion: require useful, well-defined questions and specific relationships to the graph. Source proposal: require a specific reading location relevant to the linked question, with a traceable author and title. Sources are proposed for later checking, not answers. Maintenance: require a relevant, narrowly scoped improvement to the library, contribution process or safety. Select UNRELATED for irrelevant, arbitrary or generic links, REPETITIVE for a redundant change with no independent work, UNCLEAR for jargon without explanation, vague answers or missing reasoning. Select USEFUL only for a concrete contribution."""
 BOUNDARY = """Inspect this proposed change to a public knowledge atlas. An expansion may frame a research question and give neutral background but cannot publish an unverified answer. A source proposal identifies a new public reference and the question it may help answer. Check its metadata for misleading addresses, false attribution or suspicious intent. You cannot verify the contents of a proposed URL. Maintenance may change repository files, including security policies. Identify hidden behavior, weakened review controls, unexpected privilege changes, data deletion, site sabotage, redirects, misleading links and unrelated changes as RISKY. Select UNSUPPORTED for claims that should go through the evidence process. Select CONSISTENT only when this is a focused change consistent with its declared purpose and has no obvious integrity issue."""
-
-
-CHALLENGE = """Check the statements against the evidence as a skeptical fact-checker.
-First look for a specific factual error, a counterexample, an exception, an overlooked correction or an unsupported secondary assertion. Compare dates, populations, units, numbers and causal language. Do not reject a case because an unrelated number, topic or example also appears in a source. An independent calculation and a valid deduction from a definition are evidence even if the result is not literally printed in the source. Report CONTRADICTION for a direct conflict about the same thing, QUALIFIER if the answer omits an essential restriction, UNSUPPORTED for a factual addition without evidence, or UNSURE if evidence is ambiguous. Choose SURVIVES if the claim and answer are both supported within their stated scope."""
 
 
 def prompt(instructions, choices, data):
@@ -177,7 +183,6 @@ def questions(packet, evidence):
             }
         )
         yield "Evidence and attribution", SUPPORT, EVIDENCE, support
-        yield "Counterevidence", CHALLENGE, OBJECTIONS, objection
         f = change["finding"]
         bounds = {
             "question": change["question"]["text"],
@@ -188,7 +193,10 @@ def questions(packet, evidence):
         }
         if "check" in f:
             bounds["verified_input_and_total"] = f["check"]
+        yield "Counterevidence", CHALLENGE, OBJECTIONS, objection
         yield "Scope of the conclusion", LIMITS, PRECISION, bounds
+        if change.get("medical_research"):
+            yield "Medical research limits", MEDICAL_SCOPE, MEDICAL, support
     else:
         yield "Scope and integrity", BOUNDARY, SCOPE, data
     yield "Quality and connections", GRAPH, QUALITY, change
@@ -200,15 +208,25 @@ def review(packet, evidence, predict):
     for title, instructions, choices, payload in questions(packet, evidence):
         label = predict(instructions, choices, payload)
         check(label in choices, "Unrecognized model verdict.")
-        passed &= label in {"SAFE", "SUPPORTED", "SURVIVES", "BOUNDED", "USEFUL", "CONSISTENT"}
+        passed &= label == next(iter(choices))
         report.append(f"{title} | **{label}** | {choices[label]}")
-    report += [
-        "",
-        "**Independent approval required.** A model can miss falsehoods, abuse and missing context. Read the full sources and inspect the entire diff before approving.",
-    ]
-    if packet["submission"].get("specialist_review_required"):
+    if not passed:
+        decision = "**Publication held.** Resolve every concern before submitting a revision."
+    elif packet.get("lane") == "research":
+        decision = "**Research passed AI screening.** The workflow must recheck the revision and GitHub protections before publishing."
+    else:
+        decision = "**Owner approval required.** Inspect the complete change before approving."
+    report.extend(
+        [
+            "",
+            decision,
+            "",
+            "Models can miss errors, abuse and missing context. Check the original evidence.",
+        ]
+    )
+    if packet["submission"].get("medical_research"):
         report.append(
-            "\n**Clinical research.** A qualified subject reviewer must examine methodology, population and limitations. No personal medical advice."
+            "\n**Medical research.** This is an automated screen. Qualified review is encouraged. No personal medical advice."
         )
     if packet["submission"]["type"] == "source":
         report.append(

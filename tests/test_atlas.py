@@ -51,9 +51,19 @@ def guide_sample():
     }
 
 
+def corpus():
+    """Keep the sample question unanswered even when real contributions arrive."""
+    base = records.load()
+    for key, finding in list(base["findings"].items()):
+        if finding["question"] == sample()["question"]:
+            del base["findings"][key]
+            base["guides"].pop(key, None)
+    return base
+
+
 class Content(unittest.TestCase):
     def setUp(self):
-        self.base = records.load()
+        self.base = corpus()
         self.data = deepcopy(self.base)
         self.addition = sample()
         self.data["findings"]["test-fixture-hundred"] = self.addition

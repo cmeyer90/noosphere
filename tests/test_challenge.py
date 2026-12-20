@@ -5,14 +5,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from review import evidence, judge, policy
-from tests.test_atlas import sample
+from tests.test_atlas import corpus, sample
 from tests.test_review import META, files
-from tools import records
 
 
 class Challenge(unittest.TestCase):
     def setUp(self):
-        self.packet = policy.package(records.load(), files(), META)
+        self.packet = policy.package(corpus(), files(), META)
         self.source = [{"reference": 1, "passages": ["Selected text."]}]
 
     def test_seek_an_exception_outside_the_authors_window(self):
