@@ -14,7 +14,11 @@ Only the reviewed squash merge into `main` publishes. There is no automatic appr
 
 ## Triage
 
-Review the proposal, then create an owner-authored task with approved wording. Only these tasks are eligible for publication and validation because an outside issue author can still edit a labeled issue. Check each task against its exact `topic/question` in [the data](../data/topics). Identify a bounded deliverable, time estimate, starting source and any specialist needs. Use the issue form’s heading `### Question ID` followed by a line containing just the ID. Add `atlas-ready` to admit work to the queue. Add `good first issue` for accessible tasks. Use an assignee or replace `atlas-ready` with `in-progress` to reserve work. Comments alone are advisory. Restore the ready label when work is released.
+The proposal itself stays editable and untrusted. A task can come from the owner or a separate GitHub Actions issue with an acceptance label and a screening receipt. Check the run and the original issue before starting. Only the copied question has passed screening. No source was opened and no answer was established.
+
+An accepted expansion appears under **Open questions** and **Open tasks**. Link the bot task in a separate PR and use its exact topic path, field, question ID and text. Leave the answer open. After merge, propose a research task. For an existing question, a screened task can request evidence directly. Follow the **Finding ID** on a recheck. Specialist review remains required in medicine.
+
+For manual triage, create an owner-authored issue. Include the exact ID on its own line under `### Question ID`, an assignment, expected outcome, sources and any specialist needs. Use `atlas-ready` for available research, an assignee or `in-progress` to reserve work and `good first issue` for accessible tasks. Comments are advisory. Close, lock or remove acceptance from a bot task to withdraw it from the live queue.
 
 For an area proposal, check for duplicate names in other languages, consider affected communities and record why the scope and evidence standards are appropriate. Create an owner-authored issue with labels `expansion` and `accepted`. Give it a descriptive title and list the exact paths to add or extend, one per line, for example `data/topics/triangular-numbers.json`. Invite a PR that cites this issue and touches exactly those records. Open research tasks once the question IDs land. A proposal can add a question to an existing topic.
 
