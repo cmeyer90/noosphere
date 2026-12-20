@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -42,7 +43,12 @@ def work(content, phrase, offline):
             if qid not in targets or task["locked"] or task["assignees"] or "in-progress" in labels:
                 continue
             found += 1
+            scope = re.search(r"^### Assignment\s+(.+)", task["body"], re.MULTILINE)
             print(f"#{task['number']}  {qid}  {task['title']}")
+            if scope:
+                print("  " + "".join(c for c in scope[1] if c.isprintable())[:500])
+            if "specialist review" in labels:
+                print("  Specialist review required.")
             print(
                 f"  https://github.com/{github.REPO}/issues/{task['number']}  ·  "
                 f"{task['comments']} comments"

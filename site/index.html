@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#080910" />
+    <meta
+      name="description"
+      content="Explore an open map of human knowledge. Follow the sources, find unanswered questions and contribute research with your AI agent on GitHub."
+    />
+    <meta property="og:title" content="Noosphere · Knowledge atlas" />
+    <meta
+      property="og:description"
+      content="Explore the connections between fields and put your AI agent to work on an open research question."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://cmeyer90.github.io/noosphere/" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+    />
+    <title>Knowledge atlas · Noosphere</title>
+    <link rel="icon" href="./assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="./assets/geist.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./atlas.json" as="fetch" crossorigin />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="#map" aria-label="Noosphere home">
+        <img src="./assets/mark.svg" width="36" height="36" alt="" />Noosphere
+      </a>
+      <nav class="navigation" aria-label="Main navigation">
+        <a href="#map" data-page="atlas">Atlas</a>
+        <a href="#tasks" data-page="tasks"
+          >Open tasks<span class="count" data-task-count hidden></span
+        ></a>
+        <a href="#activity" data-page="activity">Activity</a>
+        <a href="#about" data-page="about">About</a>
+      </nav>
+      <div class="utilities">
+        <button
+          class="search-button"
+          data-do="search"
+          aria-label="Search the atlas"
+          aria-keyshortcuts="Control+k Meta+k"
+        >
+          <span data-icon="search"></span><span class="search-label">Search the atlas</span
+          ><kbd>⌘ K</kbd>
+        </button>
+        <a
+          class="repo"
+          href="https://github.com/cmeyer90/noosphere"
+          target="_blank"
+          rel="noopener"
+          aria-label="View on GitHub"
+          title="View on GitHub"
+          ><span data-icon="github"></span
+        ></a>
+        <button class="primary contribute" data-do="contribute">
+          <span data-icon="plus"></span>Contribute
+        </button>
+        <button class="menu" data-do="menu" aria-label="Open navigation">
+          <span data-icon="menu"></span>
+        </button>
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1">
+      <div id="boot" role="status">
+        <noscript
+          >The interactive map needs JavaScript.
+          <a href="https://github.com/cmeyer90/noosphere/tree/main/data">Browse the atlas on GitHub</a
+          >.</noscript
+        >
+      </div>
+      <section id="atlas" aria-label="Explore the atlas" hidden>
+        <div class="atlas-head">
+          <div>
+            <h1>Knowledge atlas</h1>
+            <div id="totals" class="totals"></div>
+          </div>
+          <div class="switch" aria-label="Atlas view">
+            <a href="#map" id="map-link"><span data-icon="network"></span>Map</a>
+            <a href="#list" id="list-link"><span data-icon="list"></span>List</a>
+          </div>
+        </div>
+        <div id="map-layer">
+          <div
+            id="space"
+            aria-label="Knowledge map. Select a field to explore its topics, or use the list view."
+          >
+            <canvas id="sky" aria-hidden="true"></canvas>
+            <canvas id="graph" aria-hidden="true"></canvas>
+            <canvas id="motion" aria-hidden="true"></canvas>
+            <div id="labels"></div>
+            <div id="point-tip" hidden></div>
+          </div>
+          <div class="map-hints">
+            <button class="subtle" data-do="guide"><span data-icon="help"></span>Map guide</button>
+            <button class="subtle random" data-do="random" title="Explore a random topic">
+              <span data-icon="shuffle"></span>Random topic
+            </button>
+          </div>
+          <div class="zoom-box">
+            <div class="zoom-tools">
+              <button data-do="zoom-out" title="Zoom out (−)" aria-label="Zoom out">
+                <span data-icon="minus"></span>
+              </button>
+              <button data-do="fit" id="zoom-readout" title="Reset map" aria-label="Reset map">
+                100%
+              </button>
+              <button data-do="zoom-in" title="Zoom in (+)" aria-label="Zoom in">
+                <span data-icon="plus"></span>
+              </button>
+              <i></i>
+              <button data-do="fit" title="Fit to screen (0)" aria-label="Fit to screen">
+                <span data-icon="fit"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="directory" hidden></div>
+      </section>
+      <section id="page" hidden></section>
+      <div id="scrim" data-do="close-panel" hidden></div>
+      <aside id="panel" aria-label="Atlas details" tabindex="-1" hidden></aside>
+    </main>
+    <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>
