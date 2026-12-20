@@ -87,7 +87,15 @@ export function catalog(data) {
     const q = questions[f.question]
     const history = data.github.provenance[f.id] || { reviews: [] }
     const reviewed = history.reviews.find((x) => x.reviewers?.length > 0)
-    const item = (findings[f.id] = { ...f, question: q, history, reviewed, guide: data.guides?.[f.id] })
+    const aiReviewed = history.reviews.find((x) => x.approved_by_ai && x.automation)
+    const item = (findings[f.id] = {
+      ...f,
+      question: q,
+      history,
+      reviewed,
+      aiReviewed,
+      guide: data.guides?.[f.id],
+    })
     item.references = [...f.sources, ...(item.guide?.sources || [])].map((source) => ({
       ...source,
       copy: data.reading_copies?.[source.url.split('#')[0]],
