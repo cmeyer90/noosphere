@@ -1,0 +1,203 @@
+"""Retrieve registered public sources, then read short passages in an offline process."""
+
+from __future__ import annotations
+
+import ipaddress
+import json
+import re
+import socket
+import subprocess
+import sys
+from html.parser import HTMLParser
+from io import BytesIO
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from tools import records
+
+from .policy import Hold, address, check, registered
+
+LIMIT = 8 * 1024 * 1024
+MAX_TEXT = 300_000
+BAD_PAGE = re.compile(
+    "access denied|verify you are human|just a moment[.…]|enable javascript and cookies|request blocked|checking your browser",
+    re.I,
+)
+MISSING = (
+    "A source was unavailable or unreadable. Verify the exact address, page and public access."
+)
+WORDS = re.compile(r"\w{3,}", re.UNICODE)
+STOP_WORDS = set(
+    "the and are from that how first which what were for this why does their these when with into have who has was also".split()
+)
+
+
+def fetch(url, approved):
+    """No proxies, authentication, retries to other origins, redirects or URL expansion."""
+    url = address(url)
+    check(url in approved, "Request a source review for the new address.")
+    host = urlsplit(url).hostname
+    addresses = [
+        ipaddress.IPv4Address(info[-1][0])
+        for info in socket.getaddrinfo(host, 443, family=socket.AF_INET, type=socket.SOCK_STREAM)
+    ]
+    check(addresses and all(ip.is_global and not ip.is_multicast for ip in addresses), MISSING)
+    # Pin the TLS request to the checked public IP. No ambient curlrc, cookies or credentials.
+    cmd = [
+        "curl",
+        "--disable",
+        "--silent",
+        "--fail",
+        "--globoff",
+        "--noproxy",
+        "*",
+        "--connect-timeout",
+        "6",
+        "--max-time",
+        "22",
+        "--max-filesize",
+        str(LIMIT),
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "--max-redirs",
+        "0",
+        "--resolve",
+        f"{host}:443:{addresses[0]}",
+        "--user-agent",
+        "Noosphere-SourceCheck/1.0 (+https://github.com/cmeyer90/noosphere)",
+        "--write-out",
+        "\n%{http_code} %{content_type}",
+        "--url",
+        url,
+    ]
+    response = subprocess.run(cmd, capture_output=True, timeout=27, env={"PATH": "/usr/bin:/bin"})
+    body, _, status = response.stdout.rpartition(b"\n")
+    kind = status.partition(b";")[0].lower().strip()
+    check(response.returncode == 0 and 0 < len(body) <= LIMIT, MISSING)
+    if kind == b"200 application/pdf" or (
+        kind == b"200 application/octet-stream" and body.startswith(b"%PDF-")
+    ):
+        check(body.startswith(b"%PDF-"), MISSING)
+    else:
+        check(kind in (b"200 text/html", b"200 application/xhtml+xml", b"200 text/plain"), MISSING)
+    return body
+
+
+class Page(HTMLParser):
+    """Preserve words and accessible equation labels. Never render the document."""
+
+    ignore = {
+        "script",
+        "style",
+        "noscript",
+        "nav",
+        "footer",
+        "aside",
+        "svg",
+        "form",
+        "template",
+        "iframe",
+    }
+
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.ignored = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.ignore:
+            self.ignored.append(tag)
+        if tag == "img" and not self.ignored:
+            self.parts.append((dict(attrs).get("alt") or "")[:400])
+
+    def handle_endtag(self, tag):
+        if self.ignored and self.ignored[-1] == tag:
+            self.ignored.pop()
+
+    def handle_data(self, data):
+        if not self.ignored:
+            self.parts.append(data)
+
+
+def readable(raw, ref):
+    if raw.startswith(b"%PDF-"):
+        from pypdf import PdfReader
+
+        pdf = PdfReader(BytesIO(raw))
+        page = re.fullmatch(r"page=(\d{1,5})", urlsplit(ref["url"]).fragment)
+        start = int(page[1]) - 1 if page else 0
+        check(not pdf.is_encrypted and 0 <= start < len(pdf.pages), MISSING)
+        end = min(len(pdf.pages), start + (2 if page else 8))
+        text = " ".join(pdf.pages[i].extract_text()[:MAX_TEXT] for i in range(start, end))
+    else:
+        parser = Page()
+        parser.feed(raw.decode("utf-8", errors="replace"))
+        parser.close()
+        text = " ".join(parser.parts)
+    text = " ".join(text.split())[:MAX_TEXT]
+    check(
+        len(text) >= 140 and not BAD_PAGE.search(text[:1500]) and text.count("�") < len(text) / 100,
+        MISSING,
+    )
+    return text
+
+
+def words(text):
+    return set(WORDS.findall(text.casefold())) - STOP_WORDS
+
+
+def passages(text, submission, ref, budget):
+    """Rank bounded overlapping passages. A locator is a hint, never evidence."""
+    topic = words(submission["topic"] + " " + submission["question"]["text"])
+    detail = words(submission["finding"]["claim"] + " " + ref["locator"])
+    width = min(1250, budget)
+    candidates = []
+    for start in range(0, len(text), width * 2 // 3):
+        part = text[start : start + width]
+        tokens = words(part)
+        score = len(tokens & topic) * 3 + len(tokens & detail)
+        candidates.append((score, start, part))
+    ranked = sorted(candidates, key=lambda item: -item[0])
+    check(ranked and ranked[0][0] > 0, "No matching passage found. Check the citation and locator.")
+    # One closely matched passage per citation. Unrelated secondary matches
+    # introduce noise and make it harder to detect a missing citation.
+    return [ranked[0][2]]
+
+
+def download(packet, folder):
+    refs = packet["references"]
+    check(len(refs) <= 6, MISSING)
+    approved = registered(records.load())
+    for i, ref in enumerate(refs, start=1):
+        records.reference(ref)
+        raw = fetch(ref["url"], approved)
+        (folder / f"source-{i}").write_bytes(raw)
+
+
+def excerpts(packet, folder):
+    evidence = []
+    for i, ref in enumerate(packet["references"], start=1):
+        raw = (folder / f"source-{i}").read_bytes()
+        check(len(raw) <= LIMIT, MISSING)
+        section = readable(raw, ref)
+        spans = passages(section, packet["submission"], ref, 6500 // len(packet["references"]))
+        evidence.append({"reference": i, "passages": spans})
+    return evidence
+
+
+def main():
+    folder = Path(sys.argv[1])
+    try:
+        packet = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
+        download(packet, folder)
+        print(f"Retrieved {len(packet['references'])} registered source(s) for offline inspection.")
+        return 0
+    except Exception as error:
+        print("Source check held.", str(error) if isinstance(error, Hold) else MISSING)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

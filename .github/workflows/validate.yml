@@ -1,8 +1,6 @@
 name: Validate atlas
 
 on:
-  pull_request:
-    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -20,16 +18,8 @@ jobs:
       - name: Check out trusted code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
       - name: Test the base validator and records
         run: |
           python3 -m unittest discover -s tests
           python3 atlas.py validate
-      - name: Validate proposed records without running submitted code
-        if: github.event_name == 'pull_request'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          git fetch --no-tags --no-recurse-submodules --depth=2 origin "$GITHUB_SHA"
-          python3 atlas.py validate --base HEAD --head "$GITHUB_SHA" --github
