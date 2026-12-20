@@ -117,11 +117,9 @@ def publish(task):
     )
 
 
-def process(phase, number, sha, run, folder, expected=None):
+def read_proposal(number):
     from .proposals import prepare
 
-    check(phase in {"inspect", "queue"} and 0 < number < 10**9 and run > 0, "Invalid event.")
-    check(re.fullmatch("[0-9a-f]{40}", sha), "Invalid revision.")
     issue = github.request(f"issues/{number}")
     check(
         issue["number"] == number
@@ -129,19 +127,27 @@ def process(phase, number, sha, run, folder, expected=None):
         "Issue was transferred.",
     )
     no_hold(issue)
-    packet = prepare(issue, records.load())
+    return issue, prepare(issue, records.load())
+
+
+def process(phase, number, sha, run, folder, expected=None):
+    check(phase in {"inspect", "queue"} and 0 < number < 10**9 and run > 0, "Invalid event.")
+    check(re.fullmatch("[0-9a-f]{40}", sha), "Invalid revision.")
+    issue, packet = read_proposal(number)
     digest = fingerprint(number, packet, sha)
     task = packet["submission"]["task"]
+    if phase == "queue":
+        check(digest == expected, "Proposal changed during review. Review the latest version.")
+    # Skip inference on repeats. A competing task may also appear during review.
+    rows = github.pages("issues?state=all&per_page=100")
+    if not available(number, task, rows):
+        print("Already handled or an active task exists. No duplicate created.")
+        return
     if phase == "inspect":
         folder.mkdir(mode=0o700)
         (folder / "proposal.json").write_text(json.dumps(packet), encoding="utf-8")
         key = sha256(task["id"].encode()).hexdigest()
         return digest, key
-    check(digest == expected, "Proposal changed during review. Review the latest version.")
-    rows = github.pages("issues?state=all&per_page=100")
-    if not available(number, task, rows):
-        print("Already handled or an active task exists. No duplicate created.")
-        return
     check(github.request("commits/main")["sha"] == sha, "Main changed. Run a new review.")
     current = github.request(f"issues/{number}")
     check(issue == current, "Issue changed before publication. Review the latest version.")

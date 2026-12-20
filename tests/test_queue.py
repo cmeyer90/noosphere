@@ -1,6 +1,7 @@
 """Task creation never copies the issue body or reopens a closed decision."""
 
 import unittest
+from unittest.mock import patch
 
 from review import queue
 
@@ -30,3 +31,13 @@ class TaskWriter(unittest.TestCase):
         self.assertFalse(queue.available(18, task, [row]))
         self.assertTrue(queue.available(18, {**task, "prior": "another"}, [row]))
         self.assertFalse(queue.available(17, task, [{**row, "state": "closed"}]))
+        with (
+            patch.object(queue, "read_proposal", return_value=({}, packet)),
+            patch.object(queue.github, "pages", return_value=[row]),
+            patch.object(queue, "publish") as post,
+        ):
+            sha = "a" * 40
+            digest = queue.fingerprint(17, packet, sha)
+            for phase in ("inspect", "queue"):
+                self.assertIsNone(queue.process(phase, 17, sha, 10, None, digest))
+            post.assert_not_called()

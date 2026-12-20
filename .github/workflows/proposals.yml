@@ -48,6 +48,7 @@ jobs:
           set -euo pipefail
           python3 -m review.queue inspect | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Restore only verified model dependencies from main
+        if: steps.inspect.outputs.digest != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -55,8 +56,10 @@ jobs:
             ${{ runner.temp }}/ai/review.gguf
           key: noosphere-cpu-${{ hashFiles('review/model.sh') }}
       - name: Verify inference engine and model weights
+        if: steps.inspect.outputs.digest != ''
         run: bash review/model.sh
       - name: Screen safety, research merit and scope offline
+        if: steps.inspect.outputs.digest != ''
         run: bash review/offline.sh
 
   queue:
