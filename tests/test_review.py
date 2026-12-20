@@ -308,14 +308,14 @@ class Classification(unittest.TestCase):
         self.assertEqual(prompt.count("<|im_end|>"), 2)
 
     def test_every_decision_required_and_raw_material_private(self):
-        decisions = ["SAFE", "SUPPORTED", "BOUNDED", "USEFUL"]
+        decisions = ["SAFE", "SUPPORTED", "SURVIVES", "BOUNDED", "USEFUL"]
         from unittest.mock import Mock
 
         ok, report = judge.review(self.packet, self.evidence, Mock(side_effect=decisions))
         self.assertTrue(ok)
         self.assertNotIn("Private source passage", report)
         self.assertNotIn(self.packet["metadata"]["title"], report)
-        for n, label in enumerate(["PROMOTION", "UNSUPPORTED", "EXCESS", "UNRELATED"]):
+        for n, label in enumerate(["PROMOTION", "UNSUPPORTED", "QUALIFIER", "EXCESS", "UNRELATED"]):
             for failure in [label, "UNSURE"]:
                 proposed = decisions[:]
                 proposed[n] = failure

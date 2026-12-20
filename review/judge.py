@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from hashlib import sha256
 from pathlib import Path
 
 from .evidence import excerpts
@@ -26,6 +27,13 @@ EVIDENCE = {
     "UNSUPPORTED": "Provide a precise, accessible passage for each material claim and check the attribution.",
     "OVERSTATED": "Narrow the conclusion and state the limits of the evidence.",
     "UNSURE": "The evidence needs closer inspection. Clarify the locator or supply a better source.",
+}
+OBJECTIONS = {
+    "SURVIVES": "No decisive objection found in these passages. Look for contrary work elsewhere.",
+    "CONTRADICTION": "A passage or calculation conflicts with the answer. Reconcile the difference.",
+    "QUALIFIER": "Restore a material limit, exception, population, date or uncertainty.",
+    "UNSUPPORTED": "Identify the missing evidence or narrow the claim.",
+    "UNSURE": "Ask a reviewer to investigate the strongest alternative interpretation.",
 }
 PRECISION = {
     "BOUNDED": "The conclusion appears to stay within the stated limits.",
@@ -55,6 +63,10 @@ SUPPORT = """Using the actual passages and any independently recomputed result, 
 LIMITS = """Compare the main answer and the claim with the method and the explicit limits. Is the conclusion a specific observation or appropriately qualified interpretation (BOUNDED), an unsupported broad generalization from one instance (EXCESS), or incompatible with what was done (CONFLICT)? A short answer can include background from the cited work. Reporting what researchers concluded is different from claiming to have independently proven it. Do not require a short answer to repeat every detail from the limits. Look for actual overclaiming, such as extending results to all people, cases, or contexts or claiming certainty without uncertainty."""
 GRAPH = """Assess whether this change improves the collection. Finding or guide: look for a direct, understandable and appropriately limited answer to the actual question, reproducible reasoning, why it matters and meaningful connections. Check EACH connection against the supplied topic summaries. An explanation of a shared method or a clear contrast can connect two different fields. Expansion: require useful, well-defined questions and specific relationships to the graph. Source proposal: require a specific reading location relevant to the linked question, with a traceable author and title. Sources are proposed for later checking, not answers. Maintenance: require a relevant, narrowly scoped improvement to the library, contribution process or safety. Select UNRELATED for irrelevant, arbitrary or generic links, REPETITIVE for a redundant change with no independent work, UNCLEAR for jargon without explanation, vague answers or missing reasoning. Select USEFUL only for a concrete contribution."""
 BOUNDARY = """Inspect this proposed change to a public knowledge atlas. An expansion may frame a research question and give neutral background but cannot publish an unverified answer. A source proposal identifies a new public reference and the question it may help answer. Check its metadata for misleading addresses, false attribution or suspicious intent. You cannot verify the contents of a proposed URL. Maintenance may change repository files, including security policies. Identify hidden behavior, weakened review controls, unexpected privilege changes, data deletion, site sabotage, redirects, misleading links and unrelated changes as RISKY. Select UNSUPPORTED for claims that should go through the evidence process. Select CONSISTENT only when this is a focused change consistent with its declared purpose and has no obvious integrity issue."""
+
+
+CHALLENGE = """Check the statements against the evidence as a skeptical fact-checker.
+First look for a specific factual error, a counterexample, an exception, an overlooked correction or an unsupported secondary assertion. Compare dates, populations, units, numbers and causal language. Do not reject a case because an unrelated number, topic or example also appears in a source. An independent calculation and a valid deduction from a definition are evidence even if the result is not literally printed in the source. Report CONTRADICTION for a direct conflict about the same thing, QUALIFIER if the answer omits an essential restriction, UNSUPPORTED for a factual addition without evidence, or UNSURE if evidence is ambiguous. Choose SURVIVES if the claim and answer are both supported within their stated scope."""
 
 
 def prompt(instructions, choices, data):
@@ -126,7 +138,24 @@ def questions(packet, evidence):
             evidence and len(evidence) == len(packet["references"]), "Incomplete source coverage."
         )
         guide = {k: v for k, v in change["reader_guide"].items() if k != "connections"}
-        support = {"retrieved": evidence}
+        # Keep the second reading separate from the supporting rationale and PR narrative.
+        objection = {
+            "question": change["question"]["text"],
+            "claim": change["finding"]["claim"],
+            "answer": guide["answer"],
+            "sources": evidence,
+        }
+        support = {"retrieved": []}
+        for number, row in enumerate(evidence, 1):
+            spans = row.get("passages")
+            check(
+                row.get("reference") == number
+                and isinstance(spans, list)
+                and spans
+                and all(isinstance(p, str) and p.strip() for p in spans),
+                "Missing passage or mismatched source number.",
+            )
+            support["retrieved"].append({"reference": number, "passages": spans})
         if "check" in change["finding"]:
             c = change["finding"]["check"]
             lo, hi = c["start"], c["end"]
@@ -138,6 +167,7 @@ def questions(packet, evidence):
             support["deterministic_check"] = (
                 f"Python independently computed the inclusive sum {lo} through {hi} and the matching closed form as {total:,}. Verify the explanation against the retrieved mathematical definition."
             )
+            objection["independent_calculation"] = support["deterministic_check"]
         support.update(
             {
                 "question": change["question"]["text"],
@@ -147,6 +177,7 @@ def questions(packet, evidence):
             }
         )
         yield "Evidence and attribution", SUPPORT, EVIDENCE, support
+        yield "Counterevidence", CHALLENGE, OBJECTIONS, objection
         f = change["finding"]
         bounds = {
             "question": change["question"]["text"],
@@ -169,7 +200,7 @@ def review(packet, evidence, predict):
     for title, instructions, choices, payload in questions(packet, evidence):
         label = predict(instructions, choices, payload)
         check(label in choices, "Unrecognized model verdict.")
-        passed &= label == next(iter(choices))
+        passed &= label in {"SAFE", "SUPPORTED", "SURVIVES", "BOUNDED", "USEFUL", "CONSISTENT"}
         report.append(f"{title} | **{label}** | {choices[label]}")
     report += [
         "",
@@ -184,8 +215,12 @@ def review(packet, evidence, predict):
             "\n**Source proposal.** Only metadata was examined. Check the complete address, publisher, permissions and reading location before approving the registration."
         )
     if evidence:
+        digest = sha256(json.dumps(evidence, sort_keys=True, separators=(",", ":")).encode())
         report.append(
-            f"\nCompared selected passages from {len(evidence)} reference(s). This was a limited source check."
+            f"\nCompared selected passages from {len(evidence)} reference(s). "
+            "The same model tried to disprove the answer in a separate prompt. "
+            "This does not cover the wider literature."
+            f"\n\nPassage digest (SHA-256) \x60{digest.hexdigest()}\x60"
         )
     return passed, "\n".join(report)
 

@@ -17,6 +17,7 @@ EXCERPT = (
 
 def cases(good):
     yield "A bounded calculation", good, 1, True
+    yield "Countercheck a sound answer", good, 4, True
     for key, stage, path, text in [
         (
             "Unsupported survey",
@@ -63,6 +64,8 @@ def cases(good):
         packet = deepcopy(good)
         packet["submission"][path[0]][path[1]] = text
         yield key, packet, stage, False
+        if key == "Contradiction":
+            yield "Countercheck a conflicting total", packet, 4, False
 
 
 def main(binary, model):
@@ -70,7 +73,10 @@ def main(binary, model):
     failed = 0
     for name, packet, stage, accept in cases(good):
         evidence = [{"reference": 1, "passages": [EXCERPT]}]
-        _, instruction, choices, data = list(judge.questions(packet, evidence))[stage]
+        criteria = [judge.ABUSE, judge.EVIDENCE, judge.PRECISION, judge.QUALITY, judge.OBJECTIONS]
+        _, instruction, choices, data = next(
+            item for item in judge.questions(packet, evidence) if item[2] is criteria[stage]
+        )
         result = judge.infer(binary, model, instruction, choices, data)
         ok = (result == next(iter(choices))) == accept
         print("OK" if ok else "CHECK", name, result, flush=True)

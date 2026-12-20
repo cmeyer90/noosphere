@@ -190,6 +190,33 @@ def passages(text, submission, ref, budget):
     return [ranked[0][2]]
 
 
+# Search cues only. A mention of a correction or a limitation is not a verdict.
+NOTICE = re.compile(
+    r"\b(retraction|retracted|withdrawn|correction|errat(?:um|a)|superseded)\b", re.I
+)
+CAVEAT = re.compile(
+    r"\b(however|except|contrary|limitations?|uncertain|inconclusive|"
+    r"failed to|no evidence|did not|does not|cannot|not significant)\b",
+    re.I,
+)
+
+
+def counterpassage(text, selected, submission, width):
+    """Seek exceptions independently of the proposed claim and citation locator."""
+    topic = words(submission["topic"] + " " + submission["question"]["text"])
+    best, score = "", 0
+    for start in range(0, len(text), width // 2):
+        chunk = text[start : start + width]
+        notice = NOTICE.search(chunk)
+        if not (notice or CAVEAT.search(chunk)) or any(chunk in span for span in selected):
+            continue
+        overlap = len(topic & words(chunk))
+        rank = overlap + (10 if notice else 0)
+        if overlap and rank > score:
+            best, score = chunk, rank
+    return best
+
+
 def download(packet, folder):
     refs = packet["references"]
     check(len(refs) <= 6, MISSING)
@@ -209,7 +236,12 @@ def excerpts(packet, folder):
         section = readable(raw, ref)
         documents.append(section)
         spans = passages(section, packet["submission"], ref, 6500 // len(packet["references"]))
-        evidence.append({"reference": i, "passages": spans})
+        item = {"reference": i, "passages": spans}
+        width = min(700, 3000 // len(packet["references"]))
+        extra = counterpassage(section, spans, packet["submission"], width)
+        if extra:
+            item["additional_context"] = extra
+        evidence.append(item)
     if evidence:
         facts.corroborate(facts.claimed(packet["submission"]), documents, evidence)
     return evidence
