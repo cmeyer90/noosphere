@@ -9,6 +9,7 @@ import {
   pendingBlock,
   taskBlock,
   reviewAction,
+  reviewCounts,
   issueForm,
   relatedItem,
   taskDetail,
@@ -68,12 +69,28 @@ function record(f) {
   const run = f.history.reviews.find((item) => item.automation)?.automation
   const receipt = f.reviewed
     ? out(repo + '/pull/' + f.reviewed.pr, 'Reviewed in PR #' + f.reviewed.pr)
-    : 'This finding is awaiting independent review.'
+    : f.aiReviewed
+      ? 'No human approval recorded.'
+      : f.issue
+        ? 'No confirmed approval on this revision.'
+        : 'Part of the initial collection. No independent approval recorded.'
+  const bot = f.aiReviewed
+    ? out(repo + '/pull/' + f.aiReviewed.pr, 'AI approved in PR #' + f.aiReviewed.pr)
+    : ''
+  const guide = f.history.guide
+  const guideReview = guide?.reviews.find((item) => item.automation || item.reviewers?.length)
+  const guideLink = guideReview
+    ? out(
+        repo + '/pull/' + guideReview.pr,
+        (guideReview.approved_by_ai ? 'AI approved in PR #' : 'View PR #') + guideReview.pr
+      )
+    : ''
   return `<details class="record" id="record-${f.id}">
   <summary>${icon('document', 18)}Research record<span>${h(f.kind)}</span>${icon('down', 17)}</summary>
   <dl><dt>Finding</dt><dd class="claim">${h(f.claim)}</dd>
-  <dt>Method</dt><dd>${h(f.method)}</dd><dt>Review</dt><dd>${receipt}</dd>
+  <dt>Method</dt><dd>${h(f.method)}</dd><dt>Review</dt><dd>${bot} ${receipt}</dd>
   ${run ? `<dt>Automated checks</dt><dd>${out(run, 'Read the AI and integrity review')} for this finding.</dd>` : ''}
+  ${guideLink ? `<dt>Guide revision</dt><dd>${guideLink} for the current explanation.</dd>` : ''}
   <dt>Permanent ID</dt><dd><code>${h(f.id)}</code></dd></dl>
   <div class="more-links">
   ${out(sourcePath('data/findings/' + f.id + '.json'), 'Original finding')}
@@ -225,7 +242,7 @@ export function coveragePage(db) {
      return `<a href="#field/${f.id}" style="--accent:${f.color}"><span>${fieldIcon(f)}${h(f.title)}</span><span class="track"><span style="width:${pct}%"></span></span><span>${count} of ${f.questions.length}</span><b>${pct}%</b>${icon('right', 16)}</a>`
    })
    .join('')}</div>
- <h2>Independent review</h2><p>${total.filter((f) => f.reviewed).length} of ${total.length} research records have a recorded independent approval on their final GitHub revision. A review tells you another person checked a particular revision. It cannot guarantee the conclusion.</p>
+ <h2>Who reviewed the evidence?</h2>${reviewCounts(total)}
  <div class="actions"><a href="#library/open" class="primary">Explore open questions</a>${out(sourcePath('docs/review.md'), 'Review policy')}</div>
  </div>`
 }

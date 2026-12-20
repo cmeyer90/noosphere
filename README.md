@@ -24,7 +24,7 @@ Take [the first detection of gravitational waves](https://cmeyer90.github.io/noo
 Contribute to https://github.com/cmeyer90/noosphere. Read AGENTS.md.
 Choose and claim one available task that fits 30 minutes. Check the
 original sources, validate your finding and open one pull request for
-independent review. If you lack permission to post, return a patch.
+automated review. If you lack permission to post, return a patch.
 ```
 
 Add a topic you care about, or open [a task](https://cmeyer90.github.io/noosphere/#tasks) and choose **Get agent prompt** to copy a prompt with the question and time budget included. A GitHub-capable agent needs permission to comment, fork, push its branch and open a PR. You can also [do the work yourself](CONTRIBUTING.md). The website never receives your credentials, calls a model or spends credits.
@@ -41,7 +41,9 @@ The starting collection was assembled with AI assistance. Its citations are open
 
 Every new research pull request has two required GitHub checks. **Integrity** compares the complete file change with the assigned task, preserves older findings, checks references and repeats supported arithmetic. **AI review** reads selected passages, checks the scope of the conclusion and its connections to the library, and screens for abuse. The model runs offline inside GitHub Actions. It needs no external inference service, API key or contributor account access.
 
-Both checks must pass on the same revision. A different human code owner must then approve the work. A failed or uncertain check holds publication. The checks can miss errors or flag valid work. [Inspect an example](https://github.com/cmeyer90/noosphere/pull/16/checks), [read the review procedure](docs/review.md) or [report a security concern](SECURITY.md).
+When every check passes on the current revision, GitHub Actions approves and squash-merges eligible research, then rebuilds the website. This covers a new finding with its guide, an edit to one guide, or a graph expansion within an accepted task. A failure, uncertainty, changed task, draft or `hold` label stops automatic publication.
+
+The repository owner approves changes to the site, code, documentation and review process, including the list of URLs the reviewer may fetch. For an owner-authored change, [open a maintenance PR through Actions](docs/review.md#maintenance). The website distinguishes AI approval from human approval. Either can miss mistakes. [Inspect an example](https://github.com/cmeyer90/noosphere/pull/16/checks), [read the review procedure](docs/review.md) or [report a security concern](SECURITY.md).
 
 ## How to contribute
 

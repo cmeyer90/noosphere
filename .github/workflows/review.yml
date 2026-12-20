@@ -5,17 +5,68 @@ name: Review contributions
 on:
   pull_request_target:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, ready_for_review, edited, converted_to_draft, labeled, unlabeled]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Same-repository maintenance branch to propose
+        type: string
+        required: true
+      title:
+        description: Title for the owner to review
+        type: string
+        required: true
+      description:
+        description: Explain intent, risks, tests and any linked issue
+        type: string
+        required: true
 
 permissions: {}
 
 concurrency:
-  group: review-pr-${{ github.event.pull_request.number }}
+  group: review-pr-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
+  propose:
+    name: Open an owner-requested maintenance PR
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      number: ${{ steps.create.outputs.number }}
+      head: ${{ steps.create.outputs.head }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Open the PR as GitHub Actions for the owner to approve
+        id: create
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGERED_BY: ${{ github.triggering_actor }}
+          BRANCH: ${{ inputs.branch }}
+          TITLE: ${{ inputs.title }}
+          DESCRIPTION: ${{ inputs.description }}
+        run: |
+          set -euo pipefail
+          python3 -m review.propose | tee -a "$GITHUB_STEP_SUMMARY"
+
   pending:
     name: Open the review
+    needs: propose
+    if: >-
+      !cancelled() && github.repository == 'cmeyer90/noosphere' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'pull_request_target' || needs.propose.result == 'success')
+    outputs:
+      number: ${{ github.event.pull_request.number || needs.propose.outputs.number }}
+      head: ${{ github.event.pull_request.head.sha || needs.propose.outputs.head }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -24,7 +75,7 @@ jobs:
       - name: Mark the proposed commit as pending
         env:
           GH_TOKEN: ${{ github.token }}
-          REV: ${{ github.event.pull_request.head.sha }}
+          REV: ${{ github.event.pull_request.head.sha || needs.propose.outputs.head }}
         run: |
           set -euo pipefail
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]]
@@ -37,6 +88,7 @@ jobs:
   audit:
     name: Inspect data and evidence
     needs: pending
+    if: ${{ !cancelled() && needs.pending.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     permissions:
@@ -44,7 +96,11 @@ jobs:
       issues: read
       pull-requests: read
     outputs:
-      integrity: ${{ steps.inspect.outcome }}
+      integrity: ${{ steps.recheck.outcome }}
+      lane: ${{ steps.inspect.outputs.lane }}
+      kind: ${{ steps.inspect.outputs.kind }}
+      metadata: ${{ steps.inspect.outputs.metadata }}
+      task: ${{ steps.inspect.outputs.task }}
       ai: ${{ steps.classify.outcome }}
     steps:
       - name: Use the trusted base only
@@ -60,9 +116,9 @@ jobs:
         id: inspect
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.pull_request.number }}
+          NUMBER: ${{ needs.pending.outputs.number }}
           BASE_REV: ${{ github.sha }}
-          HEAD_REV: ${{ github.event.pull_request.head.sha }}
+          HEAD_REV: ${{ needs.pending.outputs.head }}
         run: |
           set -euo pipefail
           mkdir -m 700 "$RUNNER_TEMP/proposal"
@@ -84,10 +140,23 @@ jobs:
       - name: Review safety, source support, scope and graph quality offline
         id: classify
         run: bash review/offline.sh
+      - name: Verify the reviewed text and live task are still current
+        id: recheck
+        if: ${{ !cancelled() && steps.inspect.outcome == 'success' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.pending.outputs.number }}
+          BASE_REV: ${{ github.sha }}
+          HEAD_REV: ${{ needs.pending.outputs.head }}
+          EXPECTED_PACKET: ${{ steps.inspect.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_PACKET" =~ ^[0-9a-f]{64}$ ]]
+          python3 -m review.collect "$RUNNER_TEMP/proposal/current.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
   report:
     name: Report the decision
-    if: ${{ always() }}
+    if: ${{ !cancelled() && needs.pending.result == 'success' }}
     needs: [pending, audit]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -97,7 +166,8 @@ jobs:
       - name: Publish only fixed status messages for this revision
         env:
           GH_TOKEN: ${{ github.token }}
-          REV: ${{ github.event.pull_request.head.sha }}
+          REV: ${{ needs.pending.outputs.head }}
+          LANE: ${{ needs.audit.outputs.lane }}
           OPENED: ${{ needs.pending.result }}
           INTEGRITY: ${{ needs.audit.outputs.integrity }}
           AI: ${{ needs.audit.outputs.ai }}
@@ -116,8 +186,99 @@ jobs:
             publish_status 'Noosphere / integrity' failure 'Validation incomplete or change held. Read the review summary.'
           fi
           if [[ "$OPENED" == success && "$INTEGRITY" == success && "$AI" == success && "$RESULT" == success ]]; then
-            publish_status 'Noosphere / AI review' success 'Automated review complete. Independent human approval is still required.'
+            if [[ "$LANE" == research ]]; then
+              publish_status 'Noosphere / AI review' success 'Research passed AI review. GitHub will check the exact revision before merging.'
+            elif [[ "$LANE" == owner ]]; then
+              publish_status 'Noosphere / AI review' success 'Owner approval required. The bot cannot approve or merge this change.'
+            else
+              exit 1
+            fi
           else
             publish_status 'Noosphere / AI review' failure 'Review incomplete or concern detected. Read the review summary.'
             exit 1
           fi
+
+  approve:
+    name: Approve eligible research
+    needs: [pending, audit, report]
+    if: >-
+      !cancelled() && github.event_name == 'pull_request_target' &&
+      needs.pending.result == 'success' && needs.audit.result == 'success' &&
+      needs.report.result == 'success' && needs.audit.outputs.lane == 'research' &&
+      needs.audit.outputs.integrity == 'success' && needs.audit.outputs.ai == 'success' &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      checks: read
+      issues: read
+      statuses: read
+      pull-requests: write
+    steps:
+      - name: Load only the trusted publication rules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Submit a review pinned to the checked commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.pending.outputs.number }}
+          HEAD_REV: ${{ needs.pending.outputs.head }}
+          LANE: ${{ needs.audit.outputs.lane }}
+          KIND: ${{ needs.audit.outputs.kind }}
+          METADATA: ${{ needs.audit.outputs.metadata }}
+          TASK: ${{ needs.audit.outputs.task }}
+        run: |
+          set -euo pipefail
+          python3 -m review.publish approve | tee -a "$GITHUB_STEP_SUMMARY"
+
+  merge:
+    name: Merge the approved research revision
+    needs: [pending, audit, report, approve]
+    if: >-
+      !cancelled() && github.event_name == 'pull_request_target' &&
+      needs.approve.result == 'success' && needs.report.result == 'success' &&
+      needs.audit.result == 'success' && needs.audit.outputs.lane == 'research'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: write
+      checks: read
+      issues: read
+      statuses: read
+      pull-requests: read
+    steps:
+      - name: Load only the trusted publication rules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recheck the approval, statuses, current base and exact head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.pending.outputs.number }}
+          HEAD_REV: ${{ needs.pending.outputs.head }}
+          LANE: ${{ needs.audit.outputs.lane }}
+          KIND: ${{ needs.audit.outputs.kind }}
+          METADATA: ${{ needs.audit.outputs.metadata }}
+          TASK: ${{ needs.audit.outputs.task }}
+        run: |
+          set -euo pipefail
+          python3 -m review.publish merge | tee -a "$GITHUB_STEP_SUMMARY"
+
+  refresh:
+    name: Request publication from main
+    needs: merge
+    if: ${{ !cancelled() && needs.merge.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      # GITHUB_TOKEN merges do not fire ordinary push-triggered workflows.
+      - name: Dispatch only the Pages workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/dispatches" -f ref=main
