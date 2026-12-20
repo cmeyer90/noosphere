@@ -132,10 +132,17 @@ def controls(read=get):
                     )
                 )
     review = [".github/workflows/review.yml"]
+    proposals = [".github/workflows/proposals.yml"]
     yield (
-        "Only trusted review handles PR events",
+        "Only trusted review and proposal workflows receive PR and issue events",
         (review, [], {"pull_request_target"}) in enabled
-        and (["~ALL"], review, {"push", "workflow_dispatch"}) in enabled,
+        and (proposals, [], {"issues", "workflow_dispatch"}) in enabled
+        and any(
+            include == ["~ALL"]
+            and set(exclude) == set(review + proposals)
+            and events == {"push", "workflow_dispatch"}
+            for include, exclude, events in enabled
+        ),
     )
     pages = read("/pages")
     yield "HTTPS Pages from Actions", pages["https_enforced"] and pages["build_type"] == "workflow"
