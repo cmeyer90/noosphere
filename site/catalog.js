@@ -45,8 +45,15 @@ function section(body, name) {
 function screened(row) {
   const { login, type, id } = row.user || {}
   if (id !== 41898282 || login !== 'github-actions[bot]' || type !== 'Bot' || row.pull_request) return
-  const match = /^<!-- noosphere-proposal-v1 ([1-9]\d{0,8}) [a-f0-9]{64} -->\r?\n/.exec(row.body)
-  if (match && row.labels.some((x) => x.name === 'accepted')) return Number(match[1])
+  const body = (row.body || '').replaceAll('\r', '')
+  const match = /^<!-- noosphere-proposal-v1 ([1-9]\d{0,8}) [a-f0-9]{64} -->\n\n/.exec(body)
+  if (!match || !row.labels.some((x) => x.name === 'accepted')) return
+  const receipt = 'Screened from #' + match[1] + ' by [automated review](' + repo + '/actions/runs/'
+  if (
+    body.startsWith(receipt, match[0].length) &&
+    /^[1-9]\d*\)\.\n/.test(body.slice(match[0].length + receipt.length))
+  )
+    return Number(match[1])
 }
 
 export function catalog(data) {

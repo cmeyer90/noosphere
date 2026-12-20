@@ -37,6 +37,7 @@ test('a screened proposal is a live question and task only', async ({ page }) =>
     labels: ['accepted', 'expansion', 'specialist review'].map((name) => ({ name })),
     body: [
       '<!-- noosphere-proposal-v1 17 ' + 'a'.repeat(64) + ' -->',
+      'Screened from #17 by [automated review](https://github.com/cmeyer90/noosphere/actions/runs/10).',
       '### Question ID',
       'trial-outcomes/registry',
       '### Field ID',
@@ -57,7 +58,8 @@ test('a screened proposal is a live question and task only', async ({ page }) =>
   }
   const outside = { ...impostor, number: 882, user: { login: 'outsider' } }
   const unmapped = { ...proposal, number: 883, labels: [{ name: 'expansion' }] }
-  const rows = [outside, impostor, unmapped, proposal]
+  const mismatched = { ...proposal, number: 884, body: proposal.body.replace('from #17', 'from #22') }
+  const rows = [outside, impostor, unmapped, mismatched, proposal]
   await page.route('https://api.github.com/**', (route) => route.fulfill({ json: rows }))
   await open(page, 'field/medicine/open')
   await expect(page.locator('.gap-row').filter({ hasText: question })).toContainText('Proposed question')
@@ -66,6 +68,7 @@ test('a screened proposal is a live question and task only', async ({ page }) =>
   )
   await expect(page.getByText('Who is the impostor?')).toHaveCount(0)
   await page.locator('#library-query').fill('registry')
+  await expect(page.getByText(question, { exact: true })).toHaveAttribute('href', '#task/880')
   await page.getByText(question, { exact: true }).click()
   await expect(page.locator('h1')).toHaveText(question)
   await expect(page.locator('.notice')).toContainText('independent review')
