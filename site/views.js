@@ -9,8 +9,7 @@ export const out = (url, label, cls = 'text-link', symbol = 'external') =>
 export function reviewCounts(records) {
   const automated = records.filter((f) => f.aiReviewed).length
   const human = records.filter((f) => f.reviewed).length
-  const count = (n) => `${n} ${n === 1 ? 'has' : 'have'}`
-  return `<p>Of ${records.length} findings, <strong>${count(automated)} AI approval</strong> and <strong>${count(human)} human approval</strong> recorded on GitHub. A finding can have both.</p>
+  return `<p>Of ${records.length} findings, <strong>${automated} have AI approval</strong> and <strong>${human} have human approval</strong> recorded on GitHub. A finding can have both.</p>
     <p>The initial collection was prepared with AI assistance before these checks existed. Each follow-up gets its own review. Open the research record under an answer to see its review history and challenge a claim.</p>`
 }
 export const mutedCount = (value) => `<span class="muted-count">${value}</span>`
