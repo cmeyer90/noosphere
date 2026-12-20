@@ -10,7 +10,7 @@ from pathlib import Path
 from tools import github, records
 from tools.changes import git
 
-from .policy import Hold, check, file_rules, package
+from .policy import Hold, check, file_rules, fingerprint, no_hold, package
 
 
 def manifest(sha):
@@ -62,9 +62,11 @@ def collect(number, head, base):
         diff["status"] == "ahead" and diff["merge_base_commit"]["sha"] == base,
         "Update the proposed branch from the latest main before review.",
     )
-    trusted = (github.owned(pr) or pr.get("author_association") == "COLLABORATOR") and (
-        pr["head"].get("repo") or {}
-    ).get("full_name") == github.REPO
+    trusted = (
+        github.owned(pr)
+        or github.actions_bot(pr.get("user"))
+        or pr.get("author_association") == "COLLABORATOR"
+    ) and (pr["head"].get("repo") or {}).get("full_name") == github.REPO
     entries = changed_entries(manifest(base), manifest(head))
     file_rules(entries, trusted)
     check(pr["changed_files"] == len(entries), "GitHub and Git disagree about the number of files.")
@@ -77,19 +79,65 @@ def collect(number, head, base):
         content = base64.b64decode(value["content"].replace("\n", ""), validate=True)
         check(len(content) == item["size"], "File size mismatch.")
         files[path] = content
-    return package(
+    packet = package(
         records.load(),
         files,
         {"owner_branch": trusted, "title": pr["title"], "description": pr["body"] or ""},
         online=True,
     )
+    # Compute the lane here, from the verified tree and trusted validator.
+    # User-provided flags, labels, reviewer prose and model output cannot grant it.
+    kind = packet["submission"]["type"]
+    packet["lane"] = "research" if research_only(kind, entries) else "owner"
+    if packet["lane"] == "research":
+        ready(pr)
+    return packet
+
+
+def research_only(kind, paths):
+    if not paths or not all(records.RECORD.fullmatch(p) for p in paths):
+        return False
+    groups = {p.split("/")[1] for p in paths}
+    if kind == "finding":
+        return (
+            len(paths) == 2
+            and groups == {"findings", "guides"}
+            and len({Path(p).stem for p in paths}) == 1
+        )
+    if kind == "guide":
+        return len(paths) == 1 and groups == {"guides"}
+    return kind == "expansion" and "topics" in groups and groups <= {"topics", "fields"}
+
+
+def ready(pr):
+    check(not pr.get("draft"), "Draft research is held until marked ready.")
+    check(not pr.get("locked"), "Locked research cannot publish automatically.")
+    no_hold(pr)
+    check(not github.actions_bot(pr.get("user")), "The review bot may not approve its own PR.")
 
 
 def main():
     try:
         packet = collect(int(os.environ["NUMBER"]), os.environ["HEAD_REV"], os.environ["BASE_REV"])
+        if os.environ.get("EXPECTED_PACKET"):
+            check(
+                fingerprint(packet) == os.environ["EXPECTED_PACKET"],
+                "The reviewed proposal changed. Start a fresh run.",
+            )
         Path(sys.argv[1]).write_text(json.dumps(packet, ensure_ascii=False), encoding="utf-8")
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                print("lane=" + packet["lane"], file=out)
+                print("fingerprint=" + fingerprint(packet), file=out)
+                print("kind=" + packet["submission"]["type"], file=out)
+                print("task=" + packet["task"], file=out)
+                print("metadata=" + fingerprint(packet["metadata"]), file=out)
         print("Verified the current head, file boundaries and change policy.")
+        print(
+            "Eligible for automated research review."
+            if packet["lane"] == "research"
+            else "Owner approval required. Automatic publication is disabled for this change."
+        )
         return 0
     except Hold as e:
         print("Review held.", str(e))

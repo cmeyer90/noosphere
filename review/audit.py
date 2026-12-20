@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import subprocess
 import sys
 from pathlib import Path
 
-from tools.github import REPO
+from tools.github import OWNER, REPO
 
 
 def get(path):
@@ -43,7 +44,7 @@ def protections(actual):
     review = actual.get("required_pull_request_reviews", {})
     for name, minimum in required["required_pull_request_reviews"].items():
         if name == "required_approving_review_count":
-            yield name, review.get(name, 0) >= minimum
+            yield name, review.get(name, 0) == minimum
         else:
             yield name, review.get(name) is minimum
     yield (
@@ -60,9 +61,30 @@ def protections(actual):
         yield item["context"] + " from GitHub Actions", item in checks.get("checks", [])
 
 
+def owner_rules(content):
+    rules = [
+        line.split()
+        for line in content.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    return rules == [
+        ["*", "@" + OWNER],
+        ["/data/findings/*.json"],
+        ["/data/guides/*.json"],
+        ["/data/topics/*.json"],
+        ["/data/fields/*.json"],
+    ]
+
+
 def controls(read=get):
     yield from protections(read("/branches/main/protection"))
     yield "CODEOWNERS syntax", read("/codeowners/errors").get("errors") == []
+    owners = read("/contents/.github/CODEOWNERS?ref=main")
+    yield (
+        "Owner required outside structured research",
+        owners["encoding"] == "base64"
+        and owner_rules(base64.b64decode(owners["content"]).decode("utf-8")),
+    )
     repo = read("")
     yield (
         "Squash-only merges",
@@ -106,9 +128,9 @@ def controls(read=get):
     )
     token = read("/actions/permissions/workflow")
     yield (
-        "Read by default, no automated approvals",
+        "Read by default, explicit review jobs may approve",
         token["default_workflow_permissions"] == "read"
-        and not token["can_approve_pull_request_reviews"],
+        and token["can_approve_pull_request_reviews"] is True,
     )
     yield (
         "External fork run policy",
@@ -135,7 +157,7 @@ def controls(read=get):
     proposals = [".github/workflows/proposals.yml"]
     yield (
         "Only trusted review and proposal workflows receive PR and issue events",
-        (review, [], {"pull_request_target"}) in enabled
+        (review, [], {"pull_request_target", "workflow_dispatch"}) in enabled
         and (proposals, [], {"issues", "workflow_dispatch"}) in enabled
         and any(
             include == ["~ALL"]

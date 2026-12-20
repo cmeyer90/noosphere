@@ -23,7 +23,7 @@ class TaskWriter(unittest.TestCase):
         self.assertIn("correction", ticket["labels"])
         row = {
             "state": "open",
-            "user": {"login": queue.BOT, "type": "Bot"},
+            "user": {"login": "github-actions[bot]", "type": "Bot", "id": 41898282},
             "labels": [{"name": name} for name in ticket["labels"]],
             "body": ticket["body"],
         }

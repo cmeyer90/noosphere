@@ -12,9 +12,8 @@ from pathlib import Path
 
 from tools import github, records
 
-from .policy import Hold, check
+from .policy import Hold, check, no_hold
 
-BOT = "github-actions[bot]"
 PREFIX = "<!-- noosphere-proposal-v1 "
 
 
@@ -84,8 +83,7 @@ def available(number, task, rows):
             continue
         body = item.get("body") or ""
         labels = {v["name"] for v in item["labels"]}
-        user = item.get("user") or {}
-        bot = user.get("login") == BOT and user.get("type") == "Bot"
+        bot = github.actions_bot(item.get("user"))
         if bot and body.startswith(f"{PREFIX}{number} "):
             return False  # A closed or edited task stays with its maintainer.
         if not (bot or github.owned(item)) or item.get("state") != "open":
@@ -130,6 +128,7 @@ def process(phase, number, sha, run, folder, expected=None):
         and issue["repository_url"] == "https://api.github.com/repos/" + github.REPO,
         "Issue was transferred.",
     )
+    no_hold(issue)
     packet = prepare(issue, records.load())
     digest = fingerprint(number, packet, sha)
     task = packet["submission"]["task"]
