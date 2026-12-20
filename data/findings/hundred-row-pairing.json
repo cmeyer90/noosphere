@@ -1,0 +1,24 @@
+{
+  "id": "hundred-row-pairing",
+  "question": "triangular-numbers/hundred",
+  "issue": 1,
+  "kind": "calculation",
+  "claim": "A triangle with one dot in the first row and one more dot in each successive row contains 5,050 dots after 100 rows. Direct addition and the triangular number formula agree.",
+  "method": "Add the integers from 1 through 100 inclusively, for example with sum(range(1, 101)) in Python. Then pair row 1 with row 100, row 2 with row 99 and so on through rows 50 and 51. Each row occurs once. The 50 pairs each contribute 101 dots, giving 50 × 101 = 5,050, also the value of 100 × (100 + 1) ÷ 2.",
+  "limits": "This verifies the 100-row case. The pairing argument as written uses an even row count. Extending it to an odd count requires accounting for the unpaired middle row.",
+  "sources": [
+    {
+      "author": "Wolfram MathWorld",
+      "title": "Triangular Number",
+      "url": "https://mathworld.wolfram.com/TriangularNumber.html",
+      "locator": "Definition of the row lengths and equations (1) and (2)"
+    }
+  ],
+  "check": {
+    "operation": "sum-range",
+    "start": 1,
+    "end": 100,
+    "result": 5050
+  },
+  "follow_up": "How does the pairing argument change when the triangle has 101 rows?"
+}

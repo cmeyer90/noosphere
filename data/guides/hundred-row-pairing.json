@@ -1,0 +1,13 @@
+{
+  "id": "hundred-row-pairing",
+  "answer": "Yes. Direct addition and the triangular number formula both give 5,050 dots for 100 rows. Pairing the rows makes the agreement easy to check.",
+  "background": "Picture a triangular display with one dot at the top, two in the next row and one more in each successive row. Adding the row lengths gives the total. A second approach uses the symmetry between the first row and the last.",
+  "why": "Two calculations of the same quantity can catch a counting mistake. The pairing also explains why a long sum turns into a short multiplication in this example.",
+  "evidence": "Read equations (1) and (2) in MathWorld. Sum the integers from 1 through 100. Then check the pairs (1, 100), (2, 99), continuing through (50, 51). All 50 pairs sum to 101 each. Multiplying gives 5,050, the same value as 100 × 101 ÷ 2.",
+  "connections": [
+    {
+      "topic": "graph-theory",
+      "reason": "Counting pairs is also the key to the seven bridges puzzle. An unpaired bridge end rules out a closed walk that crosses each bridge exactly once."
+    }
+  ]
+}
