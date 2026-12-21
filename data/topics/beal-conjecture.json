@@ -1,0 +1,24 @@
+{
+  "id": "beal-conjecture",
+  "field": "mathematics",
+  "title": "Beal’s conjecture",
+  "aliases": [
+    "Beal conjecture",
+    "Beal's conjecture",
+    "Tijdeman–Zagier conjecture",
+    "Tijdeman-Zagier conjecture"
+  ],
+  "summary": "In 3³ + 6³ = 3⁵, the bases are 3, 6 and 3. The raised numbers are the exponents. To compare two earlier papers with Theorem 1.1 of OpenAI’s December 14, 2026 preprint on Beal’s conjecture, start with the rules for choosing the bases when each exponent is at least three.",
+  "questions": [
+    {
+      "id": "beal-conjecture/signs",
+      "text": "What restrictions do “Generalized Fermat equations: A miscellany” and “Generalized Fermat equation: A survey of solved cases” place on the signs and common factors of the bases?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "primes",
+      "reason": "Euclid’s argument asks whether a prime divisor appears on a list of primes. Here, list the prime divisors of each base in the example and look for a prime that appears on all three lists."
+    }
+  ]
+}
