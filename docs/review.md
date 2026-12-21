@@ -6,9 +6,9 @@ Open the [PR checks](https://github.com/cmeyer90/noosphere/pull/16/checks) and f
 
 | Proposed change | Who can approve and publish |
 | --- | --- |
-| One new finding and its matching guide for an open task | GitHub Actions can approve and merge automatically. This includes corrections and independent rechecks. |
+| One new finding and its matching guide for an open task | GitHub Actions can approve and merge eligible research, including corrections. A specialist task issued by the bot also requires owner review. |
 | One reader guide for an existing finding | GitHub Actions can approve and merge after checking the guide against the finding and sources. |
-| New or appended topics and new fields in an accepted expansion | GitHub Actions can approve and merge within the exact list of approved files. |
+| New or appended topics and new fields in an accepted expansion | GitHub Actions can publish within the exact scope of an owner task. An expansion from an automatically screened task also requires owner review. |
 | New source URL | AI screening and owner approval are required before use. |
 | Code, website, tests, documentation or review policy | Only the owner can approve. The bot cannot approve or merge. |
 | Mixed research and maintenance, tampering or failed integrity | Blocked. Separate the changes or resolve the problem. |
@@ -23,9 +23,19 @@ For eligible research, a separate job posts an **APPROVED** review as GitHub Act
 
 Open a draft if discussion is needed. A maintainer can add the `hold` label to a research PR to block it. Label changes restart review. For an urgent stop, cancel any running jobs, dismiss an existing approval and close the PR before it merges. To resume, resolve the issue, update from main, remove the hold and mark the PR ready. After changing only the linked issue, request a fresh review by adding and removing `hold` on the PR.
 
-## Triage
+## Proposal screening
 
-Review the proposal, then create an owner-authored task with approved wording. Only these tasks are eligible for publication and validation because an outside issue author can still edit a labeled issue. Check each task against its exact `topic/question` in [the data](../data/topics). Identify a bounded deliverable, time estimate, starting source and any specialist needs. Use the issue form’s heading `### Question ID` followed by a line containing just the ID. Add `atlas-ready` to admit work to the queue. Add `good first issue` for accessible tasks. Use an assignee or replace `atlas-ready` with `in-progress` to reserve work. Comments alone are advisory. Restore the ready label when work is released.
+Use the [issue forms](../.github/ISSUE_TEMPLATE). The [proposal workflow](../.github/workflows/proposals.yml) screens open proposals when submitted, edited, reopened or labeled. To check an older proposal, run it on main with the issue number. See the run summary for decisions.
+
+- Give a repeatable check and precise reading locations. A new question needs an existing field, a link to a topic and **two distinct public records**. Write one neutral question on its own line. A task or challenge on a mapped question needs one source. A related finding ID can supply it.
+- The reviewer checks up to five links for library addresses, ClinicalTrials.gov studies, PMC articles or Crossref DOIs at doi.org. It stops when enough records match. The offline model checks the plan for abuse, merit and scope. It screens the title and task separately, then checks each required record for relevance. A catalog match cannot establish the answer.
+- After every check passes, a separate job rechecks the issue, main revision and queue. It can add one bot task linking to the proposal and run. Cite the **bot task number** in PRs. Treat the editable original as untrusted. Put the bot task on hold or close it to withdraw it. A repeat run cannot reopen it.
+
+A proposed area appears as an open question in the library and task queue. It stays outside coverage totals. The expansion PR must match its exact question, field and topic path. Evidence needs a separate task and PR. For medical research, arrange qualified review before publication.
+
+## Manual triage
+
+Check for duplicates. When needed, create an owner task. An outside proposal remains editable even after labeling. Put the exact `topic/question` below `### Question ID`. Include a deliverable, estimate, source and specialist needs. Use `atlas-ready` to queue work and `good first issue` for accessible tasks. Assign or switch to `in-progress` to reserve it. Comments are advisory. Restore `atlas-ready` on release.
 
 For an area proposal, check for duplicate names in other languages, consider affected communities and record why the scope and evidence standards are appropriate. Create an owner-authored issue with labels `expansion` and `accepted`. Give it a descriptive title and list the exact paths to add or extend, one per line, for example `data/topics/triangular-numbers.json`. Invite a PR that cites this issue and touches exactly those records. Open research tasks once the question IDs land. A proposal can add a question to an existing topic.
 
@@ -67,7 +77,7 @@ Preserve the original record. Review a linked `correction` or `disagreement` wit
 
 ## How automation works
 
-The [workflow](../.github/workflows/review.yml) runs when a PR targeting main opens, changes, reopens or becomes ready for review. GitHub's [trusted base event](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) is enabled only for this file. The other workflows are limited to pushes and manual dispatch. The review checks out trusted code from the default branch. It reads changed blobs through the GitHub API, without checking out or executing proposed code. Only the two jobs that post fixed statuses have status-write access. Those jobs never check out a file. Approval has pull request write access. Merge has contents write access. Both run trusted code from the checked base. Neither runs the model, executes a PR file or consumes a PR-controlled artifact. They recheck the PR, task, statuses, reviews and diff.
+The [workflow](../.github/workflows/review.yml) runs when a PR targeting main opens, changes, reopens or becomes ready for review. GitHub's [trusted base event](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) is enabled only for this file. Only the proposal workflow can run on issue events. All remaining workflows are limited to pushes and manual dispatch. The review checks out trusted code from the default branch. It reads changed blobs through the GitHub API, without checking out or executing proposed code. Only the two jobs that post fixed statuses have status-write access. Those jobs never check out a file. Approval has pull request write access. Merge has contents write access. Both run trusted code from the checked base. Neither runs the model, executes a PR file or consumes a PR-controlled artifact. They recheck the PR, task, statuses, reviews and diff.
 
 The deployment request has Actions write access and can only dispatch the fixed Pages workflow on main. This explicit dispatch covers [GitHub's handling of workflow token events](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow). Pages itself can deploy only main. No personal token is stored.
 
@@ -75,7 +85,7 @@ A read-only job validates the complete proposal, then fetches registered evidenc
 
 [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) runs via [llama.cpp](https://github.com/ggml-org/llama.cpp) in an unprivileged, network-isolated process on a GitHub-hosted runner. [The download script](../review/model.sh) pins the model, quantization and runtime by version and SHA-256. Only a trusted main build writes those dependencies to the Actions cache. A review can read and recheck both files or fetch a missing copy. Only fixed labels and predefined advice enter the report. The system sends no submission to an inference API. Source excerpts and prompts are temporary.
 
-A finding or guide receives four decisions covering safety, source support, the scope of the conclusion and graph quality. Medical findings and guides receive an additional screen for advice and misleading research claims. Maintenance, registration and area PRs are screened for safety, scope and usefulness. Only the supported categories can pass. Run `python3 -m tests.model_checks /path/to/llama-completion /path/to/review.gguf` for local calibration with the pinned model. The small set of examples does not estimate accuracy.
+A finding or guide receives five decisions covering safety, source support, counterevidence, the scope of the conclusion and graph quality. The same model checks for objections within the cited documents. See the [resolution rules](records.md#rechecking-evidence) for withdrawing and restoring an answer. Medical findings and guides receive an additional screen for advice and misleading research claims. Maintenance, registration and area PRs are screened for safety, scope and usefulness. Only the supported categories can pass. Run `python3 -m tests.model_checks /path/to/llama-completion /path/to/review.gguf` for local calibration with the pinned model. The small set of examples does not estimate accuracy.
 
 ### Checking who did what
 
