@@ -119,13 +119,32 @@ test('home displays the conclusion without opening a source or graph', async ({ 
   await expect(page.locator('.topic-row').first()).toBeVisible()
   await page.click('[data-field=""]')
   await expect(page.locator('.topic-row')).toHaveCount(new Set(data.questions.map((q) => q.topic)).size)
+  await expect(page.locator('.topic-row h2 a')).toContainText(['Gravitational waves', 'Rosetta Stone'])
 })
+test('featured search ranks each answer independently of its topic siblings', async ({ page }) => {
+  await open(page)
+  const input = page.locator('#library-query')
+  const hits = page.locator('#results-list h2 a')
+  await input.fill('finite sums')
+  await expect(hits.first()).toHaveAttribute('href', '#question/triangular-numbers/ten')
+  await expect(hits).toContainText(['first ten rows', '100 rows'])
+  await page.selectOption('#sort-library', 'az')
+  await expect(hits.first()).toHaveAttribute('href', '#question/triangular-numbers/hundred')
+  await page.selectOption('#sort-library', 'featured')
+  await input.press('Enter')
+  await expect(page.locator('h1')).toContainText('first ten rows')
+})
+
 test('the detailed article has context, measured signals, citations and linked explanations', async ({
   page,
 }) => {
   await open(page)
   await page.keyboard.press('/')
   await page.locator('#library-query').fill('GW150914')
+  await expect(page.locator('#results-list h2 a').first()).toHaveAttribute(
+    'href',
+    '#question/gravitational-waves/detectors'
+  )
   await page.locator('#library-query').press('Enter')
   await expect(page.locator('h1')).toContainText('GW150914')
   await expect(page.locator('.lede')).toContainText('09:50:45 UTC')

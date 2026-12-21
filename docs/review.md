@@ -9,8 +9,11 @@ Open the [PR checks](https://github.com/cmeyer90/noosphere/pull/16/checks) and f
 | One new finding and its matching guide for an open task | GitHub Actions can approve and merge automatically. This includes corrections and independent rechecks. |
 | One reader guide for an existing finding | GitHub Actions can approve and merge after checking the guide against the finding and sources. |
 | New or appended topics and new fields in an accepted expansion | GitHub Actions can approve and merge within the exact list of approved files. |
-| Code, website, tests, documentation, review policy or a new URL in the source registry | The owner must approve the current revision. The automated workflow cannot approve or merge these changes. |
-| Mixed research and maintenance, missing evidence, uncertain verdict, tampering or an incomplete review | Publication stops. Separate the changes or address the reason for the hold. |
+| New source URL | AI screening and owner approval are required before use. |
+| Code, website, tests, documentation or review policy | Only the owner can approve. The bot cannot approve or merge. |
+| Mixed research and maintenance, tampering or failed integrity | Blocked. Separate the changes or resolve the problem. |
+
+**Research must pass every AI screen.** For maintenance, a green AI check can carry a warning. Open **Details** to see concerns or a notice that advice was unavailable. The owner decides after reviewing the diff. Integrity is always mandatory.
 
 **Noosphere / integrity** compares the full Git trees against current main, checks the task, graph, record format and file operations, preserves older findings and repeats supported calculations. **Noosphere / AI review** screens for abuse, compares the finding and guide with retrieved passages, and checks scope, clarity and connections. These checks can miss errors. A green result never guarantees truth or originality.
 
@@ -59,7 +62,7 @@ Preserve the original record. Review a linked `correction` or `disagreement` wit
 - **Integrity**. Update the branch from main, read the summary, run `python3 atlas.py validate --base FETCH_HEAD --github` after fetching upstream main, and keep the submission focused. Limit the change to eight regular files, 256 KiB in total, 32 KiB per record and about 13,000 characters of review material. One finding and its guide form one PR.
 - **Source unavailable**. Check the exact address and PDF page. Resolve a redirect through a reviewed permanent address. An unreadable scan, paywall, rate limit, missing text or mismatch holds the review. Do not circumvent access controls. Propose an authorized reading copy or better reference.
 - **AI concern**. Use the category to investigate. The model can misidentify a problem or miss it entirely. Clarify unsupported claims or connections and update the same PR. If the submission is correct, ask a reviewer to examine the passage. Correct systematic reviewer errors in a separate tested maintainer change. Never add instructions asking the model to change its verdict.
-- **Incomplete run**. Check the action logs for dependency, timeout and runner errors. Rerun only after resolving the cause. A missing, uncertain or failed decision blocks publication. Never grant a manual success status.
+- **Incomplete runs** block research and source registration. Resolve dependency, timeout or runner errors before retrying. Never grant a manual success status.
 - **Abuse**. Stop review and follow the [security policy](../SECURITY.md). Keep sensitive material out of comments and logs.
 
 ## How automation works
@@ -74,7 +77,15 @@ A read-only job validates the complete proposal, then fetches registered evidenc
 
 A finding or guide receives four decisions covering safety, source support, the scope of the conclusion and graph quality. Medical findings and guides receive an additional screen for advice and misleading research claims. Maintenance, registration and area PRs are screened for safety, scope and usefulness. Only the supported categories can pass. Run `python3 -m tests.model_checks /path/to/llama-completion /path/to/review.gguf` for local calibration with the pinned model. The small set of examples does not estimate accuracy.
 
+### Checking who did what
+
+The evidence check compares the finding and the reader’s answer separately with the source. It asks who acted, which quantity belongs to whom and which event came first. Matching all the names and numbers can still leave the relationship backwards.
+
+To replay the GW150914 timing check and a museum loan example, install the pinned PDF reader from [review/requirements.txt](../review/requirements.txt) and run `python3 -m tests.relationship_checks ENGINE WEIGHTS --fetch`. This retrieves the two registered public sources into a temporary directory. For an offline replay, replace `--fetch` with `--sources DIR` pointing to the saved `source-1` and `source-2` files in citation order. The model should support the published account, a shorter paraphrase and the faithful loan account. It should flag reversals in the claim, the answer or both. These examples cannot establish general accuracy.
+
 ## Maintenance
+
+The software reviewer checks the full patch and PR text for abuse, scope and relevance. A separate decision checks for pressure in the title and description. HTML comments in Markdown or a maintenance description fail integrity. The offline reader preserves JSON escapes and line endings. For a local calibration run `python3 -m tests.software_checks ENGINE WEIGHTS` and `python3 -m tests.model_checks ENGINE WEIGHTS` with the pinned files.
 
 Only [@cmeyer90](https://github.com/cmeyer90) is a code owner. GitHub prevents the PR author from approving their own PR. When the owner wrote the code, push a separate branch to this repository, then use [Review contributions → Run workflow](https://github.com/cmeyer90/noosphere/actions/workflows/review.yml) on `main`. Provide the branch, title and description. This is also available from the CLI.
 
