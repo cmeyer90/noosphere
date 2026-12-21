@@ -63,7 +63,7 @@ const taskMeta = (task) =>
     '#' + task.number,
     timeText(task),
     task.starter ? 'Good first issue' : '',
-    task.specialist ? 'Specialist review' : ''
+    task.specialist ? 'AI methods review' : ''
   )
 export const taskBlock = (task) => `<a href="#task/${task.number}" class="task-card">
   <span class="mini-title">${icon('issue', 16)} Open task #${task.number} ${task.minutes ? '· ' + timeText(task) : ''}</span>
@@ -83,7 +83,7 @@ export function taskDetail(task) {
     ${task.prior ? `<a class="text-link small" href="#finding/${task.prior.id}">Recheck finding · ${task.prior.id} ${icon('right', 14)}</a>` : ''}
     ${
       task.type === 'expansion'
-        ? '<p class="notice">Proposed question · AI screened the research plan. The question still needs independent review before it joins the permanent library. An answer needs a separate evidence review.</p>'
+        ? '<p class="notice">AI screened the proposal. GitHub Actions reviews the contributor’s pull request before adding this question to the library. Any answer needs a separate evidence review.</p>'
         : `<a class="task-card" href="#question/${task.q.id}"><span class="mini-title">Research question</span>
     <span class="with-arrow">${h(task.q.text)} ${icon('right', 16)}</span></a>`
     }
@@ -123,7 +123,7 @@ export function tasksPage(db, field = '') {
         ['comparison', 'Comparisons'],
         ['reproduction', 'Reproductions'],
         ['expansion', 'Proposed questions'],
-        ['specialist', 'Specialist review'],
+        ['specialist', 'AI methods review'],
       ])}
     </div>
     <div class="queue-header"><span id="task-total" aria-live="polite"></span><div id="sync">${status(db, db.live)}</div></div>
