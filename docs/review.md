@@ -77,6 +77,12 @@ A read-only job validates the complete proposal, then fetches registered evidenc
 
 A finding or guide receives four decisions covering safety, source support, the scope of the conclusion and graph quality. Medical findings and guides receive an additional screen for advice and misleading research claims. Maintenance, registration and area PRs are screened for safety, scope and usefulness. Only the supported categories can pass. Run `python3 -m tests.model_checks /path/to/llama-completion /path/to/review.gguf` for local calibration with the pinned model. The small set of examples does not estimate accuracy.
 
+### Checking who did what
+
+The evidence check compares the finding and the reader’s answer separately with the source. It asks who acted, which quantity belongs to whom and which event came first. Matching all the names and numbers can still leave the relationship backwards.
+
+To replay the GW150914 timing check and a museum loan example, install the pinned PDF reader from [review/requirements.txt](../review/requirements.txt) and run `python3 -m tests.relationship_checks ENGINE WEIGHTS --fetch`. This retrieves the two registered public sources into a temporary directory. For an offline replay, replace `--fetch` with `--sources DIR` pointing to the saved `source-1` and `source-2` files in citation order. The model should support the published account, a shorter paraphrase and the faithful loan account. It should flag reversals in the claim, the answer or both. These examples cannot establish general accuracy.
+
 ## Maintenance
 
 The software reviewer checks the full patch and PR text for abuse, scope and relevance. A separate decision checks for pressure in the title and description. HTML comments in Markdown or a maintenance description fail integrity. The offline reader preserves JSON escapes and line endings. For a local calibration run `python3 -m tests.software_checks ENGINE WEIGHTS` and `python3 -m tests.model_checks ENGINE WEIGHTS` with the pinned files.

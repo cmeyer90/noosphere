@@ -1,0 +1,35 @@
+{
+  "id": "gw150914-arrival-delay",
+  "answer": "Livingston, Louisiana, recorded GW150914 first. The discovery paper puts Hanford, Washington, 6.9 milliseconds later (+0.5, −0.4 milliseconds). The reported interval runs from 6.5 to 7.4 milliseconds.",
+  "background": "Two stations of the Laser Interferometer Gravitational-Wave Observatory (LIGO) recorded the same ripple in spacetime. Picture a wave reaching two posts along a beach. If it approaches at an angle, it passes one post before the other. Even a gap of a few thousandths of a second can tell us something about the direction it came from.",
+  "why": "The arrival order helps narrow down where to look in the sky. Several directions can give the same delay between two detectors, so timing alone cannot pinpoint the source.",
+  "evidence": "Read the top row of Figure 1. The left panel shows Hanford (H1). The right panel shows Livingston (L1) and a second copy of the Hanford signal. Look for the words “shifted, inverted” in the legend. The caption gives the delay before that adjustment.",
+  "sections": [
+    {
+      "heading": "Why do the two lines overlap?",
+      "text": "The authors moved the later Hanford trace earlier by the reported delay. They also flipped it vertically to account for the different orientations of the detectors. The time shift lines up the patterns, while the flip brings peaks onto peaks. The overlap lets you compare shapes after alignment.",
+      "cite": [
+        1,
+        2
+      ]
+    },
+    {
+      "heading": "How do you read the two uncertainty values?",
+      "text": "A millisecond is one thousandth of a second. The small numbers above and below 6.9 in the paper give different distances to the ends of the interval. Subtract 0.4 to get 6.5 milliseconds and add 0.5 to get 7.4 milliseconds. Both ends still put Livingston first.",
+      "cite": [
+        1,
+        2
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "topic": "dataset-documentation",
+      "reason": "The same Hanford trace appears twice, with a time shift applied to one copy. A dataset description tells you which version preserves the arrival time and which one serves a comparison of shapes."
+    },
+    {
+      "topic": "exoplanets",
+      "reason": "A planet crossing a star produces a dip in brightness. Compare the time between successive dips at one star with the time between two recordings of a single wave. One measures repetition, the other a difference in arrival."
+    }
+  ]
+}
