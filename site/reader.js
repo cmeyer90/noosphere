@@ -194,7 +194,7 @@ export function questionPage(view) {
     ${f?.guide?.terms?.length ? jump('terms', 'Key terms', 'text-link term-jump') : ''}
    ${f?.responds_to ? `<a href="#finding/${f.responds_to}">Reply to ${h(f.responds_to)}</a>` : ''}
    </div>
-   ${q.field.id === 'medicine' ? '<p class="notice clinical">This article explains published research. It cannot determine anyone’s diagnosis, treatment or eligibility for a study.</p>' : ''}
+   ${q.field.id === 'medicine' ? '<p class="notice clinical"><strong>Medical research only.</strong> AI checks can miss errors and do not establish clinical approval. This page cannot determine anyone’s diagnosis, treatment or eligibility for a study.</p>' : ''}
    ${f ? notes(f) + explanation(f) : ''}
    ${otherFindings(q, f)}
    ${openWork(q)}

@@ -64,21 +64,22 @@ test('a screened proposal is a live question and task only', async ({ page }) =>
   await open(page, 'field/medicine/open')
   await expect(page.locator('.gap-row').filter({ hasText: question })).toContainText('Proposed question')
   await expect(page.locator('.gap-row').filter({ hasText: question })).toContainText(
-    'Specialist review required'
+    'AI methods review'
   )
   await expect(page.getByText('Who is the impostor?')).toHaveCount(0)
   await page.locator('#library-query').fill('registry')
   await expect(page.getByText(question, { exact: true })).toHaveAttribute('href', '#task/880')
   await page.getByText(question, { exact: true }).click()
   await expect(page.locator('h1')).toHaveText(question)
-  await expect(page.locator('.notice')).toContainText('independent review')
+  await expect(page.locator('.notice')).toContainText('GitHub Actions reviews')
+  await expect(page.locator('.notice')).toContainText('separate evidence review')
   await expect(page.getByText('Original proposal #17')).toHaveAttribute(
     'href',
     'https://github.com/cmeyer90/noosphere/issues/17'
   )
   await page.getByText('Get agent prompt').first().click()
   await expect(page.locator('#prompt')).toHaveValue(
-    /data\/topics\/trial-outcomes\.json.*unanswered.*specialist/
+    /data\/topics\/trial-outcomes\.json.*unanswered.*contributor account.*GitHub Actions/
   )
   await page.keyboard.press('Escape')
   await open(page, 'tasks')
@@ -224,7 +225,7 @@ test('query by alias, then open a matching task and generate its prompt', async 
   await expect(page.locator('.task-notes')).toContainText('Report the cohort definitions.')
   await expect(page.locator('.task-notes .text-link')).toHaveAttribute('href', /issues\/701$/)
   await page.locator('.task-detail .actions .primary').click()
-  await expect(page.locator('#prompt')).toHaveValue(/AGENTS.md.*45 minutes.*#701.*specialist review/)
+  await expect(page.locator('#prompt')).toHaveValue(/AGENTS.md.*45 minutes.*#701.*AI review.*Avoid clinical advice/)
   await page.selectOption('#minutes', '60')
   await expect(page.locator('#prompt')).toHaveValue(/60 minutes/)
   await page.click('#human-mode')
@@ -304,6 +305,7 @@ test('mobile reading, glossary, graph and navigation', async ({ page }) => {
 test('direct links, missing records, coverage and keyboard escape', async ({ page }) => {
   await open(page, 'finding/aps-criteria-purpose')
   await expect(page.locator('.lede')).toContainText('ACR/EULAR')
+  await expect(page.locator('.clinical')).toContainText('AI checks can miss errors')
   await page.click('.search-button')
   await page.fill('#query', 'unknown pebbles query')
   await expect(page.locator('#results')).toContainText('Propose a new area')

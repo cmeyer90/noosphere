@@ -110,7 +110,7 @@ export function gapRow(q, trail = true) {
     return `<article class="answer-row gap-row"><div class="row-copy">
       ${fieldName(q.field)}<h2><a href="${url}">${h(q.text)}</a></h2>
       <div class="answer-meta"><span class="state-label">Proposed question</span>
-      ${task.specialist ? '<span>Specialist review required</span>' : ''}
+      ${task.specialist ? '<span>AI methods review</span>' : ''}
       <a class="read-link" href="${url}">${task.reserved ? 'In progress' : 'View task'} #${task.number} ${icon('arrow', 15)}</a></div>
     </div></article>`
   }
