@@ -68,8 +68,24 @@ def collect(number, head, base):
         or pr.get("author_association") == "COLLABORATOR"
     ) and (pr["head"].get("repo") or {}).get("full_name") == github.REPO
     entries = changed_entries(manifest(base), manifest(head))
-    file_rules(entries, trusted)
     check(pr["changed_files"] == len(entries), "GitHub and Git disagree about the number of files.")
+    packet = checked_packet(entries, trusted, pr["title"], pr["body"] or "")
+    # Derive eligibility from verified blobs and the live task, never from PR metadata.
+    kind = packet["submission"]["type"]
+    packet["lane"] = "research" if research_only(kind, entries) else "owner"
+    if packet["lane"] == "research":
+        if packet["submission"].get("owner_review"):
+            packet["lane"] = "screened"
+        if trusted and packet["lane"] == "screened" and kind == "expansion":
+            reviewable(pr)
+        else:
+            ready(pr)
+    return packet
+
+
+def checked_packet(entries, trusted, title, description):
+    """Use the same bounded, data-only inspection before opening and during review."""
+    file_rules(entries, trusted)
     files = {}
     for path, item in entries.items():
         oid = item["sha"]
@@ -79,21 +95,12 @@ def collect(number, head, base):
         content = base64.b64decode(value["content"].replace("\n", ""), validate=True)
         check(len(content) == item["size"], "File size mismatch.")
         files[path] = content
-    packet = package(
+    return package(
         records.load(),
         files,
-        {"owner_branch": trusted, "title": pr["title"], "description": pr["body"] or ""},
+        {"owner_branch": trusted, "title": title, "description": description},
         online=True,
     )
-    # Compute the lane here, from the verified tree and trusted validator.
-    # User-provided flags, labels, reviewer prose and model output cannot grant it.
-    kind = packet["submission"]["type"]
-    packet["lane"] = "research" if research_only(kind, entries) else "owner"
-    if packet["lane"] == "research":
-        ready(pr)
-        if packet["submission"].get("owner_review"):
-            packet["lane"] = "screened"
-    return packet
 
 
 def research_only(kind, paths):
@@ -111,10 +118,15 @@ def research_only(kind, paths):
     return kind == "expansion" and "topics" in groups and groups <= {"topics", "fields"}
 
 
-def ready(pr):
+def reviewable(pr):
     check(not pr.get("draft"), "Draft research is held until marked ready.")
     check(not pr.get("locked"), "Locked research cannot publish automatically.")
     no_hold(pr)
+
+
+def ready(pr):
+    """Automated approval and publication always require a different author."""
+    reviewable(pr)
     check(not github.actions_bot(pr.get("user")), "The review bot may not approve its own PR.")
 
 
