@@ -1,0 +1,28 @@
+{
+  "id": "warp-drive",
+  "field": "physics",
+  "title": "Warp drive spacetimes",
+  "aliases": [
+    "Alcubierre metric",
+    "Alcubierre drive",
+    "Natário warp drive",
+    "Natario warp drive",
+    "warp bubble",
+    "spacetime manipulation",
+    "métrica de Alcubierre",
+    "métrica de Natário"
+  ],
+  "summary": "Picture a tiny cloud of freely falling observers near a hypothetical warp bubble. In Alcubierre’s original model and the example in Section 2 of Natário’s 2002 paper, the observers called Eulerian follow paths perpendicular to each surface of constant time.",
+  "questions": [
+    {
+      "id": "warp-drive/volume-change",
+      "text": "How does the volume of a tiny cloud of Eulerian observers change at the front and rear of a warp bubble in the Alcubierre and Natário models?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "gravitational-waves",
+      "reason": "LIGO compares fractional changes in the lengths of two perpendicular arms. Now imagine the observers near a warp bubble marking the corners of a tiny box. Tracking just one edge would miss any changes in the other two dimensions."
+    }
+  ]
+}
