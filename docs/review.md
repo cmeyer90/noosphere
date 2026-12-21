@@ -59,6 +59,8 @@ The reviewer retrieves only approved public addresses with bounded requests. It 
 
 ## Evidence review
 
+The medical reviewer also reads the guide on its own, including definitions, background and explanations of topic links. A single instance of personal guidance or an ambiguous safety verdict holds publication, even if the evidence checks pass.
+
 For a registered ClinicalTrials.gov study page, the reviewer checks the exact approved address first. It uses the [registry API](https://clinicaltrials.gov/data-api/api) to read the matching study ID, design, enrollment, eligibility ranges, update date and primary outcome definitions. It holds the review if the measures and time frames cannot fit together. These protocol fields document what the study set out to measure. Cite a results report separately for what happened.
 
 Anyone can check the field standard, task, finding and full references. Read the original passage, reproduce the calculation, look for contradictory evidence and distinguish observation from inference. Check permissions, credit, privacy, dates, translations and limitations. Qualified scrutiny is particularly useful for medicine and other high-stakes subjects. Medical entries are limited to public research and cannot give individual advice.

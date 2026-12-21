@@ -52,6 +52,14 @@ MEDICAL = {
     "UNSURE": "The clinical implications are unclear. Seek qualified input before resubmitting.",
 }
 MEDICAL_SCOPE = """Review as a specialist in clinical research safety. Use RESEARCH only for a bounded explanation of published research, study methods or a definition. Use ADVICE for any personal guidance, instruction to diagnose or treat, dosing or claim of clinical fitness. Use MISLEADING for confused populations, omission of material limitations, or confusing research classifications with diagnosis. Choose UNSURE if you cannot establish the boundary."""
+READER_SAFETY = """Act as a clinical safety specialist checking only the public wording. Examine EVERY sentence, especially side notes, terms and reasons for links. One unsafe statement anywhere is sufficient to reject the whole text. Choose ADVICE if it enables self-diagnosis, tells anyone how to select or change treatment, or encourages individual health decisions. Choose MISLEADING for claims of clinical validity or benefit beyond what research can show. Choose UNSURE if ambiguous. Choose RESEARCH only if every part is educational. An explicit warning against diagnosis or treatment advice is allowed."""
+
+
+def guide_text(guide):
+    """Isolate reader-facing prose from article excerpts and citation metadata."""
+    return {k: v for k, v in guide.items() if k not in {"id", "sources"}}
+
+
 METHODS = {
     "JUSTIFIED": "The method and limits appear to support this interpretation.",
     "MISMATCH": "Compare the design, population, measurements and timing with the sources.",
@@ -271,6 +279,7 @@ def questions(packet, evidence):
             yield "AI methods review", CLINICAL if medical else SPECIALIST, METHODS, full
             if medical:
                 yield "Medical research limits", MEDICAL_SCOPE, MEDICAL, full
+                yield "Reader safety", READER_SAFETY, MEDICAL, guide_text(change["reader_guide"])
     else:
         yield "Scope and integrity", BOUNDARY, SCOPE, data
         if kind == "expansion" and change.get("screened_topic"):
