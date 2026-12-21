@@ -1,0 +1,24 @@
+{
+  "id": "youtube",
+  "field": "computing",
+  "title": "YouTube video recommendations",
+  "aliases": [
+    "YouTube",
+    "YouTube recommender system",
+    "video ranking",
+    "watch next"
+  ],
+  "summary": "Suppose two videos could appear next on your screen. Deciding which one to show first is a ranking problem. Compare the designs described by Covington and colleagues in 2016 and Zhao and colleagues in 2019.",
+  "questions": [
+    {
+      "id": "youtube/video-ranking",
+      "text": "How do “Deep Neural Networks for YouTube Recommendations” and “Recommending What Video to Watch Next” describe ranking videos for recommendation?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "dataset-documentation",
+      "reason": "A viewer might click on a video and leave after a few seconds. A dataset description can tell you whether the record includes the click, the time spent watching or both. Check which of those details each paper uses to train its model."
+    }
+  ]
+}
