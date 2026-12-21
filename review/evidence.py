@@ -45,13 +45,7 @@ def fetch(url, approved):
     # Exact, reviewed mappings only. Never follow an HTTP Location header.
     url = address(reading_copy(url))
     kind, body = _read(url, LIMIT)
-    if kind == b"200 application/pdf" or (
-        kind == b"200 application/octet-stream" and body.startswith(b"%PDF-")
-    ):
-        check(body.startswith(b"%PDF-"), MISSING)
-    else:
-        check(kind in (b"200 text/html", b"200 application/xhtml+xml", b"200 text/plain"), MISSING)
-    return body
+    return _document(kind, body)
 
 
 def _read(url, limit):
@@ -100,6 +94,16 @@ def _read(url, limit):
     kind = status.partition(b";")[0].lower().strip()
     check(response.returncode == 0 and 0 < len(body) <= limit, MISSING)
     return kind, body
+
+
+def _document(kind, body):
+    if kind == b"200 application/pdf" or (
+        kind == b"200 application/octet-stream" and body.startswith(b"%PDF-")
+    ):
+        check(body.startswith(b"%PDF-"), MISSING)
+    else:
+        check(kind in (b"200 text/html", b"200 application/xhtml+xml", b"200 text/plain"), MISSING)
+    return body
 
 
 class Page(HTMLParser):
