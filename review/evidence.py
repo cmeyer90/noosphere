@@ -141,16 +141,19 @@ def _protocol(identifier):
 
 
 def _read(url, limit):
-    """Bounded transfer for approved URLs and fixed public catalog endpoints."""
+    """Bounded transfer for evidence, catalog checks and registration screening."""
     records.reference(
         {"url": url, "title": "Access copy", "locator": "Public copy", "author": "Noosphere"}
     )
-    host = urlsplit(url).hostname
+    parts = urlsplit(url)
+    host = parts.hostname
+    check(parts.netloc.lower() in {host, f"{host}:443"}, MISSING)
     addresses = [
         ipaddress.IPv4Address(info[-1][0])
         for info in socket.getaddrinfo(host, 443, family=socket.AF_INET, type=socket.SOCK_STREAM)
     ]
     check(addresses and all(ip.is_global and not ip.is_multicast for ip in addresses), MISSING)
+    check(ipaddress.IPv4Address("168.63.129.16") not in addresses, MISSING)  # Azure VM services
     # Pin the TLS request to the checked public IP. No ambient curlrc, cookies or credentials.
     cmd = [
         "curl",
@@ -338,6 +341,10 @@ def download(packet, folder):
             packet["catalog_id"] = key
             (folder / "proposal.json").write_text(json.dumps(packet), encoding="utf-8")
             print("Matched the proposed identifier and title in a public catalog.")
+        elif packet.get("lane") == "research":
+            # Check only this candidate. It remains ineligible for findings until merged.
+            raw = _document(*_read(address(source["url"]), LIMIT))
+            (folder / "candidate").write_bytes(raw)
         return
     approved = registered(records.load())
     for i, ref in enumerate(refs, start=1):
@@ -347,6 +354,15 @@ def download(packet, folder):
 
 
 def excerpts(packet, folder):
+    if (
+        packet.get("lane") == "research"
+        and packet["submission"].get("type") == "source"
+        and "catalog_id" not in packet
+    ):
+        readable(
+            (folder / "candidate").read_bytes(), packet["submission"]["registration"]["source"]
+        )
+        return []
     evidence = []
     documents = []
     for i, ref in enumerate(packet["references"], start=1):

@@ -41,7 +41,7 @@ class Revision:
         check(0 < self.number < 10**9 and self.run > 0, "Invalid PR or run.")
         check(all(re.fullmatch("[0-9a-f]{40}", v) for v in (self.head, self.base)), MOVED)
         check(
-            self.head != self.base and self.kind in {"finding", "guide", "expansion"},
+            self.head != self.base and self.kind in {"finding", "guide", "expansion", "source"},
             "Outside research scope.",
         )
         check(re.fullmatch("[0-9a-f]{64}", self.metadata), MOVED)
