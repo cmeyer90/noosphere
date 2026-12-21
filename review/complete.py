@@ -21,7 +21,7 @@ def complete(task):
         return
     check(
         "pull_request" not in issue
-        and github.owned(issue)
+        and github.research_task(issue)
         and issue["state"] == "open"
         and not issue.get("locked")
         and task_snapshot(number, issue) == task,

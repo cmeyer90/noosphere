@@ -57,8 +57,8 @@ def checked_issue(finding):
     issue = request(f"issues/{number}")
     require("pull_request" not in issue, f"#{number} is a PR, expected an issue")
     require(
-        owned(issue) and issue.get("state") == "open" and not issue.get("locked"),
-        f"#{number} must be an open, unlocked maintainer task",
+        research_task(issue) and issue.get("state") == "open" and not issue.get("locked"),
+        f"#{number} must be an open, unlocked triaged task",
     )
     require(
         question_id(issue.get("body")) == finding["question"],
@@ -124,6 +124,42 @@ def owned(item):
     return (item.get("user") or {}).get("login") == OWNER
 
 
+def screened(item):
+    """Admit only the bot's separate task. Never syndicate editable outside proposals."""
+    actor = item.get("user") or {}
+    labels = {label["name"] for label in item.get("labels", [])}
+    body = (item.get("body") or "").replace("\r\n", "\n")
+    match = re.match(
+        r"^<!-- noosphere-proposal-v1 ([1-9]\d{0,8}) [a-f0-9]{64} -->\n\n"
+        r"Screened from #\1 by \[automated review\]\(https://github\.com/"
+        + re.escape(REPO)
+        + r"/actions/runs/[1-9]\d*\)\.\n",
+        body,
+    )
+    if (
+        actions_bot(actor)
+        and "pull_request" not in item
+        and match
+        and "accepted" in labels
+        and not {v.casefold() for v in labels}
+        & {"hold", "do not merge", "do-not-merge", "security"}
+        and question_id(body)
+        and re.search(rf"\n### Field ID\n\n{SLUG}\n", body)
+        and re.search(r"\n### Research question\n\n[^\n]{9,279}\?\n", body)
+        and (("expansion" in labels) == ("### Approved path\n" in body))
+        and not {"expansion", "atlas-ready"} <= labels
+        and ("### Field ID\n\nmedicine\n" not in body or "specialist review" in labels)
+    ):
+        return int(match[1])
+    return None
+
+
+def research_task(item):
+    return owned(item) or (
+        screened(item) and not any(x["name"] == "expansion" for x in item["labels"])
+    )
+
+
 def trim_issue(item):
     keys = (
         "number",
@@ -136,6 +172,8 @@ def trim_issue(item):
         "locked",
     )
     small = {k: item.get(k) for k in keys}
+    if origin := screened(item):
+        small["proposal"] = origin
     small["assignees"] = [a["login"] for a in item.get("assignees", [])]
     small["labels"] = [{"name": x["name"]} for x in item.get("labels", [])]
     small["body"] = (item.get("body") or "")[:5000]
@@ -147,15 +185,19 @@ def trim_issue(item):
 def open_work():
     """Include triaged work and open PRs in the static queue snapshot."""
     for item in pages("issues?state=open&per_page=100"):
-        if not owned(item):
+        if not (owned(item) or screened(item)):
             continue
         labels = {label["name"] for label in item["labels"]}
-        if "pull_request" in item or labels.intersection({"in-progress", "atlas-ready"}):
+        if (
+            "pull_request" in item
+            or screened(item)
+            or labels.intersection({"in-progress", "atlas-ready"})
+        ):
             yield trim_issue(item)
 
 
 def tasks():
-    return [trim_issue(x) for x in pages(TASKS) if owned(x) and "pull_request" not in x]
+    return [trim_issue(x) for x in pages(TASKS) if research_task(x) and "pull_request" not in x]
 
 
 def approved(review_rows, pr):

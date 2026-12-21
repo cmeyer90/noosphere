@@ -57,6 +57,12 @@ class Routing(unittest.TestCase):
             ]:
                 self.check_status(False, lane, kind, outcome, v)
 
+    def test_screened_tasks_require_clear_evidence(self):
+        for kind in ("finding", "expansion"):
+            self.check_status(True, "screened", kind)
+            self.check_status(False, "screened", kind, "failure", "concerns")
+            self.check_status(False, "screened", kind, "failure", "")
+
     def test_invalid_or_incomplete_runs_never_pass(self):
         for lane, kind in [
             ("owner", "finding"),
