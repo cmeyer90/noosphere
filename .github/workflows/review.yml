@@ -101,7 +101,9 @@ jobs:
       kind: ${{ steps.inspect.outputs.kind }}
       metadata: ${{ steps.inspect.outputs.metadata }}
       task: ${{ steps.inspect.outputs.task }}
+      complete: ${{ steps.inspect.outputs.complete }}
       ai: ${{ steps.classify.outcome }}
+      verdict: ${{ steps.classify.outputs.verdict }}
     steps:
       - name: Use the trusted base only
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -135,11 +137,14 @@ jobs:
             ${{ runner.temp }}/ai/llama.tgz
             ${{ runner.temp }}/ai/review.gguf
           key: noosphere-cpu-${{ hashFiles('review/model.sh') }}
-      - name: Verify inference engine and model weights
-        run: bash review/model.sh
-      - name: Review safety, source support, scope and graph quality offline
+      - name: Verify dependencies and screen the change offline
         id: classify
-        run: bash review/offline.sh
+        timeout-minutes: 17
+        continue-on-error: ${{ steps.inspect.outputs.lane == 'owner' && steps.inspect.outputs.kind == 'maintenance' }}
+        run: |
+          set -euo pipefail
+          bash review/model.sh
+          bash review/offline.sh
       - name: Verify the reviewed text and live task are still current
         id: recheck
         if: ${{ !cancelled() && steps.inspect.outcome == 'success' }}
@@ -168,6 +173,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REV: ${{ needs.pending.outputs.head }}
           LANE: ${{ needs.audit.outputs.lane }}
+          KIND: ${{ needs.audit.outputs.kind }}
+          VERDICT: ${{ needs.audit.outputs.verdict }}
           OPENED: ${{ needs.pending.result }}
           INTEGRITY: ${{ needs.audit.outputs.integrity }}
           AI: ${{ needs.audit.outputs.ai }}
@@ -185,18 +192,30 @@ jobs:
           else
             publish_status 'Noosphere / integrity' failure 'Validation incomplete or change held. Read the review summary.'
           fi
-          if [[ "$OPENED" == success && "$INTEGRITY" == success && "$AI" == success && "$RESULT" == success ]]; then
-            if [[ "$LANE" == research ]]; then
-              publish_status 'Noosphere / AI review' success 'Research passed AI review. GitHub will check the exact revision before merging.'
-            elif [[ "$LANE" == owner ]]; then
-              publish_status 'Noosphere / AI review' success 'Owner approval required. The bot cannot approve or merge this change.'
-            else
-              exit 1
-            fi
-          else
+          message=''
+          if [[ "$OPENED" == success && "$INTEGRITY" == success && "$RESULT" == success ]]; then
+            case "$LANE:$KIND:$AI:$VERDICT" in
+              owner:maintenance:success:clear)
+                message='Advisory review found no concerns. Owner approval required.' ;;
+              owner:maintenance:failure:concerns)
+                message='Advisory review flagged concerns. Open Details before the owner decides.' ;;
+              owner:maintenance:failure:)
+                message='AI advice unavailable. The owner must inspect the full change and decide.' ;;
+              research:finding:success:clear|research:guide:success:clear|research:expansion:success:clear)
+                message='Research passed AI review. GitHub will check the exact revision before merging.' ;;
+              owner:source:success:clear)
+                message='Source screening passed. Owner approval required for the registered address.' ;;
+            esac
+          fi
+          if [[ -z "$message" ]]; then
             publish_status 'Noosphere / AI review' failure 'Review incomplete or concern detected. Read the review summary.'
             exit 1
           fi
+          if [[ "$AI" == failure ]]; then
+            echo "::warning::$message"
+            echo "**$message**" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          publish_status 'Noosphere / AI review' success "$message"
 
   approve:
     name: Approve eligible research
@@ -206,7 +225,7 @@ jobs:
       needs.pending.result == 'success' && needs.audit.result == 'success' &&
       needs.report.result == 'success' && needs.audit.outputs.lane == 'research' &&
       needs.audit.outputs.integrity == 'success' && needs.audit.outputs.ai == 'success' &&
-      github.event.pull_request.draft == false
+      needs.audit.outputs.verdict == 'clear' && github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     permissions:
@@ -268,9 +287,34 @@ jobs:
           set -euo pipefail
           python3 -m review.publish merge | tee -a "$GITHUB_STEP_SUMMARY"
 
+  complete:
+    name: Complete the reviewed task
+    needs: [audit, merge]
+    if: >-
+      !cancelled() && github.event_name == 'pull_request_target' &&
+      needs.merge.result == 'success' && needs.audit.outputs.lane == 'research' &&
+      needs.audit.outputs.complete != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recheck the exact task before closing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TASK: ${{ needs.audit.outputs.complete }}
+        run: |
+          set -euo pipefail
+          python3 -m review.complete | tee -a "$GITHUB_STEP_SUMMARY"
+
   refresh:
     name: Request publication from main
-    needs: merge
+    needs: [merge, complete]
     if: ${{ !cancelled() && needs.merge.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3

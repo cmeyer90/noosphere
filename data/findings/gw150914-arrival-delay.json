@@ -1,0 +1,23 @@
+{
+  "id": "gw150914-arrival-delay",
+  "question": "gravitational-waves/arrival",
+  "issue": 2,
+  "kind": "observation",
+  "claim": "The GW150914 discovery paper reports that the signal reached LIGO Livingston (L1) first and LIGO Hanford (H1) 6.9 milliseconds later, with an uncertainty of +0.5 and −0.4 milliseconds.",
+  "method": "Match the detector names to L1 and H1 in Figure 1. Read the delay and its upper and lower uncertainties in the caption, then compare them with the event record. Use the legend to distinguish the original Hanford trace from the copy aligned with Livingston.",
+  "limits": "This is a check of the published timing result. The aligned curves show the similarity in shape after a time shift. Measuring their separation would not independently recover the delay.",
+  "sources": [
+    {
+      "author": "B. P. Abbott et al. (LIGO Scientific Collaboration and Virgo Collaboration)",
+      "title": "Observation of Gravitational Waves from a Binary Black Hole Merger",
+      "url": "https://arxiv.org/pdf/1602.03837#page=2",
+      "locator": "Figure 1 on page 061102-2. See the top row and the sentence beginning “GW150914 arrived first” in the caption. Section II on page 061102-3 discusses the source position."
+    },
+    {
+      "author": "Gravitational Wave Open Science Center",
+      "title": "GW150914 event record",
+      "url": "https://gwosc.org/events/GW150914/",
+      "locator": "Figure 1, top row, in the event description. Find “6.9 (+0.5 -0.4) ms” and the explanation of the time shift and inversion of H1."
+    }
+  ]
+}
