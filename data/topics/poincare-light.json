@@ -1,7 +1,7 @@
 {
   "id": "poincare-light",
   "field": "physics",
-  "title": "Testing a light model of electron mass",
+  "title": "Electron mass in theory and experiment",
   "aliases": [
     "Poincaré homology sphere",
     "Poincare homology sphere",
@@ -9,7 +9,7 @@
     "circulating light",
     "electron mass"
   ],
-  "summary": "Could light traveling in a loop on the Poincaré homology sphere account for the mass of an electron? How would we compare that idea with measurements made on ions that have just one electron?",
+  "summary": "What role does the electron mass play in a proposed model of light circulating on the Poincaré homology sphere? Is it an input to the calculation, a prediction, or both? In experiments on ions with one electron, how do researchers infer the mass from what they measure?",
   "questions": [
     {
       "id": "poincare-light/electron-energy",
@@ -19,7 +19,7 @@
   "links": [
     {
       "topic": "spectroscopy",
-      "reason": "How would we compare the wavelength of the same sodium line in two tables if one uses nanometers and the other uses angstroms? The electron comparison raises a similar question about units. How could we express both the energy of the light and the rest energy of an electron in electronvolts?"
+      "reason": "If two tables list the same sodium line in different units, how close are the wavelengths after conversion? For the electron, a reader could likewise compare values in a common mass unit and ask what uncertainty, if any, accompanies each value."
     }
   ]
 }
