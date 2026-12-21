@@ -91,6 +91,8 @@ def collect(number, head, base):
     packet["lane"] = "research" if research_only(kind, entries) else "owner"
     if packet["lane"] == "research":
         ready(pr)
+        if packet["submission"].get("owner_review"):
+            packet["lane"] = "screened"
     return packet
 
 

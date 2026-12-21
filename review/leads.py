@@ -25,9 +25,6 @@ def lookup(url, catalog):
         return json.loads(raw)
 
     address = url.partition("#")[0]
-    if address in catalog:
-        ref = catalog[address]
-        return address, ref["title"] + " — " + ref["locator"]
     if m := NCT.fullmatch(address):
         trial = get(
             "https://clinicaltrials.gov/api/v2/studies/"
@@ -50,6 +47,9 @@ def lookup(url, catalog):
         key = m[1].casefold()
         check(article["DOI"].casefold() == key, MISSING)
         return key, article["title"][0]
+    if address in catalog:
+        ref = catalog[address]
+        return address, ref["title"] + " — " + ref["locator"]
 
 
 def resolve(packet):
@@ -75,13 +75,15 @@ def resolve(packet):
     found = {}
     needed = 2 if task["kind"] == "expansion" else 1
     for url in list(dict.fromkeys(v.rstrip(".,:;") for v in urls))[:5]:
+        if (m := NCT.fullmatch(url.partition("#")[0])) and m[1] in found:
+            continue
         lead = lookup(url, catalog)
         if lead:
             key, title = lead
             key = copies.get(key, key).partition("#")[0]
             check(isinstance(title, str) and title.strip(), MISSING)
             title = " ".join(title.split())[:600]
-            if title not in found.values():
+            if title.casefold() not in (v.casefold() for v in found.values()):
                 found[key] = title
         if len(found) == needed:
             return list(found.values())

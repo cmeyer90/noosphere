@@ -179,7 +179,8 @@ def assess(packet, predict, safety):
     leads = packet.get("leads", [])
     needed = 2 if plan["task"]["kind"] == "expansion" else 1
     check(
-        len(leads) == needed
+        isinstance(leads, list)
+        and len(leads) == needed
         and all(isinstance(x, str) and x.strip() for x in leads)
         and len(set(leads)) == needed,
         "Missing catalog records.",

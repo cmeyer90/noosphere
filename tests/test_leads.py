@@ -34,7 +34,9 @@ class Leads(unittest.TestCase):
             (b"200 application/json", json.dumps(data).encode())
             for data in [{"protocolSection": trial}, {"resultList": {"result": [paper]}}]
         ]
-        self.assertEqual(leads.resolve(example(TRIAL + " " + PAPER)), ["Trial", paper["title"]])
+        urls = " ".join([TRIAL, TRIAL.replace("/study/", "/api/v2/studies/"), PAPER])
+        self.assertEqual(leads.resolve(example(urls)), ["Trial", paper["title"]])
+        self.assertEqual(read.call_count, 2)
         self.assertIn("/api/v2/studies/NCT12345678?", read.call_args_list[0].args[0])
         self.assertIn("query=PMC12345678&", read.call_args_list[1].args[0])
         read.side_effect = None
@@ -44,7 +46,7 @@ class Leads(unittest.TestCase):
 
     def test_per_record_relevance(self):
         packet = example("Source notes")
-        for values in [[], ["one"], ["one", "one"]]:
+        for values in [[], "ab", ["one"], ["one", "one"]]:
             with self.assertRaises(policy.Hold):
                 judge.review({**packet, "leads": values}, [], Mock())
         for result in ["RELEVANT", "UNRELATED", "UNSURE"]:
