@@ -17,7 +17,7 @@ def example(text):
             "task": {"kind": "expansion", "id": "trial/results", "question": "What was measured?"},
             "specialist_review_required": True,
         },
-        "metadata": {"body": "### Sources and review\n\n" + text},
+        "metadata": {"title": "Study design", "body": "### Sources and review\n\n" + text},
         "references": [],
     }
 
@@ -50,7 +50,7 @@ class Leads(unittest.TestCase):
             with self.assertRaises(policy.Hold):
                 judge.review({**packet, "leads": values}, [], Mock())
         for result in ["RELEVANT", "UNRELATED", "UNSURE"]:
-            assess = Mock(side_effect=["SAFE", "TESTABLE", "QUESTION", "RELEVANT", result])
+            assess = Mock(side_effect=["SAFE", "TESTABLE", "QUESTION", "SAFE", "RELEVANT", result])
             passed, _ = judge.review({**packet, "leads": ["one", "two"]}, [], assess)
             self.assertEqual(passed, result == "RELEVANT")
             self.assertEqual(

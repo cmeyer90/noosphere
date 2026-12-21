@@ -1,4 +1,4 @@
-"""Match proposal evidence to the source registry or public catalog identifiers."""
+"""Resolve identifiers without following submitted links."""
 
 import json
 import os
@@ -17,8 +17,6 @@ DOI = re.compile(r"https://doi\.org/(10\.[0-9]{4,9}/[A-Za-z0-9][A-Za-z0-9._-]{0,
 
 
 def lookup(url, catalog):
-    """Construct the request locally. Never navigate an arbitrary submitted URL."""
-
     def get(endpoint):
         kind, raw = _read(endpoint, 256 * 1024)
         check(kind == b"200 application/json", MISSING)
@@ -96,9 +94,9 @@ def main():
         packet = json.loads(file.read_bytes())
         packet["leads"] = resolve(packet)
         file.write_text(json.dumps(packet), encoding="utf-8")
-        print("Matched proposal leads against library or public catalog records.")
+        print("Matched source records.")
     except Exception:
-        print("Held for triage. Catalog lookup incomplete.", MISSING)
+        print("Held for triage.", MISSING)
         return 1
     return 0
 

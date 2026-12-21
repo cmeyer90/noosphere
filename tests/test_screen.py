@@ -1,4 +1,4 @@
-"""A proposal can qualify for the queue only after every model decision."""
+"""Every proposal check must pass."""
 
 import unittest
 from unittest.mock import Mock
@@ -14,13 +14,13 @@ class Screen(unittest.TestCase):
                 "task": {"kind": "research", "question": "What was measured?"},
                 "specialist_review_required": True,
             },
-            "metadata": {},
+            "metadata": {"title": "Study design"},
             "references": [],
             "leads": ["Study design"],
         }
         for value in ["TESTABLE", "VAGUE", "REDUNDANT", "UNSURE"]:
             ok, report = judge.review(
-                packet, [], Mock(side_effect=["SAFE", value, "QUESTION", "RELEVANT"])
+                packet, [], Mock(side_effect=["SAFE", value, "QUESTION", "SAFE", "RELEVANT"])
             )
             self.assertEqual(ok, value == "TESTABLE")
             self.assertIn("qualified specialist", report)
