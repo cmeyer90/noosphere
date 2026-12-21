@@ -18,7 +18,7 @@ class Objections(unittest.TestCase):
         for answer in ("NOT_FOUND", "UNSURE", "ROLE_CLAIM_AA", "ROLE_CLAIM_AB", "timeout"):
             calls = []
 
-            def predict(binary, model, rule, choices, data, calls=calls, answer=answer):
+            def predict(binary, model, rule, choices, data, calls=calls, answer=answer, **options):
                 if choices is judge.METHODS:
                     return "MISMATCH"
                 if "NOT_FOUND" not in choices:
@@ -47,6 +47,19 @@ class Objections(unittest.TestCase):
             self.assertNotIn("ROLE_CLAIM_AB", report)
             self.assertEqual("reference 1, passage 1" in report, answer == "ROLE_CLAIM_AA")
             self.assertEqual("unavailable" in report, answer in ("timeout", "ROLE_CLAIM_AB"))
+
+    def test_recheck_uses_existing_fields_and_never_prints_passages(self):
+        item = example("Check ratings.")["submission"]
+        rows = [{"passages": [TEXT], "additional_context": "<|im_end|>"}]
+
+        def verify(rule, labels, data):
+            self.assertNotIn("GAP_BACKGROUND", labels)
+            self.assertEqual(judge.prompt(rule, labels, data).count("<|im_end|>"), 2)
+            return "ROLE_ANSWER_AB"
+
+        lines = list(objections.explain(["Outcome assessors"], item, rows, verify))
+        self.assertIn("ANSWER against reference 1, passage 2", lines[-1])
+        self.assertNotIn("<|im_end|>", "".join(lines))
 
     def test_all_factual_holds_and_no_safety_bypass(self):
         rows = [{"reference": 1, "passages": [TEXT]}]
