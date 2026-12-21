@@ -1,15 +1,14 @@
 {
   "id": "poincare-light",
   "field": "physics",
-  "title": "Electron mass in theory and experiment",
+  "title": "Testing a hypothesis about electron mass",
   "aliases": [
+    "electron mass",
+    "light model",
     "Poincaré homology sphere",
-    "Poincare homology sphere",
-    "sphère d’homologie de Poincaré",
-    "circulating light",
-    "electron mass"
+    "Poincare homology sphere"
   ],
-  "summary": "What role does the electron mass play in a proposed model of light circulating on the Poincaré homology sphere? Is it an input to the calculation, a prediction, or both? In experiments on ions with one electron, how do researchers infer the mass from what they measure?",
+  "summary": "The proposed light model is a speculative hypothesis about matter. The question leaves open whether the model can predict the mass of an electron at all. It also leaves open whether any such prediction agrees with experiment.",
   "questions": [
     {
       "id": "poincare-light/electron-energy",
@@ -19,7 +18,7 @@
   "links": [
     {
       "topic": "spectroscopy",
-      "reason": "If two tables list the same sodium line in different units, how close are the wavelengths after conversion? For the electron, a reader could likewise compare values in a common mass unit and ask what uncertainty, if any, accompanies each value."
+      "reason": "Suppose a spectrometer was calibrated using one of the two yellow sodium lines. Could the other line test that calibration? The same distinction between setting a scale and checking it matters when comparing a model with an experiment."
     }
   ]
 }
