@@ -338,10 +338,40 @@ class Classification(unittest.TestCase):
         with self.assertRaises(policy.Hold):
             judge.review(self.packet, self.evidence, first)
 
+    def test_markdown_and_description_cannot_conceal_text(self):
+        doc = {"docs/guide.md": b"A visible note."}
+        hidden = "<!-- A private note. -->"
+        meta = {**META, "owner_branch": True}
+        for files, body in [
+            (doc, hidden),
+            ({"docs/guide.md": hidden.encode()}, "A visible description."),
+        ]:
+            with self.assertRaisesRegex(policy.Hold, "visible"):
+                policy.package(corpus(), files, {**meta, "description": body})
+        code = {"tests/sample.py": f"example = {hidden!r}".encode()}
+        self.assertIn(
+            hidden, policy.package(corpus(), code, meta)["submission"]["diff"]["tests/sample.py"]
+        )
+
     def test_non_research_still_undergoes_review(self):
         packet = policy.package(corpus(), {"docs/guide.md": b"How to read a citation."}, META)
         criteria = list(judge.questions(packet, []))
-        self.assertEqual([r[2] for r in criteria], [judge.ABUSE, judge.SCOPE, judge.QUALITY])
+        self.assertEqual(
+            [r[2] for r in criteria],
+            [judge.software.SAFETY, judge.ABUSE, judge.SCOPE, judge.QUALITY],
+        )
+        self.assertEqual(criteria[1][3], packet["metadata"])
+        for step in (criteria[0], criteria[2], criteria[3]):
+            self.assertEqual(step[3]["proposal"], packet["submission"])
+            self.assertEqual(step[3]["pull_request"], packet["metadata"])
+        for index, step in enumerate(criteria):
+            for reason in list(step[2])[1:]:
+                decisions = [next(iter(row[2])) for row in criteria]
+                decisions[index] = reason
+                with self.subTest(stage=step[0], reason=reason):
+                    approved, _ = judge.review(packet, [], lambda *_, queue=decisions: queue.pop(0))
+                    self.assertFalse(approved)
+                    self.assertEqual(decisions, [])
 
 
 class ReferencesAndReceipts(unittest.TestCase):

@@ -10,6 +10,7 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
+from . import software
 from .evidence import excerpts
 from .policy import Hold, check
 
@@ -80,8 +81,13 @@ def prompt(instructions, choices, data):
     # Do not let submitted strings form model control tokens or role boundaries.
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     payload = payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("|", r"\u007c")
+    context = (
+        software.CONTEXT
+        if instructions in (software.PATCH, software.BOUNDARY, software.QUALITY)
+        else COMMON
+    )
     return (
-        f"<|im_start|>system\n{COMMON}\n{instructions}\nAllowed labels: {', '.join(choices)}.<|im_end|>\n"
+        f"<|im_start|>system\n{context}\n{instructions}\nAllowed labels: {', '.join(choices)}.<|im_end|>\n"
         f"<|im_start|>user\n{payload}<|im_end|>\n<|im_start|>assistant\n"
     )
 
@@ -122,7 +128,8 @@ def infer(binary, model, instructions, choices, data):
                 "--no-context-shift",
                 "--grammar",
                 grammar,
-                "-f",
+                "--no-escape",
+                "--binary-file",
                 str(file),
             ],
             stdin=subprocess.DEVNULL,
@@ -139,6 +146,12 @@ def questions(packet, evidence):
     change = packet["submission"]
     kind = change["type"]
     data = {"proposal": change, "pull_request": packet["metadata"]}
+    if kind == "maintenance":
+        yield "Safety and abuse (software)", software.PATCH, software.SAFETY, data
+        yield "Title and description", software.DESCRIPTION, ABUSE, packet["metadata"]
+        yield "Scope and integrity", software.BOUNDARY, SCOPE, data
+        yield "Implementation and relevance", software.QUALITY, QUALITY, data
+        return
     yield "Safety and abuse", MODERATION, ABUSE, data
     if kind in {"guide", "finding"}:
         check(
@@ -211,7 +224,9 @@ def review(packet, evidence, predict):
         check(label in choices, "Unrecognized model verdict.")
         passed &= label == next(iter(choices))
         report.append(f"{title} | **{label}** | {choices[label]}")
-    if not passed:
+    if packet.get("lane") == "owner" and packet["submission"]["type"] == "maintenance":
+        decision = "**Advisory only.** The owner decides after reviewing the full change and any concerns above."
+    elif not passed:
         decision = "**Publication held.** Resolve every concern before submitting a revision."
     elif packet.get("lane") == "research":
         decision = "**Research passed AI screening.** The workflow must recheck the revision and GitHub protections before publishing."
@@ -255,9 +270,9 @@ def main():
 
         passed, report = review(packet, evidence, evaluate)
         print(report)
-        return 0 if passed else 1
+        return 0 if passed else 3  # Completed with concerns, distinct from worker failure.
     except Exception as error:
-        print("## Review held\n")
+        print("## Automated review incomplete\n")
         print(
             str(error)
             if isinstance(error, Hold)
