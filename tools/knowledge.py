@@ -8,7 +8,26 @@ from .github import REPO
 def outcome(findings):
     if not findings:
         return "open", None
-    if any(f["kind"] in {"correction", "disagreement"} for f in findings):
+    # A new challenge reopens a settled question. Neither votes nor date order
+    # can select an answer. Only an explicit verification of a correction can.
+    resolved = set()
+    for record in findings:
+        if not record.get("resolves"):
+            continue
+        target = record["responds_to"]
+        if all(
+            f["id"] in record["resolves"]
+            or (f["kind"] == "verification" and f["responds_to"] == target)
+            for f in findings
+        ):
+            resolved.add(target)
+    if len(resolved) == 1:
+        return "answered", next(f for f in findings if f["id"] in resolved)
+    if any(
+        f["kind"] in {"correction", "disagreement"}
+        or (f["kind"] in {"negative", "inconclusive"} and f.get("responds_to"))
+        for f in findings
+    ):
         return "contested", None
     candidates = [
         f for f in findings if f["kind"] not in {"verification", "negative", "inconclusive"}

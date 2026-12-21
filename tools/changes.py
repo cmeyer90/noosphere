@@ -101,6 +101,16 @@ def policy(changes, base, result):
         )
         finding = result["findings"][Path(findings[0]).stem]
         require("issue" in finding, "a new finding must cite its GitHub issue number")
+        if "resolves" in finding:
+            prior = {
+                key
+                for key, row in base["findings"].items()
+                if row["question"] == finding["question"]
+            }
+            require(
+                set(finding["resolves"]) == prior,
+                "Address every prior finding to resolve a dispute",
+            )
         return f"One finding for issue #{finding['issue']}. GitHub will check the evidence before publication."
     if guides:
         require(

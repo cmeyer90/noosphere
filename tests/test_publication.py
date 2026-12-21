@@ -118,7 +118,7 @@ class Boundaries(unittest.TestCase):
         packet = policy.package(corpus(), files(), META)
         packet["lane"] = "research"
         packet["submission"]["medical_research"] = True
-        evidence = [{"passages": ["Public research methods."]}]
+        evidence = [{"reference": 1, "passages": ["Public research methods."]}]
         for label in judge.MEDICAL:
 
             def predict(_instructions, choices, _payload, verdict=label):
