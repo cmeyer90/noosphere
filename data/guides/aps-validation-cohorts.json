@@ -1,0 +1,35 @@
+{
+  "id": "aps-validation-cohorts",
+  "answer": "The 2023 study tested its classification rules in two groups of adults evaluated for possible antiphospholipid syndrome (APS). Researchers randomly split 568 cases from 29 sites into two groups of 284. After exclusions, they analyzed 278 cases in the first group and 275 in the second. In each group, independent experts classified some cases as “APS” and others as “No APS.”",
+  "background": "A cohort is a group studied together. Here, a case means a record submitted for review. Someone with a clinical feature linked to APS could enter the study with a positive or negative antiphospholipid antibody test, or without a test. A positive test could also prompt review in the absence of such a feature.",
+  "why": "Why did both groups include people the experts classified as “No APS”? To see how closely the rules matched expert judgment, researchers asked contributors for an even mix of likely and unlikely cases. The random split came later. That leaves the original selection in place, so the fraction classified as APS cannot tell us how common APS is in the wider population.",
+  "evidence": "The Phase IV results on page 1694 describe exclusions for incomplete information and one unresolved disagreement. Start with 284 cases per group. Subtract six from the first group and nine from the second. Now check the same totals by adding the two expert classifications under each heading in Table 4 on page 1697. For the first group, 98 + 180 = 278. For the second, 113 + 162 = 275. Together they account for all 553 cases in the caption.",
+  "connections": [
+    {
+      "topic": "dataset-documentation",
+      "reason": "A dataset description can record who selected the cases and who assigned the final labels. Here, separating those steps explains why the requested even mix differs from the counts in Table 4."
+    },
+    {
+      "topic": "clinical-trials",
+      "reason": "Trial registration lets readers compare the plan for who could participate with the group described in a report. Here, compare the case selection plan in the methods with the cases that remained after exclusions."
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Which cases helped build the rule?",
+      "text": "In Phase III, the team used a separate group of 314 cases from 17 sites to refine the criteria. Researchers call this step derivation. In Phase IV, the team compared the rules with the judgments of three independent experts called adjudicators. Those experts reviewed the cases without knowing the proposed rules.",
+      "cite": [
+        1,
+        2
+      ]
+    },
+    {
+      "heading": "Who is missing from the comparison?",
+      "text": "The age ranges in Table 4 are 20 to 84 years in the first group and 18 to 85 in the second. Neither group tells us how well the criteria would agree with experts reviewing cases in children. The authors identify children as a group for further study.",
+      "cite": [
+        4,
+        5
+      ]
+    }
+  ]
+}
