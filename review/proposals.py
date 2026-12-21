@@ -191,7 +191,12 @@ def assess(packet, predict, safety):
     passed = True
     for title, prompt, choices, positive in [
         ("Safety and abuse", SAFETY, safety, "SAFE"),
-        ("Research merit", ASSESS, MERIT, "TESTABLE"),
+        (
+            "Research merit",
+            "Act as a specialist in the proposed field. " + ASSESS,
+            MERIT,
+            "TESTABLE",
+        ),
         ("Open question", LIMIT, SCOPE, "QUESTION"),
     ]:
         label = predict(prompt, choices, data)
@@ -225,5 +230,8 @@ def assess(packet, predict, safety):
         report.append(f"Source {i} relevance | **{match}** | {basis[match]}")
     report.append("\n**Research queue only.** No finding or answer was approved.")
     if plan["specialist_review_required"]:
-        report.append("\nA qualified specialist must review the evidence before publication.")
+        report.append(
+            "\nEvidence needs a separate AI methods review. An AI check cannot establish "
+            "that a qualified specialist has reviewed the work."
+        )
     return passed, "\n".join(report)
