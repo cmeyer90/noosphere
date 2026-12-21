@@ -88,7 +88,8 @@ def collect(number, head, base):
     # Compute the lane here, from the verified tree and trusted validator.
     # User-provided flags, labels, reviewer prose and model output cannot grant it.
     kind = packet["submission"]["type"]
-    packet["lane"] = "research" if research_only(kind, entries) else "owner"
+    automatic = research_only(kind, entries) and not packet["submission"].get("owner_review")
+    packet["lane"] = "research" if automatic else "owner"
     if packet["lane"] == "research":
         ready(pr)
     return packet
