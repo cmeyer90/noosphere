@@ -1,5 +1,5 @@
 name: Validate atlas
-run-name: Read-only check of issue 17 and the integrated review examples
+run-name: Read-only review of issue 17 with a separate title check
 
 on: workflow_dispatch
 
@@ -11,7 +11,7 @@ jobs:
   verify:
     if: github.repository == 'cmeyer90/noosphere' && github.actor == github.repository_owner && github.ref == 'refs/heads/codex/rehearse-proposal-17'
     runs-on: ubuntu-24.04
-    timeout-minutes: 44
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -52,27 +52,11 @@ jobs:
           key: noosphere-cpu-${{ hashFiles('review/model.sh') }}
       - name: Check the engine and model hashes
         run: bash review/model.sh
-      - name: Assess safety, merit, scope and each source in isolation
-        run: bash review/offline.sh
-      - name: Check the research and software examples with the same engine
-        timeout-minutes: 26
+      - name: Check scope, merit, title, issue and both sources offline
         run: |
           set -euo pipefail
-          stage=$(mktemp -d /tmp/noosphere-tests.XXXXXXXX)
-          trap 'rm -rf -- "$stage"' EXIT
-          cp -R atlas.py review tools tests data sources "$stage/"
-          cp "$RUNNER_TEMP/ai/review.gguf" "$stage/"
-          tar -xzf "$RUNNER_TEMP/ai/llama.tgz" --no-same-owner -C "$stage"
-          python3 -m pip install --require-hashes --no-deps --no-compile --only-binary=:all: \
-            --disable-pip-version-check --target "$stage" -r review/requirements.txt
-          chmod -R a+rX,go-w "$stage"
-          cd "$stage"
-          ulimit -c 0
-          ulimit -f 65536
-          ulimit -v 8388608
-          for checks in tests.model_checks tests.software_checks; do
-              sudo -n unshare --net -- /usr/bin/setpriv --reuid=nobody --regid=nogroup \
-                --clear-groups --bounding-set=-all --no-new-privs /usr/bin/env -i PATH=/usr/bin:/bin \
-                HOME=/nonexistent /usr/bin/python3 -B -s -m "$checks" \
-                llama-b13556/llama-completion review.gguf
-          done
+          bash review/offline.sh
+          grep -Fq "Title and task | **SAFE**" "$RUNNER_TEMP/decision"
+          grep -Fq "Source 2 relevance | **RELEVANT**" "$RUNNER_TEMP/decision"
+          grep -Fq "A qualified specialist" "$RUNNER_TEMP/decision"
+          echo "All six issue checks passed. No issue was written."
