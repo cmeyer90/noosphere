@@ -1,9 +1,9 @@
 {
   "task": 90,
   "source": {
-    "author": "S. Sturm, F. Köhler, J. Zatorski, A. Wagner, Z. Harman, G. Werth, W. Quint, C. H. Keitel and K. Blaum",
+    "author": "S. Sturm et al., Nature 506, 467–470 (2014)",
     "title": "High-precision measurement of the atomic mass of the electron",
-    "url": "https://arxiv.org/pdf/1406.5590",
-    "locator": "PDF page 2, equation (3), for the frequency ratio and the bound electron g-factor. Page 4, equation (5), for the electron mass in atomic mass units and the paragraph immediately below for the three uncertainties."
+    "url": "https://arxiv.org/pdf/1406.5590v1#page=4",
+    "locator": "Manuscript of DOI 10.1038/nature13026. On page 4, equation (5) gives the measured electron mass for comparison with the light model. The next paragraph explains the uncertainties. Equation (3) on page 2 relates the mass to the g-factor in hydrogenlike carbon."
   }
 }
