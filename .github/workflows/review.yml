@@ -202,6 +202,8 @@ jobs:
                 message='AI advice unavailable. The owner must inspect the full change and decide.' ;;
               research:finding:success:clear|research:guide:success:clear|research:expansion:success:clear)
                 message='Research passed AI review. GitHub will check the exact revision before merging.' ;;
+              screened:finding:success:clear|screened:expansion:success:clear)
+                message='Research passed AI review. This screened task requires owner approval.' ;;
               owner:source:success:clear)
                 message='Source screening passed. Owner approval required for the registered address.' ;;
             esac

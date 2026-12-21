@@ -158,7 +158,7 @@ def registration(before, files, meta, online, root):
     if online:
         issue = github.request(f"issues/{item['task']}")
         check(
-            github.owned(issue)
+            github.research_task(issue)
             and "pull_request" not in issue
             and issue["state"] == "open"
             and not issue.get("locked")
@@ -304,7 +304,12 @@ def package(before, files, meta, online=False, root=ROOT):
                     "Reference the assigned issue on its own line in the PR.",
                 )
                 if online:
-                    task = task_snapshot(f["issue"], github.checked_issue(f))
+                    issue = github.checked_issue(f)
+                    task = task_snapshot(f["issue"], issue)
+                    if github.screened(issue) and any(
+                        x["name"] == "specialist review" for x in issue["labels"]
+                    ):
+                        body["owner_review"] = True
         else:
             body = {"type": "expansion", "changes": {p: records.parse(v) for p, v in files.items()}}
             check(
@@ -321,7 +326,7 @@ def package(before, files, meta, online=False, root=ROOT):
                 labels = {v["name"] for v in item.get("labels", [])}
                 check(
                     "pull_request" not in item
-                    and github.owned(item)
+                    and (github.owned(item) or github.screened(item))
                     and item["state"] == "open"
                     and not item.get("locked")
                     and {"expansion", "accepted"} <= labels,
@@ -339,6 +344,24 @@ def package(before, files, meta, online=False, root=ROOT):
                 )
                 task = task_snapshot(number, item)
                 body["approved_scope"] = item["title"]
+                if github.screened(item):
+                    body["owner_review"] = True
+                    approved = item["body"].replace("\r\n", "\n")
+                    qid = github.question_id(approved)
+                    check(qid, "Missing approved question.")
+                    key = qid.split("/")[0]
+                    check(key in after["topics"], "Match the approved topic.")
+                    topic = after["topics"][key]
+                    prior = before["topics"].get(key, {}).get("questions", [])
+                    added = topic["questions"][len(prior) :]
+                    check(
+                        scope == {f"data/topics/{key}.json"}
+                        and len(added) == 1
+                        and added[0]["id"] == qid
+                        and f"### Field ID\n\n{topic['field']}\n\n" in approved
+                        and f"### Research question\n\n{added[0]['text']}\n\n" in approved,
+                        "Match the one screened question and field exactly.",
+                    )
             for item in body["changes"].values():
                 if "questions" in item:
                     check(
