@@ -8,6 +8,7 @@ import re
 import socket
 import subprocess
 import sys
+from html import escape
 from html.parser import HTMLParser
 from io import BytesIO
 from pathlib import Path
@@ -19,6 +20,7 @@ from . import facts
 from .policy import ROOT, Hold, address, check, registered
 
 LIMIT = 8 * 1024 * 1024
+TRIAL = re.compile(r"https://clinicaltrials\.gov/study/(NCT[0-9]{8})/?")
 MAX_TEXT = 300_000
 BAD_PAGE = re.compile(
     "access denied|verify you are human|just a moment[.…]|enable javascript and cookies|request blocked|checking your browser",
@@ -44,8 +46,57 @@ def fetch(url, approved):
     check(url in approved, "Request a source review for the new address.")
     # Exact, reviewed mappings only. Never follow an HTTP Location header.
     url = address(reading_copy(url))
+    if study := TRIAL.fullmatch(url):
+        return _protocol(study[1])
     kind, body = _read(url, LIMIT)
     return _document(kind, body)
+
+
+def _protocol(identifier):
+    """Read the registered study's protocol. Never treat planned outcomes as results."""
+    check(re.fullmatch(r"NCT[0-9]{8}", identifier), MISSING)
+    endpoint = (
+        "https://clinicaltrials.gov/api/v2/studies/"
+        + identifier
+        + "?fields=NCTId,BriefTitle,StudyType,DesignInfo,EnrollmentInfo,MinimumAge,MaximumAge,"
+        "Sex,Phase,PrimaryOutcomeMeasure,PrimaryOutcomeDescription,PrimaryOutcomeTimeFrame,"
+        "LastUpdatePostDate"
+    )
+    kind, raw = _read(endpoint, 256 * 1024)
+    check(kind == b"200 application/json", MISSING)
+    protocol = json.loads(raw)["protocolSection"]
+    identity = protocol["identificationModule"]
+    outcomes = protocol["outcomesModule"]["primaryOutcomes"]
+    check(
+        identity["nctId"] == identifier
+        and isinstance(outcomes, list)
+        and outcomes
+        and all(
+            isinstance(item.get(k), str) and item[k].strip()
+            for item in outcomes
+            for k in ("measure", "timeFrame")
+        ),
+        MISSING,
+    )
+    keep = {
+        "identificationModule": ("nctId", "briefTitle"),
+        "statusModule": ("lastUpdatePostDateStruct",),
+        "designModule": ("studyType", "phases", "designInfo", "enrollmentInfo"),
+        "eligibilityModule": ("sex", "minimumAge", "maximumAge"),
+    }
+    selected = {
+        group: {k: v for k, v in protocol.get(group, {}).items() if k in keys}
+        for group, keys in keep.items()
+    }
+    selected["outcomesModule"] = {
+        "primaryOutcomes": [
+            {k: v for k, v in item.items() if k in ("measure", "description", "timeFrame")}
+            for item in outcomes
+        ]
+    }
+    # Parse registry text as data even if the description contains HTML characters.
+    text = json.dumps({"protocolSection": selected}, ensure_ascii=False, separators=(",", ":"))
+    return escape(text, quote=False).encode()
 
 
 def _read(url, limit):
@@ -252,7 +303,13 @@ def excerpts(packet, folder):
         check(len(raw) <= LIMIT, MISSING)
         section = readable(raw, ref)
         documents.append(section)
-        spans = passages(section, packet["submission"], ref, 6500 // len(packet["references"]))
+        budget = 6500 // len(packet["references"])
+        if TRIAL.fullmatch(address(reading_copy(ref["url"]))):
+            # Keep all primary outcomes and time frames together, or hold the review.
+            check(len(section) <= budget, "Registered outcomes exceed the evidence budget.")
+            spans = [section]
+        else:
+            spans = passages(section, packet["submission"], ref, budget)
         item = {"reference": i, "passages": spans}
         width = min(700, 3000 // len(packet["references"]))
         extra = counterpassage(section, spans, packet["submission"], width)
