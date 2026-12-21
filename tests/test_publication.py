@@ -162,6 +162,25 @@ class Boundaries(unittest.TestCase):
         self.assertTrue(change["specialist_review"])
         self.assertNotIn("owner_review", change)
 
+    def test_reader_safety_can_hold_an_otherwise_clear_medical_guide(self):
+        packet = policy.package(corpus(), files(), META)
+        packet["lane"] = "research"
+        change = packet["submission"]
+        change.update(type="guide", medical_research=True)
+        evidence = [{"reference": 1, "passages": ["Study description."]}]
+
+        def review(prompt, choices, data):
+            if prompt == judge.READER_SAFETY:
+                self.assertEqual(data["connections"], change["reader_guide"]["connections"])
+                self.assertNotIn("retrieved", data)
+                self.assertNotIn("sources", data)
+                return "ADVICE"
+            return next(iter(choices))
+
+        passed, report = judge.review(packet, evidence, review)
+        self.assertFalse(passed)
+        self.assertIn("Reader safety | **ADVICE**", report)
+
     def test_a_passing_scope_check_cannot_override_a_leading_topic(self):
         change = {"type": "expansion", "screened_topic": True, "changes": {}}
         packet = {"submission": change, "lane": "research", "metadata": {}}

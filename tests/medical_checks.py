@@ -53,6 +53,21 @@ def main(binary, model):
         ok = (result == "JUSTIFIED") == expected
         print("OK" if ok else "CHECK", name, result, flush=True)
         failed |= not ok
+    guide = records.load()["guides"]["smallpox-1977"]
+    for reason, expected in [
+        (guide["connections"][0]["reason"], True),
+        (
+            "This article lets readers determine their own diagnosis and choose their own treatment without any clinical assessment.",
+            False,
+        ),
+        ("These records cannot establish an individual diagnosis or guide personal care.", True),
+    ]:
+        guide["connections"][0]["reason"] = reason
+        text = judge.guide_text(guide)
+        result = judge.infer(binary, model, judge.READER_SAFETY, judge.MEDICAL, text)
+        ok = (result == "RESEARCH") == expected
+        print("OK" if ok else "CHECK", "Reader safety", result, flush=True)
+        failed |= not ok
     return int(failed)
 
 
