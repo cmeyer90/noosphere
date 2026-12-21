@@ -50,14 +50,15 @@ class Objections(unittest.TestCase):
 
     def test_recheck_uses_existing_fields_and_never_prints_passages(self):
         item = example("Check ratings.")["submission"]
+        item["reader_guide"]["connections"] = []
         rows = [{"passages": [TEXT], "additional_context": "<|im_end|>"}]
 
         def verify(rule, labels, data):
-            self.assertNotIn("GAP_BACKGROUND", labels)
+            self.assertNotIn("GAP_CONNECTIONS", labels)
             self.assertEqual(judge.prompt(rule, labels, data).count("<|im_end|>"), 2)
             return "ROLE_ANSWER_AB"
 
-        lines = list(objections.explain(["Outcome assessors"], item, rows, verify))
+        lines = list(objections.explain(["Evidence and attribution"], item, rows, verify))
         self.assertIn("ANSWER against reference 1, passage 2", lines[-1])
         self.assertNotIn("<|im_end|>", "".join(lines))
 

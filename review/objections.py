@@ -1,4 +1,4 @@
-"""Fresh, blind checks of factual holds. Only trusted descriptions leave the worker."""
+"""Blind checks of factual holds with fixed output."""
 
 import subprocess
 
@@ -24,15 +24,26 @@ PATTERNS = [f"{r}_FIELD_KEY" for r in REASONS] + ["GAP_FIELD", "UNSURE", "NOT_FO
 
 
 class Labels(dict):
-    """Diagnostic grammar keyed only by existing fields and retrieved passages."""
+    """Bounded diagnostic grammar."""
 
 
 def explain(titles, change, rows, verify):
-    """Use a new context per question without the first verdict or PR narrative."""
+    yield "\n### Independent checks with the same model. All holds remain.\n"
+    for title in titles:
+        yield f"- {title} — {locate(title, change, rows, verify)}"
+
+
+def locate(title, change, rows, verify):
     fields = {k.upper(): change["finding"][k] for k in ("claim", "method", "limits")}
     for key in ("answer", "background", "why", "evidence", "terms", "sections", "connections"):
         if key in change["reader_guide"]:
             fields[key.upper()] = change["reader_guide"][key]
+    if title == "Counterevidence":
+        fields = {k: fields[k] for k in ("CLAIM", "ANSWER")}
+    elif title == "Scope of the conclusion":
+        fields = {k: fields[k] for k in ("CLAIM", "ANSWER", "METHOD", "LIMITS")}
+    elif title == "Evidence and attribution":
+        fields.pop("CONNECTIONS", None)
     sources = {}
     choices = Labels(UNSURE="Unresolved.", NOT_FOUND="No objection reproduced.")
     for field in fields:
@@ -47,21 +58,18 @@ def explain(titles, change, rows, verify):
                     choices[f"{reason}_{field}_{key}"] = (
                         f"Check {reason} in {field} against reference {i}, passage {j}."
                     )
-    yield "\n### Independent checks with the same model. All holds remain.\n"
-    for title in titles:
-        rule = (
-            FOCUS[title]
-            + """
+    rule = (
+        FOCUS[title]
+        + """
 Assess whether the evidence supports the text. For a direct mismatch about the same
 item, identify its kind or use CONFLICT for other contradictions. Use EXCESS for an
 overgeneralization. Substitute the exact field name for FIELD and the two-letter
 passage identifier for KEY. Use GAP_FIELD for missing support, UNSURE for ambiguity
 and NOT_FOUND when no objection is supported."""
-        )
-        try:
-            label = verify(rule, choices, {"fields": fields, "passages": sources})
-            check(label in choices, "Unknown explanation.")
-            detail = choices[label]
-        except (Hold, OSError, subprocess.SubprocessError):
-            detail = "Recheck unavailable."
-        yield f"- {title} — {detail}"
+    )
+    try:
+        label = verify(rule, choices, {"fields": fields, "passages": sources})
+        check(label in choices, "Unknown explanation.")
+        return choices[label]
+    except (Hold, OSError, subprocess.SubprocessError):
+        return "Recheck unavailable."

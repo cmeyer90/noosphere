@@ -86,7 +86,7 @@ Preserve the original record. Review a linked `correction` or `disagreement` wit
 
 ## When a check holds a PR
 
-For each factual AI hold, read the run summary. A fresh call to the same model checks the evidence without the earlier verdict. Compare any suggested field, reference and passage with the original. Count passages from one within each reference, then any extra context. A missing citation, unresolved question or failed recheck leaves the hold intact. Even if the objection cannot be reproduced, every check must pass on a new review. The offline step allows 60 minutes within a 65-minute job. Individual calls retain the 210-second limit.
+Check factual holds in the run summary. A fresh call to the same model sees no earlier verdict. Verify suggested fields and passages yourself. Count passages from one per reference, then any extra context. No recheck can clear a hold. The offline step allows 60 minutes within a 65-minute job. Calls retain a 210-second limit.
 
 A failed PR check can leave one comment from GitHub Actions with repair steps. Fix the same PR. After a fresh review the bot updates the note. Its **Agent feedback (JSON)** section contains a `noosphere.review.v1` object with `pr`, `head_sha`, `run_url`, `status` and `problems`. Each problem has a stable `code`, the failed `check` and a suggested `action`.
 
