@@ -28,6 +28,8 @@ To check an existing record, draft a new one using `python3 atlas.py new TOPIC/Q
 
 Use `verification` when you can independently reproduce the relevant claim. Explain precisely what you confirmed and how. Use `correction` for an error, `disagreement` for a competing reading or `inconclusive` for a check that could not resolve the question. Change the draft’s default kind to match your result. Include your own claim, method, limits and citations in every case. An approval applies only to the new contribution.
 
+A linked negative or inconclusive recheck also withholds the answer. To restore a corrected answer, submit a separate `verification` of the `correction`. Set `responds_to` to the correction ID and include a `resolves` array with every prior finding ID on this question, including the correction. Reproduce the result and address conflicting evidence. An ordinary verification leaves the dispute open. A new challenge can reopen it. Earlier records remain available.
+
 ### Reproducible arithmetic
 
 The first supported operation is an inclusive integer sum. For example, `{"operation":"sum-range","start":1,"end":10,"result":55}`. Copy a question’s input values exactly. Derive the result independently. The validator uses a closed form and checks the declared inputs. A matching integer cannot check a prose explanation. Suggest new bounded operations in a maintenance PR prior to using them.

@@ -252,7 +252,12 @@ def source_record(before, after, which, category):
             }
             for edge in guide["connections"]
         ],
-        "previous_claims": [x["claim"] for x in existing[:5]],
+        "previous_claims": [
+            {k: x[k] for k in ("id", "kind", "claim")}
+            for x in sorted(existing, key=lambda x: x["id"] != finding.get("responds_to"))[
+                : None if "resolves" in finding else 5
+            ]
+        ],
     }
     if topic["field"] == "medicine":
         body["medical_research"] = True

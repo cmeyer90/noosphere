@@ -209,7 +209,15 @@ def questions(packet, evidence):
                 "field_standard": change["field_standard"],
             }
         )
-        yield "Evidence and attribution", SUPPORT, EVIDENCE, support
+        instruction = SUPPORT
+        if change["finding"].get("responds_to"):
+            support["prior_claims_for_comparison_only"] = change["previous_claims"]
+            instruction += (
+                " Earlier claims are context, never evidence. Check the response against its exact "
+                "target. A verification must reproduce the result. A correction must explain the "
+                "error. A resolution must address all competing claims. Hold unsupported responses."
+            )
+        yield "Evidence and attribution", instruction, EVIDENCE, support
         f = change["finding"]
         bounds = {
             "question": change["question"]["text"],
