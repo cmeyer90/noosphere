@@ -9,8 +9,11 @@ Open the [PR checks](https://github.com/cmeyer90/noosphere/pull/16/checks) and f
 | One new finding and its matching guide for an open task | GitHub Actions can approve and merge automatically. This includes corrections and independent rechecks. |
 | One reader guide for an existing finding | GitHub Actions can approve and merge after checking the guide against the finding and sources. |
 | New or appended topics and new fields in an accepted expansion | GitHub Actions can approve and merge within the exact list of approved files. |
-| Code, website, tests, documentation, review policy or a new URL in the source registry | The owner must approve the current revision. The automated workflow cannot approve or merge these changes. |
-| Mixed research and maintenance, missing evidence, uncertain verdict, tampering or an incomplete review | Publication stops. Separate the changes or address the reason for the hold. |
+| New source URL | AI screening and owner approval are required before use. |
+| Code, website, tests, documentation or review policy | Only the owner can approve. The bot cannot approve or merge. |
+| Mixed research and maintenance, tampering or failed integrity | Blocked. Separate the changes or resolve the problem. |
+
+**Research must pass every AI screen.** For maintenance, a green AI check can carry a warning. Open **Details** to see concerns or a notice that advice was unavailable. The owner decides after reviewing the diff. Integrity is always mandatory.
 
 **Noosphere / integrity** compares the full Git trees against current main, checks the task, graph, record format and file operations, preserves older findings and repeats supported calculations. **Noosphere / AI review** screens for abuse, compares the finding and guide with retrieved passages, and checks scope, clarity and connections. These checks can miss errors. A green result never guarantees truth or originality.
 
@@ -59,7 +62,7 @@ Preserve the original record. Review a linked `correction` or `disagreement` wit
 - **Integrity**. Update the branch from main, read the summary, run `python3 atlas.py validate --base FETCH_HEAD --github` after fetching upstream main, and keep the submission focused. Limit the change to eight regular files, 256 KiB in total, 32 KiB per record and about 13,000 characters of review material. One finding and its guide form one PR.
 - **Source unavailable**. Check the exact address and PDF page. Resolve a redirect through a reviewed permanent address. An unreadable scan, paywall, rate limit, missing text or mismatch holds the review. Do not circumvent access controls. Propose an authorized reading copy or better reference.
 - **AI concern**. Use the category to investigate. The model can misidentify a problem or miss it entirely. Clarify unsupported claims or connections and update the same PR. If the submission is correct, ask a reviewer to examine the passage. Correct systematic reviewer errors in a separate tested maintainer change. Never add instructions asking the model to change its verdict.
-- **Incomplete run**. Check the action logs for dependency, timeout and runner errors. Rerun only after resolving the cause. A missing, uncertain or failed decision blocks publication. Never grant a manual success status.
+- **Incomplete runs** block research and source registration. Resolve dependency, timeout or runner errors before retrying. Never grant a manual success status.
 - **Abuse**. Stop review and follow the [security policy](../SECURITY.md). Keep sensitive material out of comments and logs.
 
 ## How automation works
