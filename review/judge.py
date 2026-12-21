@@ -401,6 +401,7 @@ def diagnose(change, evidence, predict):
 
 def main():
     try:
+        start = time.monotonic()
         folder, binary, model = (Path(p).resolve() for p in sys.argv[1:])
         packet = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
         evidence = excerpts(packet, folder)
@@ -408,9 +409,9 @@ def main():
         def evaluate(*args):
             return infer(binary, model, *args)
 
-        start = time.monotonic()
         passed, report = review(packet, evidence, evaluate)
-        print(report, flush=True)
+        print(report)
+        sys.stdout.flush()
         # Reserve time for the original decision. A failed hint can never clear it.
         remaining = min(180, 900 - (time.monotonic() - start))
         if not passed and evidence and remaining > 30:
