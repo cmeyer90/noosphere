@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from review import policy
+from review import complete, policy
 from tools import github, records
 
 QUESTION = "Which outcomes did the trial registry specify before enrollment?"
@@ -67,6 +67,12 @@ class TaskTrust(unittest.TestCase):
             self.assertIn(
                 "Matched #21", github.check_issue({**response, "responds_to": "ten-rows"})
             )
+
+            with patch.object(
+                complete, "request", return_value={"number": 21, "state": "closed"}
+            ) as post:
+                complete.complete(policy.task_snapshot(21, row))
+                self.assertEqual(post.call_args.args[1], "issues/21")
 
     def test_expansion_pr_must_match_the_exact_approved_question(self):
         topic = {
