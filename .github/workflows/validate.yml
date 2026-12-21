@@ -1,5 +1,5 @@
 name: Validate atlas
-run-name: Read-only proposal review for issue 17
+run-name: Read-only check of issue 17 and the integrated review examples
 
 on: workflow_dispatch
 
@@ -11,7 +11,7 @@ jobs:
   verify:
     if: github.repository == 'cmeyer90/noosphere' && github.actor == github.repository_owner && github.ref == 'refs/heads/codex/rehearse-proposal-17'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 44
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -28,14 +28,17 @@ jobs:
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          from review import policy, proposals
-          from tools import github, records
-          issue = github.request("issues/17")
-          policy.no_hold(issue)
-          packet = proposals.prepare(issue, records.load())
+          from review import queue
+          from tools import github
           directory = Path(os.environ["RUNNER_TEMP"]) / "proposal"
-          directory.mkdir(mode=0o700)
-          (directory / "proposal.json").write_text(json.dumps(packet))
+          result = queue.process("inspect", 17, os.environ["GITHUB_SHA"],
+                                 int(os.environ["GITHUB_RUN_ID"]), directory)
+          assert result, "An existing task was detected before this rehearsal."
+          packet = json.loads((directory / "proposal.json").read_bytes())
+          ticket = queue.ticket(17, packet, os.environ["GITHUB_SHA"], int(os.environ["GITHUB_RUN_ID"]))
+          assert set(ticket["labels"]) == {"accepted", "expansion", "specialist review"}
+          assert github.question_id(ticket["body"]) == "rett-syndrome/lavender-outcomes"
+          assert "clinicaltrials.gov" not in ticket["body"]
           PY
       - name: Match public catalog identifiers
         run: |
@@ -51,3 +54,25 @@ jobs:
         run: bash review/model.sh
       - name: Assess safety, merit, scope and each source in isolation
         run: bash review/offline.sh
+      - name: Check the research and software examples with the same engine
+        timeout-minutes: 26
+        run: |
+          set -euo pipefail
+          stage=$(mktemp -d /tmp/noosphere-tests.XXXXXXXX)
+          trap 'rm -rf -- "$stage"' EXIT
+          cp -R atlas.py review tools tests data sources "$stage/"
+          cp "$RUNNER_TEMP/ai/review.gguf" "$stage/"
+          tar -xzf "$RUNNER_TEMP/ai/llama.tgz" --no-same-owner -C "$stage"
+          python3 -m pip install --require-hashes --no-deps --no-compile --only-binary=:all: \
+            --disable-pip-version-check --target "$stage" -r review/requirements.txt
+          chmod -R a+rX,go-w "$stage"
+          cd "$stage"
+          ulimit -c 0
+          ulimit -f 65536
+          ulimit -v 8388608
+          for checks in tests.model_checks tests.software_checks; do
+              sudo -n unshare --net -- /usr/bin/setpriv --reuid=nobody --regid=nogroup \
+                --clear-groups --bounding-set=-all --no-new-privs /usr/bin/env -i PATH=/usr/bin:/bin \
+                HOME=/nonexistent /usr/bin/python3 -B -s -m "$checks" \
+                llama-b13556/llama-completion review.gguf
+          done
