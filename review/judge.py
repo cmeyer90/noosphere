@@ -36,9 +36,9 @@ OBJECTIONS = {
     "UNSUPPORTED": "Supply evidence or narrow the claim.",
     "UNSURE": "Check competing interpretations.",
 }
-CHALLENGE = """Test whether the claim AND answer follow from the evidence. Inspect each factual assertion, even incidental details. Use only the supplied sources and independent computation. Earlier statements may be corrected or withdrawn.
-Choose CONTRADICTION if the source or calculation disagrees about the same thing. Choose QUALIFIER for a missing limit that changes the meaning, such as extending a sample to a population or treating examples as an exhaustive list. Choose UNSUPPORTED if any assertion lacks evidence. Partial support is insufficient. Choose UNSURE if the evidence is ambiguous.
-Choose SURVIVES only if every factual detail follows. A short answer may name examples without exhaustively listing alternatives. A valid deduction from a definition and a checked computation count as evidence even if the exact result is not printed in the source."""
+CHALLENGE = """When a source explicitly corrects an earlier statement, evaluate the corrected statement instead of counting the superseded version as a conflict. Check the logical scope of each claim and answer against the passages and any independent computation. Compare quantities, time, attribution, causality and completeness.
+Choose QUALIFIER if an answer claims exclusivity, universality or causality without explicit support. A non-exhaustive list supports examples but never establishes a complete list. Choose CONTRADICTION for a conflict with a fact or calculation, UNSUPPORTED for a claim without evidence and UNSURE if uncertain.
+Use SURVIVES only for a conclusion that cannot be false if the supplied evidence holds. This includes mathematical deductions and bounded examples. Do not rely on outside assumptions."""
 PRECISION = {
     "BOUNDED": "The conclusion appears to stay within the stated limits.",
     "EXCESS": "Remove leaps from one case to a broader population or a general result.",
