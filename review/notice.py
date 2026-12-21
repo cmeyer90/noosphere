@@ -19,6 +19,34 @@ INVALID = "Could not confirm a current review for this pull request."
 DELIVERY_ERROR = "PR comment delivery failed. Check the workflow's pull request permission."
 
 
+def fell_behind(number, head, base, current, latest):
+    """Confirm the former base is still the common ancestor and no newer run took over."""
+    if not re.fullmatch("[0-9a-f]{40}", current):
+        return False
+    diff = github.request(f"compare/{current}...{head}?per_page=1")
+    if not (
+        diff.get("status") == "diverged"
+        and diff.get("base_commit", {}).get("sha") == current
+        and diff.get("merge_base_commit", {}).get("sha") == base
+        and diff.get("behind_by", 0) > 0
+    ):
+        return False
+    pr = github.request(f"pulls/{number}")
+    fresh = {}
+    for row in github.request(f"commits/{head}/statuses?per_page=100"):
+        fresh.setdefault(row["context"], row)
+    return (
+        pr["state"] == "open"
+        and not pr["locked"]
+        and pr["head"]["sha"] == head
+        and pr["base"]["repo"]["full_name"] == github.REPO
+        and pr["base"]["ref"] == "main"
+        and pr["base"]["sha"] == base
+        and all(fresh.get(k) == latest[k] for k in CONTEXTS)
+        and github.request("commits/main")["sha"] == current
+    )
+
+
 def body(number, head, run, held, reasons):
     url = f"{ROOT}/actions/runs/{run}"
     entries = problems(reasons) if held else []
@@ -97,9 +125,19 @@ def notify(number, head, run, base, reasons, *, approval="", merge=""):
         and pr["head"]["sha"] == head
         and pr["base"]["repo"]["full_name"] == github.REPO
         and pr["base"]["ref"] == "main"
-        and github.request("commits/main")["sha"] == (pr["merge_commit_sha"] if resolved else base)
     ):
         return
+    current = github.request("commits/main")["sha"]
+    if current != (pr["merge_commit_sha"] if resolved else base):
+        # Only the refresh instruction can remain accurate across a base change.
+        if not (
+            pr["state"] == "open"
+            and reasons == "BASE"
+            and pr["base"]["sha"] == base
+            and all(latest[k]["state"] == "failure" for k in CONTEXTS)
+            and fell_behind(number, head, base, current, latest)
+        ):
+            return
     text = body(number, head, run, held, reasons)
     if held:
         # Leave an inspectable copy even if the comment is later edited or rejected.

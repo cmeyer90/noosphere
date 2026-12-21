@@ -35,17 +35,24 @@ class Note(unittest.TestCase):
             "base": {"ref": "main", "sha": BASE, "repo": {"full_name": github.REPO}},
         }
 
-    def send(self, keys="READING_LOCATION.VAGUE", result=None, summary="", **jobs):
+    def send(self, keys="READING_LOCATION.VAGUE", result=None, summary="", recheck=None, **jobs):
         routes = {
             "issues/7/comments?per_page=100&page=1": self.comments,
             f"commits/{HEAD}/statuses?per_page=100": self.statuses,
             "pulls/7": self.pr,
             "commits/main": {"sha": self.main},
         }
+
+        def read(endpoint):
+            if endpoint == f"compare/{self.main}...{HEAD}?per_page=1":
+                routes.update(recheck)
+                return self.diff
+            return routes[endpoint]
+
         with (
             patch.dict(os.environ, GITHUB_STEP_SUMMARY=summary),
             patch("sys.stdout", new_callable=io.StringIO) as log,
-            patch.object(github, "request", side_effect=routes.__getitem__),
+            patch.object(github, "request", side_effect=read),
             patch.object(notice, "request") as write,
         ):
             write.side_effect = result or (
@@ -156,6 +163,43 @@ class Note(unittest.TestCase):
         self.assertIn("latest main", self.send("BASE").call_args.args[2]["body"])
         self.main = "d" * 40
         self.send("BASE").assert_not_called()
+
+    def test_main_advanced_during_review(self):
+        self.main = "d" * 40
+        self.comments.append({"id": 9, "user": BOT, "body": notice.MARK + "old"})
+        self.diff = {
+            "status": "diverged",
+            "base_commit": {"sha": self.main},
+            "merge_base_commit": {"sha": BASE},
+            "behind_by": 1,
+        }
+        method, path, data = self.send("BASE", recheck={}).call_args.args
+        self.assertEqual((method, path), ("PATCH", "issues/comments/9"))
+        self.assertEqual(data["body"], notice.body(7, HEAD, 8, True, "BASE"))
+        self.send().assert_not_called()
+        for change in [
+            {"pulls/7": self.pr | {"state": "closed"}},
+            {"pulls/7": self.pr | {"head": {"sha": BASE}}},
+            {"commits/main": {"sha": BASE}},
+            {
+                f"commits/{HEAD}/statuses?per_page=100": [
+                    self.statuses[0] | {"target_url": "new"},
+                    *self.statuses,
+                ]
+            },
+        ]:
+            self.send("BASE", recheck=change).assert_not_called()
+        for key, value in [
+            ("behind_by", 0),
+            ("status", "ahead"),
+            ("merge_base_commit", {"sha": HEAD}),
+            ("base_commit", {"sha": HEAD}),
+        ]:
+            with patch.dict(self.diff, {key: value}):
+                self.send("BASE", recheck={}).assert_not_called()
+        for status in self.statuses:
+            status["state"] = "success"
+            self.send("BASE").assert_not_called()
 
     def test_isolated_job(self):
         job = (
