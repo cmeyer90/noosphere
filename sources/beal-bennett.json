@@ -4,6 +4,6 @@
     "author": "Michael A. Bennett, Imin Chen, Sander R. Dahmen and Soroosh Yazdani",
     "title": "Generalized Fermat equations: A miscellany",
     "url": "https://personal.math.ubc.ca/~bennett/BeChDaYa-IJNT-2015.pdf#page=1",
-    "locator": "International Journal of Number Theory 11 (2015), DOI 10.1142/S179304211530001X. For x^p + y^q = z^r, the abstract on page 1 specifies the signs and common factors allowed for the bases. See also Section 1, page 2, equation (1) and the statement of Beal’s conjecture."
+    "locator": "International Journal of Number Theory 11 (2015), DOI 10.1142/S179304211530001X. Page 1, abstract, first sentence on “nonzero coprime integers” x, y, z in x^p + y^q = z^r. Page 2, equation (1) and the paragraph on Beal. Check which variables must be positive and which must be coprime."
   }
 }
