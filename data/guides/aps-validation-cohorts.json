@@ -1,26 +1,26 @@
 {
   "id": "aps-validation-cohorts",
-  "answer": "The authors report two groups of cases evaluated for suspected antiphospholipid syndrome (APS). After exclusions, the first validation group had 278 cases and the second had 275. Table 4 describes the 553 cases included in the analysis.",
-  "background": "A cohort is a group studied together. The authors used 314 cases from 17 sites to help develop the rules in Phase III. They call this the derivation cohort. In Phase IV they tested the rules on two other groups, the validation cohorts.",
-  "why": "Counting every submitted case as APS would miss the purpose of the comparison. Collaborators supplied both likely and unlikely cases. Three independent experts, called adjudicators, decided how to classify the cases. Their agreement gave the study team a reference for checking the proposed rules.",
-  "evidence": "Start with the 568 cases from 29 sites in the Phase IV results. The random split gave each group 284 cases. After exclusions, Table 4 lists the adjudicators’ counts under APS and No APS. In cohort 1, 98 + 180 = 278. In cohort 2, 113 + 162 = 275. Adding the two groups gives the 553 in the caption.",
+  "answer": "The authors tested the criteria in two groups of suspected antiphospholipid syndrome (APS) cases. Both started with 284 cases. After six exclusions in the first group and nine in the second, the authors analyzed 278 and 275 cases respectively, or 553 in all.",
+  "background": "A cohort is a group studied together. The 314 cases from 17 sites in Phase III helped the authors develop the rules. They call this the derivation cohort. Phase IV used two separate groups to test the rules.",
+  "why": "A suspected case could fall under either APS or No APS in Table 4. The investigators requested a mix of likely and unlikely cases. Three independent experts called adjudicators reviewed the cases without knowing the proposed rules. Their agreed classifications let the authors check how closely the rules matched expert judgment.",
+  "evidence": "Read the Phase IV results on page 1694 alongside Table 4 on page 1697. In the first group, five cases lacked data and the adjudicators could not agree on one more. That leaves 284 − 6 = 278, matching 98 APS plus 180 No APS. In the second, nine cases lacked data. That leaves 284 − 9 = 275, matching 113 APS plus 162 No APS.",
   "connections": [
     {
       "topic": "dataset-documentation",
-      "reason": "Documenting how a dataset was assembled helps readers distinguish the 568 cases collected from the 553 that remained in the analysis. The Phase IV results explain which records the authors excluded."
+      "reason": "Recording exclusions makes a dataset easier to check. Here the reasons for excluding cases explain why two groups of equal starting size have different totals in Table 4."
     }
   ],
   "sections": [
     {
-      "heading": "What counted as a suspected case?",
-      "text": "The study allowed a clinical feature associated with APS regardless of whether an antiphospholipid antibody test was positive, negative or absent. A positive test without a clinical feature also qualified a case for review. These were the selection rules for this study.",
+      "heading": "How did the study team select cases?",
+      "text": "The team asked collaborators for 30 cases, half considered likely and half unlikely to be APS. A clinical feature linked to APS could qualify with a positive or negative antiphospholipid antibody test or no test. A positive test without such a feature could also qualify. The team then assigned cases at random to the two validation groups.",
       "cite": [
         1
       ]
     },
     {
-      "heading": "Which ages did the study cover?",
-      "text": "The age ranges in Table 4 start at 20 years in the first group and 18 in the second. The authors identify children as a group for separate research.",
+      "heading": "Which ages did the analysis cover?",
+      "text": "Table 4 reports ages of 20 to 84 years in the first group and 18 to 85 years in the second. The authors identify children as a group for further study.",
       "cite": [
         4,
         5

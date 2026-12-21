@@ -3,9 +3,9 @@
   "question": "aps/populations",
   "issue": 5,
   "kind": "summary",
-  "claim": "Table 4 of the 2023 ACR/EULAR study reports two validation cohorts drawn from cases evaluated for suspected antiphospholipid syndrome (APS). After exclusions, cohort 1 included 278 cases and cohort 2 included 275 cases, for a total of 553.",
-  "method": "Read the Phase IV overview for case selection and random assignment. Investigators asked collaborators for 30 cases, half considered likely and half unlikely to be APS. The Phase IV results report 568 cases from 29 sites, with 284 initially in each cohort. Three independent adjudicators reviewed the cases without knowing the proposed criteria. To verify the analyzed totals, add the APS and No APS counts under each cohort heading in Table 4, which reports the adjudicators’ consensus.",
-  "limits": "This check covers only the published counts for the two Phase IV cohorts. Table 4 gives age ranges of 20 to 84 years in cohort 1 and 18 to 85 years in cohort 2. These data cannot establish how well the criteria perform in children. Qualified specialist review is needed.",
+  "claim": "Barbhaiya and colleagues report two validation cohorts of suspected antiphospholipid syndrome (APS) cases. Each started with 284 cases. Six exclusions left 278 cases in cohort 1. Nine exclusions left 275 in cohort 2. Table 4 describes the 553 cases analyzed.",
+  "method": "Separate Phase III derivation from Phase IV validation. The Phase IV overview describes a request for equal numbers of likely and unlikely APS cases, followed by random assignment to two cohorts. Compare the Phase IV results with Table 4. For cohort 1, subtract five cases with incomplete data and one unresolved disagreement from 284. For cohort 2, subtract nine cases with incomplete data from 284. Check each total by adding the APS and No APS counts under that cohort in Table 4. The classifications reflect the consensus of three independent adjudicators.",
+  "limits": "The counts apply to the selected cases in this study. Table 4 describes adults in both cohorts. These data cannot establish how well the criteria perform in children. Qualified specialist review is needed.",
   "sources": [
     {
       "author": "Barbhaiya et al. · ACR/EULAR",
@@ -23,13 +23,13 @@
       "author": "Barbhaiya et al. · ACR/EULAR",
       "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
       "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=8",
-      "locator": "Results, p. 1694, Phase IV (validation), right column. See “568 potential APS cases” from 29 international sites and the initial size of each cohort."
+      "locator": "Results, p. 1694, Phase IV (validation), right column. The first paragraph reports 568 cases from 29 sites. Compare the exclusions in the next two paragraphs, “Six cases” in the first cohort and “9 subjects” in the second."
     },
     {
       "author": "Barbhaiya et al. · ACR/EULAR",
       "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
       "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=11",
-      "locator": "Table 4, p. 1697, caption, validation cohort headings, APS and No APS columns and the Age range row under Demographics."
+      "locator": "Table 4, p. 1697. Read the caption, validation cohort headings and APS and No APS counts by independent adjudicators’ consensus. Check the Age range row."
     },
     {
       "author": "Barbhaiya et al. · ACR/EULAR",
