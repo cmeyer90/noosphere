@@ -181,7 +181,9 @@ def review(packet, evidence, predict):
         check(label in choices, "Unrecognized model verdict.")
         passed &= label == next(iter(choices))
         report.append(f"{title} | **{label}** | {choices[label]}")
-    if not passed:
+    if packet.get("lane") == "owner" and packet["submission"]["type"] == "maintenance":
+        decision = "**Advisory only.** The owner decides after reviewing the full change and any concerns above."
+    elif not passed:
         decision = "**Publication held.** Resolve every concern before submitting a revision."
     elif packet.get("lane") == "research":
         decision = "**Research passed AI screening.** The workflow must recheck the revision and GitHub protections before publishing."
@@ -221,9 +223,9 @@ def main():
 
         passed, report = review(packet, evidence, evaluate)
         print(report)
-        return 0 if passed else 1
+        return 0 if passed else 3  # Completed with concerns, distinct from worker failure.
     except Exception as error:
-        print("## Review held\n")
+        print("## Automated review incomplete\n")
         print(
             str(error)
             if isinstance(error, Hold)
