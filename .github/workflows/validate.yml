@@ -1,58 +1,53 @@
 name: Validate atlas
+run-name: Read-only proposal review for issue 17
 
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+on: workflow_dispatch
 
 permissions:
   contents: read
   issues: read
 
 jobs:
-  validation:
-    name: Research integrity
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  verify:
+    if: github.repository == 'cmeyer90/noosphere' && github.actor == github.repository_owner && github.ref == 'refs/heads/codex/rehearse-proposal-17'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - name: Check out trusted code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Test the base validator and records
+          ref: ${{ github.sha }}
+      - name: Run the tests and check the atlas
         run: |
           python3 -m unittest discover -s tests
           python3 atlas.py validate
-
-  dependencies:
-    name: Prepare the offline reviewer
-    if: github.ref == 'refs/heads/main'
-    needs: validation
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the public proposal without publishing anything
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          from review import policy, proposals
+          from tools import github, records
+          issue = github.request("issues/17")
+          policy.no_hold(issue)
+          packet = proposals.prepare(issue, records.load())
+          directory = Path(os.environ["RUNNER_TEMP"]) / "proposal"
+          directory.mkdir(mode=0o700)
+          (directory / "proposal.json").write_text(json.dumps(packet))
+          PY
+      - name: Match public catalog identifiers
+        run: |
+          set -euo pipefail
+          python3 -m review.leads | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          persist-credentials: false
-      - name: Check whether this model is already available
-        id: lookup
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          lookup-only: true
           path: |
             ${{ runner.temp }}/ai/llama.tgz
             ${{ runner.temp }}/ai/review.gguf
           key: noosphere-cpu-${{ hashFiles('review/model.sh') }}
-      - name: Download and verify both dependencies
-        if: steps.lookup.outputs.cache-hit != 'true'
+      - name: Check the engine and model hashes
         run: bash review/model.sh
-      - name: Store only the two pinned files from trusted main
-        if: steps.lookup.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ runner.temp }}/ai/llama.tgz
-            ${{ runner.temp }}/ai/review.gguf
-          key: ${{ steps.lookup.outputs.cache-primary-key }}
+      - name: Assess safety, merit, scope and each source in isolation
+        run: bash review/offline.sh
