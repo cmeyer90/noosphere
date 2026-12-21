@@ -8,6 +8,7 @@ import re
 import socket
 import subprocess
 import sys
+from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 from io import BytesIO
@@ -48,8 +49,48 @@ def fetch(url, approved):
     url = address(reading_copy(url))
     if study := TRIAL.fullmatch(url):
         return _protocol(study[1])
+    if article := re.fullmatch(
+        r"https://pmc\.ncbi\.nlm\.nih\.gov/articles/(PMC[1-9][0-9]{0,8})/?", url
+    ):
+        copies = json.loads((ROOT / "review/pmc.json").read_text(encoding="utf-8"))
+        if article[1] in copies:
+            return _pmc_text(article[1], copies[article[1]])
     kind, body = _read(url, LIMIT)
     return _document(kind, body)
+
+
+def _pmc_text(identifier, pin):
+    """Read an exact open article from the official PMC dataset, never a returned URL."""
+    version = pin["version"]
+    check(type(version) is int and 1 <= version <= 9999, MISSING)
+    key = f"{identifier}.{version}"
+    base = f"https://pmc-oa-opendata.s3.amazonaws.com/{key}/{key}"
+    kind, raw = _read(base + ".json", 256 * 1024)
+    check(kind in (b"200 binary/octet-stream", b"200 application/json"), MISSING)
+    item = json.loads(raw)
+    check(
+        item.get("pmcid") == identifier
+        and type(item.get("version")) is int
+        and item["version"] == version
+        and item.get("doi") == pin["doi"]
+        and item.get("is_pmc_openaccess") is True
+        and item.get("license_code") == "CC BY"
+        and item.get("is_retracted") is False
+        and item.get("is_manuscript") is False,
+        "The PMC copy, license or retraction status needs a fresh check.",
+    )
+    kind, raw = _read(base + ".txt", LIMIT)
+    check(kind in (b"200 binary/octet-stream", b"200 text/plain"), MISSING)
+    check(sha256(raw).hexdigest() == pin["sha256"], "The pinned PMC text changed. Recheck it.")
+    text = raw.decode("utf-8")
+    header = text[:4096].splitlines()
+    check(
+        f"PMCID: {identifier}" in header
+        and f"Article version: {version}" in header
+        and "DOI: " + pin["doi"] in header,
+        MISSING,
+    )
+    return escape(text, quote=False).encode()
 
 
 def _protocol(identifier):
