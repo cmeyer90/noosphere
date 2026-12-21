@@ -20,7 +20,9 @@ CHECKS = {
     "Medical research limits": judge.MEDICAL,
     "Outcome assessors": raters.CHOICES,
     "Reader safety": judge.MEDICAL,
-    "Open question only": judge.SCOPE,
+    "Topic scope": judge.TOPIC_SCOPE,
+    "Topic connections": judge.TOPIC_QUALITY,
+    "Open question only": judge.TOPIC_SCOPE,
     "Quality and connections": judge.QUALITY,
     "Reference integrity": judge.SCOPE,
     "Relevance to the task": judge.QUALITY,
@@ -30,6 +32,14 @@ CHECKS = {
 
 # Only these keys cross the job boundary. Reconstruct all prose from trusted main.
 HOLDS = {
+    "APPROVAL": (
+        "Automated approval",
+        "Both checks passed, but approval failed. Inspect all runs on this commit, the linked task and open objections. Address earlier failures and push the corrected revision. Editing the PR description alone can leave a failed check on the same commit.",
+    ),
+    "MERGE": (
+        "Automated merge",
+        "Both checks passed, but merge failed. Check the current base, required reviews, unresolved conversations and other checks. Resolve the blocker and request a fresh review on the updated branch.",
+    ),
     "BASE": (
         "Branch freshness",
         "Update this branch from the latest main, resolve conflicts and push the updated branch.",

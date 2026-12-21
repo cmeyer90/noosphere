@@ -35,7 +35,7 @@ class Note(unittest.TestCase):
             "base": {"ref": "main", "sha": BASE, "repo": {"full_name": github.REPO}},
         }
 
-    def send(self, keys="READING_LOCATION.VAGUE", result=None, summary=""):
+    def send(self, keys="READING_LOCATION.VAGUE", result=None, summary="", **jobs):
         routes = {
             "issues/7/comments?per_page=100&page=1": self.comments,
             f"commits/{HEAD}/statuses?per_page=100": self.statuses,
@@ -56,7 +56,7 @@ class Note(unittest.TestCase):
                 }
             )
             try:
-                notice.notify(7, HEAD, 8, BASE, keys)
+                notice.notify(7, HEAD, 8, BASE, keys, **jobs)
             finally:
                 self.log = log.getvalue()
         return write
@@ -84,6 +84,35 @@ class Note(unittest.TestCase):
         self.assertEqual((method, path), ("PATCH", "issues/comments/9"))
         self.assertIn("checks_passed", data["body"])
         self.assertEqual(self.log, "")
+
+    def test_failed_publication_job_after_green_checks(self):
+        for row in self.statuses:
+            row["state"] = "success"
+        for job in ["approval", "merge"]:
+            data = self.send(**{job: "failure"}).call_args.args[2]
+            self.assertIn(f'"code": "{job.upper()}"', data["body"])
+            self.assertNotIn("checks_passed", data["body"])
+        self.statuses[0]["state"] = "failure"
+        self.assertIn(
+            '"code": "BASE"', self.send("BASE", approval="failure").call_args.args[2]["body"]
+        )
+
+    def test_only_a_verified_current_merge_resolves_a_closed_pr(self):
+        for row in self.statuses:
+            row["state"] = "success"
+        self.main = "d" * 40
+        self.pr.update(state="closed", merged=True, merged_by=BOT, merge_commit_sha=self.main)
+        self.send(merge="success").assert_not_called()
+        self.comments.append({"id": 3, "user": BOT, "body": notice.MARK})
+        self.send(merge="failure").assert_not_called()
+        method, endpoint, data = self.send(merge="success").call_args.args
+        self.assertEqual((method, endpoint), ("PATCH", "issues/comments/3"))
+        self.assertIn("checks_passed", data["body"])
+        self.pr["merged_by"] = BOT | {"id": 42}
+        self.send(merge="success").assert_not_called()
+        self.pr["merged_by"] = BOT
+        self.main = "e" * 40
+        self.send(merge="success").assert_not_called()
 
     def test_delivery_failure_keeps_a_safe_summary_and_log(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -141,4 +170,6 @@ class Note(unittest.TestCase):
         self.assertIn("statuses: read", job)
         self.assertIn("contents: read", job)
         self.assertIn("needs.report.result == 'failure'", job)
+        self.assertIn("needs.approve.result", job)
+        self.assertIn("needs.merge.result", job)
         self.assertIn("ref: ${{ github.sha }}", job)

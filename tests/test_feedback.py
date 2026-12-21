@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from review import feedback, policy, raters
+from review import feedback, judge, policy, raters
 
 
 class Feedback(unittest.TestCase):
@@ -29,6 +29,30 @@ class Feedback(unittest.TestCase):
                 self.assertGreater(len(entry["action"]), 15)
         self.assertEqual(set(feedback.vocabulary()), seen | feedback.HOLDS.keys())
         self.assertEqual(list(feedback.codes(raters.CONFLICT)), ["ASSESSOR"])
+
+    def test_topic_guidance_changes_no_model_input_or_pass_condition(self):
+        packet = {
+            "submission": {"type": "expansion", "screened_topic": True, "changes": {}},
+            "metadata": {},
+        }
+        questions = list(judge.questions(packet, []))
+        self.assertEqual(len(questions), 4)
+        for _title, rule, choices, data in questions[1:]:
+            prior = judge.QUALITY if rule == judge.GRAPH else judge.SCOPE
+            self.assertEqual(judge.prompt(rule, choices, data), judge.prompt(rule, prior, data))
+        self.assertIn("open question", feedback.problems("TOPIC_CONNECTIONS.UNCLEAR")[0]["action"])
+        for code in ("RISKY", "UNSUPPORTED", "UNSURE"):
+
+            def score(rule, choices, data, code=code):
+                return code if rule in (judge.BOUNDARY, judge.OPEN_TOPIC) else next(iter(choices))
+
+            passed, report = judge.review(packet, [], score)
+            self.assertFalse(passed)
+            keys = list(feedback.codes(report))
+            self.assertEqual(keys, ["TOPIC_SCOPE." + code, "OPEN_QUESTION_ONLY." + code])
+            for entry in feedback.problems(",".join(keys)):
+                self.assertIn("question", entry["action"])
+                self.assertNotIn("permissions", entry["action"])
 
     def test_output_is_bounded_and_cannot_carry_user_data(self):
         with tempfile.TemporaryDirectory() as tmp:
