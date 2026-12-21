@@ -4,6 +4,6 @@
     "author": "Michael A. Bennett, Imin Chen, Sander R. Dahmen and Soroosh Yazdani",
     "title": "Generalized Fermat equations: A miscellany",
     "url": "https://personal.math.ubc.ca/~bennett/BeChDaYa-IJNT-2015.pdf#page=1",
-    "locator": "Abstract, p. 1, “nonzero coprime integers”. Section 1, p. 2, equation (1) and the paragraph on Beal before Theorem 1. Compare the signs and common factors of the bases a, b, c in this equation with x, y, z in Ratcliffe and Grechuk’s survey of solved cases, equation (1.2)."
+    "locator": "International Journal of Number Theory 11 (2015), DOI 10.1142/S179304211530001X. For x^p + y^q = z^r, the abstract on page 1 specifies the signs and common factors allowed for the bases. See also Section 1, page 2, equation (1) and the statement of Beal’s conjecture."
   }
 }
