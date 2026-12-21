@@ -9,24 +9,40 @@ body:
       description: Include local names and scripts where appropriate.
     validations:
       required: true
+  - type: input
+    id: field
+    attributes:
+      label: Field ID
+      description: Use the field's filename without .json in data/fields. A new field needs maintainer review.
+      placeholder: medicine
+    validations:
+      required: true
+  - type: input
+    id: question
+    attributes:
+      label: Question ID
+      description: Choose a unique topic/question using lowercase letters, digits and hyphens.
+      placeholder: trial-outcomes/registration
+    validations:
+      required: true
   - type: textarea
     id: coverage
     attributes:
       label: Scope and connections
-      description: What belongs here? Which existing fields or topics are closest?
+      description: Define the scope and explain the connection to at least one existing topic by its title or ID.
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
       label: Sources and review
-      description: Give two reading leads and a way to check the evidence. Who should review it?
+      description: Provide two distinct public HTTPS links with reading locations. Explain the evidence standard and who should review it.
     validations:
       required: true
   - type: textarea
     id: task
     attributes:
       label: First question and task
-      description: What small investigation can someone finish and another person verify?
+      description: Put one neutral question ending in a question mark on its own line. Then describe a small task and how a second reader can check it.
     validations:
       required: true
