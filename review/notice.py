@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+from urllib.error import HTTPError
 
 from tools import github
 from tools.changes import git
@@ -15,6 +16,7 @@ from .publish import CONTEXTS, request
 MARK = "<!-- noosphere-review-v1 -->\n"
 ROOT = "https://github.com/" + github.REPO
 INVALID = "Could not confirm a current review for this pull request."
+DELIVERY_ERROR = "PR comment delivery failed. Check the workflow's pull request permission."
 
 
 def body(number, head, run, held, reasons):
@@ -85,13 +87,27 @@ def notify(number, head, run, base, reasons):
     ):
         return
     text = body(number, head, run, held, reasons)
+    if held:
+        # Leave an inspectable copy even if the comment is later edited or rejected.
+        print(text, flush=True)
+        if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(summary, "a", encoding="utf-8") as stream:
+                print(text, file=stream)
     if existing:
         if existing["body"] == text:
             return
         check(type(existing["id"]) is int and existing["id"] > 0, INVALID)
-        request("PATCH", f"issues/comments/{existing['id']}", {"body": text})
+        method, endpoint = "PATCH", f"issues/comments/{existing['id']}"
     else:
-        request("POST", f"issues/{number}/comments", {"body": text})
+        method, endpoint = "POST", f"issues/{number}/comments"
+    try:
+        result = request(method, endpoint, {"body": text})
+        check(github.actions_bot(result.get("user")), INVALID)
+        check(result["body"].replace("\r\n", "\n") == text, INVALID)
+        if existing:
+            check(result.get("id") == existing["id"], INVALID)
+    except Exception:
+        sys.exit(DELIVERY_ERROR)
 
 
 def main():
@@ -121,5 +137,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except HTTPError as error:
+        sys.exit(f"Review metadata read failed (HTTP {error.code}).")
     except Exception:
         sys.exit(INVALID)
