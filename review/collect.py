@@ -116,6 +116,17 @@ def ready(pr):
     check(not github.actions_bot(pr.get("user")), "The review bot may not approve its own PR.")
 
 
+def completion_task(packet):
+    """Refs leaves work open. Only an explicit line for the one validated task counts."""
+    if packet["lane"] != "research" or packet["submission"]["type"] not in {"finding", "expansion"}:
+        return ""
+    links = re.findall(
+        r"(?im)^(?:closes|fixes|resolves)[ \t]+#([1-9]\d*)[ \t\r]*$", packet["metadata"]["body"]
+    )
+    task = packet["task"]
+    return task if links == [task.partition("-")[0]] else ""
+
+
 def main():
     try:
         packet = collect(int(os.environ["NUMBER"]), os.environ["HEAD_REV"], os.environ["BASE_REV"])
@@ -131,6 +142,7 @@ def main():
                 print("fingerprint=" + fingerprint(packet), file=out)
                 print("kind=" + packet["submission"]["type"], file=out)
                 print("task=" + packet["task"], file=out)
+                print("complete=" + completion_task(packet), file=out)
                 print("metadata=" + fingerprint(packet["metadata"]), file=out)
         print("Verified the current head, file boundaries and change policy.")
         print(
