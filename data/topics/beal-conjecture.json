@@ -1,0 +1,23 @@
+{
+  "id": "beal-conjecture",
+  "field": "mathematics",
+  "title": "Beal’s conjecture",
+  "aliases": [
+    "Beal conjecture",
+    "Tijdeman–Zagier conjecture",
+    "Tijdeman-Zagier conjecture"
+  ],
+  "summary": "Suppose two powers add up to a third. Which numbers may serve as the bases, the numbers raised to those powers? A reader can compare the assumptions beside each equation with the wording of Beal’s conjecture.",
+  "questions": [
+    {
+      "id": "beal-conjecture/signs",
+      "text": "What restrictions do “Generalized Fermat equations: A miscellany” and “Generalized Fermat equation: A survey of solved cases” place on the signs and common factors of the bases?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "primes",
+      "reason": "Which primes, if any, divide all three bases? Looking for a prime on all three lists of divisors gives readers a way to test a proposed example against each paper’s conditions."
+    }
+  ]
+}
