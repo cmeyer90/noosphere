@@ -4,11 +4,10 @@
   "title": "Beal’s conjecture",
   "aliases": [
     "Beal conjecture",
-    "Beal's conjecture",
     "Tijdeman–Zagier conjecture",
     "Tijdeman-Zagier conjecture"
   ],
-  "summary": "In 3³ + 6³ = 3⁵, the bases are 3, 6 and 3. The raised numbers are the exponents. To compare two earlier papers with Theorem 1.1 of OpenAI’s December 14, 2026 preprint on Beal’s conjecture, start with the rules for choosing the bases when each exponent is at least three.",
+  "summary": "In a power such as 6³, the base is 6 and the exponent is 3. When two powers add up to a third and each exponent is at least three, what assumptions do the authors make about the three bases?",
   "questions": [
     {
       "id": "beal-conjecture/signs",
@@ -18,7 +17,7 @@
   "links": [
     {
       "topic": "primes",
-      "reason": "Euclid’s argument asks whether a prime divisor appears on a list of primes. Here, list the prime divisors of each base in the example and look for a prime that appears on all three lists."
+      "reason": "The Prime numbers topic explains how to reason about divisibility. Comparing the prime divisors of the three bases helps a reader check what each paper means by a common factor."
     }
   ]
 }
