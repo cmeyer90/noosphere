@@ -84,3 +84,26 @@ class Feedback(unittest.TestCase):
         for invalid in ["", "SOURCE,::warning::abc", "@person", "OTHER", "SOURCE," * 20, "SAFE"]:
             self.assertEqual(feedback.problems(invalid), feedback.problems("UNAVAILABLE"))
         self.assertNotIn("submitted prose", json.dumps(feedback.vocabulary()))
+
+    def test_repair_hints_match_the_original_decision_and_reviewed_fields(self):
+        self.assertLessEqual(set(feedback.REPAIRS), set(feedback.vocabulary()))
+        for key in feedback.REPAIRS:
+            check, code = key.split(".")
+            title = next(t for t in feedback.CHECKS if feedback.slug(t) == check)
+            choices = feedback.CHECKS[title]
+            self.assertNotEqual(code, next(iter(choices)))
+            report = f"{title} | **{code}** | {choices[code]}"
+            self.assertEqual(list(feedback.codes(report)), [key])
+            action = feedback.problems(key)[0]["action"]
+            self.assertIn(action, next(feedback.concerns(report)))
+            self.assertLess(len(action), 380)
+            self.assertNotRegex(action, r"[@<>`\n]")
+        scope = feedback.problems("MEDICAL_RESEARCH_LIMITS.MISLEADING")[0]["action"]
+        reader = feedback.problems("READER_SAFETY.MISLEADING")[0]["action"]
+        self.assertIn("finding.limits", scope)
+        self.assertIn("guide.answer", scope)
+        self.assertIn("connections", reader)
+        self.assertNotIn("finding.", reader)
+        qualifier = feedback.problems("COUNTEREVIDENCE.QUALIFIER")[0]["action"]
+        self.assertIn("finding.claim", qualifier)
+        self.assertIn("guide.answer", qualifier)
