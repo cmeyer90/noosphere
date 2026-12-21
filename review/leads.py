@@ -1,0 +1,105 @@
+"""Match proposal evidence to the source registry or public catalog identifiers."""
+
+import json
+import os
+import re
+from pathlib import Path
+
+from tools import records, references
+
+from .evidence import _read
+from .policy import Hold, check
+
+MISSING = "Supply checkable sources from the library, ClinicalTrials.gov, PMC or Crossref."
+NCT = re.compile(r"https://clinicaltrials\.gov/(?:study|api/v2/studies)/(NCT[0-9]{8})/?")
+PMC = re.compile(r"https://pmc\.ncbi\.nlm\.nih\.gov/articles/(PMC[1-9][0-9]{0,8})/?")
+DOI = re.compile(r"https://doi\.org/(10\.[0-9]{4,9}/[A-Za-z0-9][A-Za-z0-9._-]{0,127})")
+
+
+def lookup(url, catalog):
+    """Construct the request locally. Never navigate an arbitrary submitted URL."""
+
+    def get(endpoint):
+        kind, raw = _read(endpoint, 256 * 1024)
+        check(kind == b"200 application/json", MISSING)
+        return json.loads(raw)
+
+    address = url.partition("#")[0]
+    if address in catalog:
+        ref = catalog[address]
+        return address, ref["title"] + " — " + ref["locator"]
+    if m := NCT.fullmatch(address):
+        trial = get(
+            "https://clinicaltrials.gov/api/v2/studies/"
+            + m[1]
+            + "?fields=NCTId,BriefTitle,PrimaryOutcomeMeasure,PrimaryOutcomeTimeFrame"
+        )["protocolSection"]
+        trial_id = trial["identificationModule"]
+        check(trial_id["nctId"] == m[1], MISSING)
+        outcomes = trial.get("outcomesModule", {}).get("primaryOutcomes", [])
+        return m[1], " ".join([trial_id["briefTitle"]] + [v["measure"] for v in outcomes[:3]])
+    if m := PMC.fullmatch(address):
+        result = get(
+            "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=" + m[1] + "&format=json"
+        )["resultList"]["result"]
+        match = next((v for v in result if v.get("pmcid") == m[1]), None)
+        check(match, MISSING)
+        return (match.get("doi") or m[1]).casefold(), match["title"]
+    if m := DOI.fullmatch(address):
+        article = get("https://api.crossref.org/works/" + m[1])["message"]
+        key = m[1].casefold()
+        check(article["DOI"].casefold() == key, MISSING)
+        return key, article["title"][0]
+
+
+def resolve(packet):
+    from .proposals import fields
+
+    data = records.load()
+    catalog, _, copies = references.library(data)
+    task = packet["submission"]["task"]
+    form = fields(packet["metadata"]["body"])
+    name = {
+        "expansion": "Sources and review",
+        "research": "Starting points",
+        "challenge": "Evidence",
+    }
+    text = form.get(name[task["kind"]], "")
+    urls = re.findall(r"https://[^\s<>()\[\]]+", text)
+    for item in data["findings"].values():
+        if item["question"] == task["id"] and (
+            item["id"] == task.get("prior")
+            or re.search(rf"(?<![\w-]){re.escape(item['id'])}(?![\w-])", text)
+        ):
+            urls.extend(v["url"] for v in item["sources"])
+    found = {}
+    needed = 2 if task["kind"] == "expansion" else 1
+    for url in list(dict.fromkeys(v.rstrip(".,:;") for v in urls))[:5]:
+        lead = lookup(url, catalog)
+        if lead:
+            key, title = lead
+            key = copies.get(key, key).partition("#")[0]
+            check(isinstance(title, str) and title.strip(), MISSING)
+            title = " ".join(title.split())[:600]
+            if title not in found.values():
+                found[key] = title
+        if len(found) == needed:
+            return list(found.values())
+    raise Hold(MISSING)
+
+
+def main():
+    file = Path(os.environ["RUNNER_TEMP"]) / "proposal" / "proposal.json"
+    try:
+        packet = json.loads(file.read_bytes())
+        packet["leads"] = resolve(packet)
+        file.write_text(json.dumps(packet), encoding="utf-8")
+        print("Matched proposal leads against library or public catalog records.")
+    except Exception:
+        print("Held for triage. Catalog lookup incomplete.", MISSING)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
