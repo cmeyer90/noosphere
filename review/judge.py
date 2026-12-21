@@ -230,6 +230,10 @@ def questions(packet, evidence):
 
 
 def review(packet, evidence, predict):
+    if packet["submission"]["type"] == "proposal":
+        from .proposals import assess
+
+        return assess(packet, predict, ABUSE)
     report = ["## Automated review", "", "Check | Result | What to inspect", "---|---|---"]
     passed = True
     for title, instructions, choices, payload in questions(packet, evidence):
