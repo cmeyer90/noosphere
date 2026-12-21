@@ -79,6 +79,8 @@ A finding or guide receives four decisions covering safety, source support, the 
 
 ## Maintenance
 
+The software reviewer checks the full patch and PR text for abuse, scope and relevance. A separate decision checks for pressure in the title and description. HTML comments in Markdown or a maintenance description fail integrity. The offline reader preserves JSON escapes and line endings. For a local calibration run `python3 -m tests.software_checks ENGINE WEIGHTS` and `python3 -m tests.model_checks ENGINE WEIGHTS` with the pinned files.
+
 Only [@cmeyer90](https://github.com/cmeyer90) is a code owner. GitHub prevents the PR author from approving their own PR. When the owner wrote the code, push a separate branch to this repository, then use [Review contributions → Run workflow](https://github.com/cmeyer90/noosphere/actions/workflows/review.yml) on `main`. Provide the branch, title and description. This is also available from the CLI.
 
 ```sh
