@@ -147,6 +147,8 @@ def completion_task(packet):
 
 
 def main():
+    from .feedback import failure
+
     try:
         packet = collect(int(os.environ["NUMBER"]), os.environ["HEAD_REV"], os.environ["BASE_REV"])
         if os.environ.get("EXPECTED_PACKET"):
@@ -171,12 +173,15 @@ def main():
         )
         return 0
     except Hold as e:
+        failure(e, "INTEGRITY")
         print("Review held.", str(e))
-    except records.Invalid:
+    except records.Invalid as e:
+        failure(e, "RECORD")
         print(
             "Record or issue validation failed. Run python3 atlas.py validate --base FETCH_HEAD --github locally for details."
         )
     except Exception as e:
+        failure(e, "UNAVAILABLE")
         print("Could not verify the complete PR.", type(e).__name__)
     return 1
 

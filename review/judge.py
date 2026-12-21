@@ -10,7 +10,7 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
-from . import registration, software
+from . import raters, registration, software
 from .evidence import excerpts
 from .policy import Hold, check
 
@@ -282,6 +282,7 @@ def questions(packet, evidence):
             yield "AI methods review", CLINICAL if medical else SPECIALIST, METHODS, full
             if medical:
                 yield "Medical research limits", MEDICAL_SCOPE, MEDICAL, full
+                yield from raters.question(f, guide_text(change["reader_guide"]), evidence)
                 yield "Reader safety", READER_SAFETY, MEDICAL, guide_text(change["reader_guide"])
     else:
         yield "Scope and integrity", BOUNDARY, SCOPE, data

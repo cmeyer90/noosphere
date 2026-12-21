@@ -29,6 +29,10 @@ else
     echo 'Offline review unavailable. Check the isolated worker and retry.' >> "$GITHUB_STEP_SUMMARY"
     exit 1
 fi
+# Emit only known descriptions of failed decisions. Keep the original exit code.
+if [[ "$result" != 0 ]]; then
+    python3 -m review.feedback "$RUNNER_TEMP/decision" || echo 'See the run summary.'
+fi
 case "$result" in
     0) echo 'verdict=clear' >> "$GITHUB_OUTPUT" ;;
     3) echo 'verdict=concerns' >> "$GITHUB_OUTPUT" ;;

@@ -105,6 +105,9 @@ jobs:
       complete: ${{ steps.inspect.outputs.complete }}
       ai: ${{ steps.classify.outcome }}
       verdict: ${{ steps.classify.outputs.verdict }}
+      reasons: >-
+        ${{ steps.recheck.outputs.reasons || steps.inspect.outputs.reasons ||
+            steps.sources.outputs.reasons || steps.classify.outputs.reasons }}
     steps:
       - name: Use the trusted base only
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -127,6 +130,7 @@ jobs:
           mkdir -m 700 "$RUNNER_TEMP/proposal"
           python3 -m review.collect "$RUNNER_TEMP/proposal/proposal.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Retrieve bounded public evidence
+        id: sources
         run: |
           set -euo pipefail
           python3 -m review.evidence "$RUNNER_TEMP/proposal" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -330,3 +334,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/dispatches" -f ref=main
+
+  feedback:
+    name: Explain review results to the contributor
+    needs: [pending, audit, report]
+    if: >-
+      !cancelled() && needs.pending.result == 'success' &&
+      (needs.report.result == 'success' || needs.report.result == 'failure')
+    concurrency:
+      group: feedback-${{ needs.pending.outputs.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      statuses: read
+      # Comments on a PR use the Issues API with the PR permission.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Explain a hold or update the existing bot comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.pending.outputs.number }}
+          HEAD_REV: ${{ needs.pending.outputs.head }}
+          REASONS: ${{ needs.audit.outputs.reasons }}
+          AI: ${{ needs.audit.outputs.ai }}
+        run: python3 -m review.notice

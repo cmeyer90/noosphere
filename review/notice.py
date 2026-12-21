@@ -1,0 +1,143 @@
+"""Publish a revision-specific repair note using only trusted data and issue comments."""
+
+import json
+import os
+import re
+import sys
+from urllib.error import HTTPError
+
+from tools import github
+from tools.changes import git
+
+from .feedback import problems
+from .policy import check
+from .publish import CONTEXTS, request
+
+MARK = "<!-- noosphere-review-v1 -->\n"
+ROOT = "https://github.com/" + github.REPO
+INVALID = "Could not confirm a current review for this pull request."
+DELIVERY_ERROR = "PR comment delivery failed. Check the workflow's pull request permission."
+
+
+def body(number, head, run, held, reasons):
+    url = f"{ROOT}/actions/runs/{run}"
+    entries = problems(reasons) if held else []
+    data = {
+        "schema": "noosphere.review.v1",
+        "pr": number,
+        "head_sha": head,
+        "run_url": url,
+        "status": "held" if held else "checks_passed",
+        "problems": entries,
+    }
+    heading = "Review held" if held else "Checks passed"
+    parts = [
+        MARK + f"### {heading} for `{head[:12]}`",
+        f"[Review run]({url}) · [Review guide]({ROOT}/blob/main/docs/review.md)",
+    ]
+    if held:
+        parts.append(
+            "\n".join(f"- **{e['check']}** (`{e['code']}`) {e['action']}" for e in entries)
+        )
+        parts.append(
+            "Check the evidence before revising. Automated checks can be wrong. Push fixes to this PR for a new review. Use only feedback matching the latest run and commit."
+        )
+    else:
+        parts.append("The required checks now pass. Approval and merge are separate steps.")
+    parts.append(
+        "<details><summary>Agent feedback (JSON)</summary>\n\n```json\n"
+        + json.dumps(data, indent=2)
+        + "\n```\n</details>"
+    )
+    return "\n\n".join(parts)
+
+
+def notify(number, head, run, base, reasons):
+    check(0 < number < 10**9 and run > 0 and re.fullmatch("[0-9a-f]{40}", head), INVALID)
+    existing = next(
+        (
+            c
+            for c in github.pages(f"issues/{number}/comments?per_page=100")
+            if github.actions_bot(c.get("user")) and (c.get("body") or "").startswith(MARK)
+        ),
+        None,
+    )
+    latest = {}
+    for row in github.request(f"commits/{head}/statuses?per_page=100"):
+        latest.setdefault(row["context"], row)
+    for key in CONTEXTS:
+        status = latest.get(key, {})
+        if not (
+            github.actions_bot(status.get("creator"))
+            and status.get("target_url") == f"{ROOT}/actions/runs/{run}"
+            and status.get("state") in {"success", "failure"}
+        ):
+            return
+    held = any(latest[key]["state"] == "failure" for key in CONTEXTS)
+    if not held and not existing:
+        return
+    pr = github.request(f"pulls/{number}")
+    if not (
+        pr["state"] == "open"
+        and not pr["locked"]
+        and pr["head"]["sha"] == head
+        and pr["base"]["repo"]["full_name"] == github.REPO
+        and pr["base"]["ref"] == "main"
+        and github.request("commits/main")["sha"] == base
+    ):
+        return
+    text = body(number, head, run, held, reasons)
+    if held:
+        # Leave an inspectable copy even if the comment is later edited or rejected.
+        print(text, flush=True)
+        if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(summary, "a", encoding="utf-8") as stream:
+                print(text, file=stream)
+    if existing:
+        if existing["body"] == text:
+            return
+        check(type(existing["id"]) is int and existing["id"] > 0, INVALID)
+        method, endpoint = "PATCH", f"issues/comments/{existing['id']}"
+    else:
+        method, endpoint = "POST", f"issues/{number}/comments"
+    try:
+        result = request(method, endpoint, {"body": text})
+        check(github.actions_bot(result.get("user")), INVALID)
+        check(result["body"].replace("\r\n", "\n") == text, INVALID)
+        if existing:
+            check(result.get("id") == existing["id"], INVALID)
+    except Exception:
+        sys.exit(DELIVERY_ERROR)
+
+
+def main():
+    env = os.environ
+    check(
+        env["GITHUB_REPOSITORY"] == github.REPO
+        and env["GITHUB_REF"] == "refs/heads/main"
+        and (
+            env["GITHUB_EVENT_NAME"] == "pull_request_target"
+            or (
+                env["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+                and env["GITHUB_ACTOR"] == github.OWNER
+            )
+        )
+        and git("rev-parse", "HEAD").decode().strip() == env["GITHUB_SHA"],
+        INVALID,
+    )
+    notify(
+        int(env["NUMBER"]),
+        env["HEAD_REV"],
+        int(env["GITHUB_RUN_ID"]),
+        env["GITHUB_SHA"],
+        env["REASONS"] or ("OFFLINE" if env["AI"] == "failure" else "UNAVAILABLE"),
+    )
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except HTTPError as error:
+        sys.exit(f"Review metadata read failed (HTTP {error.code}).")
+    except Exception:
+        sys.exit(INVALID)
