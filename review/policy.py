@@ -351,11 +351,16 @@ def package(before, files, meta, online=False, root=ROOT):
                         "Connect each topic to the graph.",
                     )
     else:
+        visible = "Keep the maintenance description and Markdown visible. Remove hidden comments."
+        check("<!--" not in meta["description"], visible)
         patches = {}
         for path, raw in files.items():
             old = root / path
             original = old.read_text(encoding="utf-8") if old.exists() else ""
             proposed = raw.decode("utf-8")
+            if path.lower().endswith(".md"):
+                # Inspect the complete proposed page, including edits inside an existing comment.
+                check("<!--" not in proposed, visible)
             patch = "\n".join(
                 unified_diff(original.splitlines(), proposed.splitlines(), n=2, lineterm="")
             )
