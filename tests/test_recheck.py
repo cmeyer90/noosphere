@@ -7,7 +7,7 @@ from tests.test_raters import TEXT, example
 class Recheck(unittest.TestCase):
     def test_supplement(self):
         row = {"passages": ["Primary result."], "additional_context": "Correction."}
-        docs = ["Primary result." + " more" * 400 + " As a limitation, follow-up was short."]
+        docs = ["Test limitations." + " more" * 400 + " As a limitation, follow-up was short."]
         evidence.supplement([{"locator": "Results and limitations"}], docs, [row])
         self.assertIn("follow-up was short", row["locator_context"])
         self.assertEqual(row["passages"], ["Primary result."])

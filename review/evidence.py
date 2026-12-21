@@ -356,6 +356,8 @@ def supplement(refs, documents, rows):
             break
         locator = ref["locator"]
         marks = re.findall(r'["“]([^"”]{5,120})["”]', locator)
+        if "limitation" in locator.lower():
+            marks.append("as a limitation")
         marks += re.findall(r"\b(limitation|conclusion|\d{2,3})s?\b", locator, re.I)
         for mark in marks:
             match = re.search(r"\b" + re.escape(mark) + r"s?\b", text, re.I)
