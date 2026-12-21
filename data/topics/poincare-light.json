@@ -1,17 +1,15 @@
 {
   "id": "poincare-light",
   "field": "physics",
-  "title": "Electron mass in a model of circulating light",
+  "title": "Electron mass measurements",
   "aliases": [
     "Poincaré homology sphere",
     "Poincare homology sphere",
-    "Poincaré dodecahedral space",
     "sphère d’homologie de Poincaré",
     "light and matter",
-    "electron rest energy",
     "hydrogenlike ions"
   ],
-  "summary": "How close are the three estimates of electron mass? Compare row 4 on page 2 of the 2026 preprint about light on the Poincaré homology sphere with equation (5) in the study by Sturm and colleagues and equation (14) in the study by Zatorski and colleagues.",
+  "summary": "The light model here is a hypothesis about light circulating on the Poincaré homology sphere. Does it yield an independent estimate of the electron mass at all? If so, how could we test it against measurements on ions with a single electron?",
   "questions": [
     {
       "id": "poincare-light/electron-energy",
@@ -21,7 +19,7 @@
   "links": [
     {
       "topic": "spectroscopy",
-      "reason": "Suppose one table gives the wavelengths of two sodium lines in nanometers and another uses angstroms. Put both tables in the same units before comparing each line. For the electron, try expressing all three estimates in atomic mass units and note which uncertainties are reported."
+      "reason": "Suppose one table gives the wavelengths of two sodium lines in nanometers and another uses angstroms. Put both tables in the same units before comparing each line. For the electron, check which values can be expressed in atomic mass units and note any reported uncertainties."
     }
   ]
 }
