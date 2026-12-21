@@ -26,7 +26,7 @@ sudo -n unshare --net -- /usr/bin/setpriv --reuid=nobody --regid=nogroup \
 if [[ -s "$RUNNER_TEMP/decision" ]]; then
     head -c 4096 "$RUNNER_TEMP/decision" >> "$GITHUB_STEP_SUMMARY"
 else
-    echo 'Offline review unavailable. Check the isolated worker and retry.' >> "$GITHUB_STEP_SUMMARY"
+    echo 'Offline review unavailable. Check the isolated worker and retry.' | tee -a "$GITHUB_STEP_SUMMARY"
     exit 1
 fi
 # Emit only known descriptions of failed decisions. Keep the original exit code.

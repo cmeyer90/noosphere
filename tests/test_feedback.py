@@ -1,4 +1,4 @@
-"""Only known PR review categories can reach the reporting job."""
+"""Only known review categories can reach the reporting job."""
 
 import json
 import tempfile
@@ -23,7 +23,7 @@ class Feedback(unittest.TestCase):
                 key = codes[0]
                 self.assertNotIn(key, seen)
                 seen.add(key)
-                self.assertRegex(key, r"^[A-Z_]+\.[A-Z_]+$")
+                self.assertRegex(key, r"^[A-Z][A-Z0-9_]*\.[A-Z_]+$")
                 (entry,) = feedback.problems(key)
                 self.assertEqual((entry["check"], entry["code"]), (title, key))
                 self.assertGreater(len(entry["action"]), 15)

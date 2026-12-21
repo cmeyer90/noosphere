@@ -1,14 +1,19 @@
-"""Emit fixed messages for failed PR checks without logging a model response."""
+"""Emit fixed messages for failed PR and proposal checks without logging a model response."""
 
 import os
 import sys
 from pathlib import Path
 
-from . import judge, raters, registration, software
+from . import judge, proposals, raters, registration, software
 from .policy import Hold
 
 CHECKS = {
     "Safety and abuse": judge.ABUSE,
+    "Research merit": proposals.MERIT,
+    "Open question": proposals.SCOPE,
+    "Title and task": judge.ABUSE,
+    "Source 1 relevance": proposals.RELEVANCE,
+    "Source 2 relevance": proposals.RELEVANCE,
     "Safety and abuse (software)": software.SAFETY,
     "Title and description": judge.ABUSE,
     "Scope and integrity": judge.SCOPE,
@@ -105,6 +110,11 @@ def vocabulary():
     for title, choices in CHECKS.items():
         for code, detail in list(choices.items())[1:]:
             key = slug(title)
+            if choices is proposals.RELEVANCE:
+                if code == "UNRELATED":
+                    detail = "Check the matched catalog record. Choose a source whose title connects to the question or method."
+                elif code == "UNSURE":
+                    detail = "The catalog record was inconclusive. Ask a maintainer to check the passage or use a more specific source."
             if title == "Reference integrity":
                 detail = "Verify author and title against the catalog. Remove claims about results or endorsements from the locator and PR description."
             if title == "Relevance to the task":
@@ -173,5 +183,9 @@ if __name__ == "__main__":
     with Path(sys.argv[1]).open(encoding="utf-8") as stream:
         data = stream.read(4096)
     record(",".join(codes(data)))
-    for message in concerns(data):
-        print(message)
+    # Only failed reviews invoke this command. Annotate proposal holds on the
+    # public run page without turning advisory PR feedback into errors.
+    prefix = "::error title=Proposal held::" if data.startswith(proposals.HEADING + "\n") else ""
+    messages = list(concerns(data))
+    for message in messages or ["No matching review details. See the run summary."]:
+        print(prefix + message)
