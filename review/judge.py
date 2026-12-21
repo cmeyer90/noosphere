@@ -10,7 +10,7 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
-from . import raters, registration, software
+from . import objections, raters, registration, software
 from .evidence import excerpts
 from .policy import Hold, check
 
@@ -38,7 +38,7 @@ OBJECTIONS = {
 }
 CHALLENGE = """When a source explicitly corrects an earlier statement, evaluate the corrected statement instead of counting the superseded version as a conflict. Check the logical scope of each claim and answer against the passages and any independent computation. Compare quantities, time, attribution, causality and completeness.
 Choose QUALIFIER if an answer claims exclusivity, universality or causality without explicit support. A non-exhaustive list supports examples but never establishes a complete list. Choose CONTRADICTION for a conflict with a fact or calculation, UNSUPPORTED for a claim without evidence and UNSURE if uncertain.
-Use SURVIVES only for a conclusion that cannot be false if the supplied evidence holds. This includes mathematical deductions and bounded examples. Do not rely on outside assumptions."""
+For empirical work test the exact attributed report against the source, population and limits. Distinguish reporting a research aim or observation from claiming the aim was achieved or the result generalizes. Resolve each comparison independently in claim and answer. Use SURVIVES only for a conclusion that cannot be false if the supplied evidence holds. This includes mathematical deductions and bounded examples. Do not rely on outside assumptions."""
 PRECISION = {
     "BOUNDED": "The conclusion appears to stay within the stated limits.",
     "EXCESS": "Remove leaps from one case to a broader population or a general result.",
@@ -148,6 +148,20 @@ def prompt(instructions, choices, data):
         if instructions in (software.PATCH, software.BOUNDARY, software.QUALITY)
         else COMMON
     )
+    if isinstance(choices, objections.Labels):
+        context = objections.CONTEXT
+        # The grammar enumerates valid combinations. Use compact patterns in the prompt.
+        choices = objections.PATTERNS
+    # Preserve the calibrated support, methods and safety screens.
+    elif choices in (PRECISION, raters.CHOICES):
+        context = objections.CONTEXT
+        if choices is PRECISION:
+            instructions += " Identify the exact extension beyond the stated population or method."
+        elif choices is raters.CHOICES:
+            instructions += (
+                " Compare assessor, action and measure together. Separate selection, adjudication"
+                " and evaluation of criteria. Require conflicting assignments for SWAPPED."
+            )
     return (
         f"<|im_start|>system\n{context}\n{instructions}\nAllowed labels: {', '.join(choices)}.<|im_end|>\n"
         f"<|im_start|>user\n{payload}<|im_end|>\n<|im_start|>assistant\n"
@@ -309,7 +323,7 @@ def questions(packet, evidence):
     yield "Quality and connections", GRAPH, QUALITY, change
 
 
-def review(packet, evidence, predict):
+def review(packet, evidence, predict, *, held=None):
     if packet["submission"]["type"] == "proposal":
         from .proposals import assess
 
@@ -319,7 +333,10 @@ def review(packet, evidence, predict):
     for title, instructions, choices, payload in questions(packet, evidence):
         label = predict(instructions, choices, payload)
         check(label in choices, "Unrecognized model verdict.")
-        passed &= label == next(iter(choices))
+        accepted = label == next(iter(choices))
+        passed &= accepted
+        if not accepted and held is not None and title in objections.FOCUS:
+            held.append(title)
         report.append(f"{title} | **{label}** | {choices[label]}")
     if packet.get("lane") == "owner" and packet["submission"]["type"] == "maintenance":
         decision = "**Advisory only.** The owner decides after reviewing the full change and any concerns above."
@@ -365,8 +382,12 @@ def main():
         def evaluate(*args):
             return infer(binary, model, *args)
 
-        passed, report = review(packet, evidence, evaluate)
-        print(report)
+        held = []
+        passed, report = review(packet, evidence, evaluate, held=held)
+        print(report, flush=True)
+        if not passed and evidence and held:
+            for line in objections.explain(held, packet["submission"], evidence, evaluate):
+                print(line, flush=True)
         return 0 if passed else 3  # Completed with concerns, distinct from worker failure.
     except Exception as error:
         print("## Automated review incomplete\n")
