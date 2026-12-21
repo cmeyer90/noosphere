@@ -1,6 +1,8 @@
 """Exercise the trusted approval and merge jobs against simulated GitHub state."""
 
+import base64
 import os
+import tempfile
 import unittest
 from contextlib import ExitStack, redirect_stdout
 from dataclasses import replace
@@ -8,9 +10,10 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from review import audit, collect, complete, judge, policy, propose, publish
+from review import audit, collect, complete, evidence, judge, policy, propose, publish
 from tests.test_atlas import corpus
-from tests.test_review import GUIDE, META, PATH, blob, files
+from tests.test_review import GUIDE, META, PATH, blob, files, raw
+from tests.test_source_catalog import packet as source_packet
 from tools import github
 
 BOT = {"id": 41898282, "login": "github-actions[bot]", "type": "Bot"}
@@ -18,6 +21,7 @@ AUTHOR = {"id": 32, "login": "researcher", "type": "User"}
 HEAD, BASE, OTHER = "a" * 40, "b" * 40, "c" * 40
 META_FIELDS = {"title": META["title"], "body": META["description"]}
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE = "sources/study.json"
 
 
 class Boundaries(unittest.TestCase):
@@ -27,6 +31,7 @@ class Boundaries(unittest.TestCase):
         for kind, paths in [
             ("finding", [PATH, GUIDE]),
             ("guide", [GUIDE]),
+            ("source", [SOURCE]),
             ("expansion", [topic]),
             ("expansion", [field, topic]),
         ]:
@@ -42,7 +47,7 @@ class Boundaries(unittest.TestCase):
             ".github/CODEOWNERS",
             ".github/workflows/review.yml",
             "review/publish.py",
-            "sources/example.json",
+            "sources/nested/example.json",
             "site/app.js",
             "tools/records.py",
             "AGENTS.md",
@@ -66,10 +71,15 @@ class Boundaries(unittest.TestCase):
             ("guide", [GUIDE, GUIDE]),
             ("expansion", [GUIDE]),
             ("maintenance", [GUIDE]),
+            ("source", [SOURCE, "sources/other.json"]),
+            ("source", [SOURCE, GUIDE]),
         ]:
             self.assertFalse(collect.research_only(kind, paths))
 
     def test_operation_count_rename_and_replacement(self):
+        for status in ("removed", "renamed", "modified"):
+            with self.assertRaises(policy.Hold):
+                publish.check_files("source", [{"filename": SOURCE, "status": status}], 1)
         guide = {"filename": GUIDE, "status": "added"}
         for change in [{"status": "removed"}, {"status": "renamed"}, {"previous_filename": "a"}]:
             with self.assertRaises(policy.Hold):
@@ -113,6 +123,22 @@ class Boundaries(unittest.TestCase):
         self.assertIn("pages.yml/dispatches", job("refresh"))
         self.assertIn("-f ref=main", job("refresh"))
         self.assertIn("statuses: read", (ROOT / ".github/workflows/pages.yml").read_text())
+
+    def test_public_source_check(self):
+        packet = source_packet("https://example.org/study#page=2") | {"lane": "research"}
+        with tempfile.TemporaryDirectory() as folder, patch.object(evidence, "_read") as read:
+            read.return_value = b"302 text/html", b"redirect"
+            with self.assertRaises(policy.Hold):
+                evidence.download(packet, Path(folder))
+            read.return_value = b"200 text/html", b"Access denied. " * 30
+            evidence.download(packet, Path(folder))
+            with self.assertRaises(policy.Hold):
+                evidence.excerpts(packet, Path(folder))
+            read.return_value = b"200 text/plain", b"Trial design and primary outcomes. " * 10
+            evidence.download(packet, Path(folder))
+            read.assert_called_with("https://example.org/study", evidence.LIMIT)
+            evidence.excerpts(packet, Path(folder))
+            self.assertFalse(packet["references"])
 
     def test_medical_research_requires_an_additional_decision(self):
         packet = policy.package(corpus(), files(), META)
@@ -285,6 +311,52 @@ class Publication(unittest.TestCase):
         self.assertEqual((body["sha"], body["merge_method"]), (HEAD, "squash"))
         self.assertNotIn(self.pr["title"], body["commit_title"])
 
+    def test_contributor_source_approval_merge_and_task_recheck(self):
+        item = source_packet("https://example.org/paper")["submission"]["registration"]
+        data = raw(item | {"task": 1})
+        self.api["git/blobs/" + HEAD] = dict(
+            sha=HEAD, encoding="base64", content=base64.b64encode(data).decode()
+        )
+        self.pr.update(body="Refs #1", changed_files=1)
+        self.pr["head"]["repo"] = {"full_name": "researcher/fork"}
+        self.api["pulls/16/files?per_page=100"] = [{"filename": SOURCE, "status": "added"}]
+        self.api[f"compare/{BASE}...{HEAD}?per_page=1"] = {
+            "status": "ahead",
+            "merge_base_commit": {"sha": BASE},
+        }
+
+        def inspect():
+            with (
+                patch.object(collect, "git", return_value=BASE.encode()),
+                patch.object(collect, "manifest", side_effect=[{}, {SOURCE: blob(SOURCE, data)}]),
+                patch.object(collect.records, "load", return_value=corpus()),
+            ):
+                return collect.collect(16, HEAD, BASE)
+
+        with patch.dict(self.pr, user=BOT, head={"sha": HEAD, "repo": {"full_name": github.REPO}}):
+            self.assertEqual(inspect()["lane"], "owner")
+        for body in ("Refs #1\nRefs #2", "Refs #1\nCloses: #1"):
+            with patch.dict(self.pr, body=body), self.assertRaises(policy.Hold):
+                inspect()
+        packet = inspect()
+        self.assertEqual(packet["lane"], "research")
+        self.assertEqual(collect.completion_task(packet), "")
+        rev = replace(
+            self.rev,
+            kind="source",
+            task=packet["task"],
+            metadata=policy.fingerprint(packet["metadata"]),
+        )
+        self.write.return_value = self.approval
+        publish.approve(rev)
+        self.reviews.append(self.approval)
+        with patch.dict(self.task, state="closed"), self.assertRaises(policy.Hold):
+            publish.merge(rev)
+        self.assertEqual(self.write.call_count, 1)
+        self.write.return_value = {"merged": True, "sha": OTHER}
+        publish.merge(rev)
+        self.assertEqual(self.write.call_args.args[2]["sha"], HEAD)
+
     def test_only_the_reviewed_closing_line_can_request_completion(self):
         packet = {
             "submission": {"type": "finding"},
@@ -436,7 +508,7 @@ class Publication(unittest.TestCase):
             {"head": BASE},
             {"head": "invalid"},
             {"kind": "maintenance"},
-            {"kind": "source"},
+            {"kind": "source", "task": "none"},
             {"run": 0},
             {"number": -1},
             {"task": "none"},

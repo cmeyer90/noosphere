@@ -208,10 +208,12 @@ jobs:
                 message='AI advice unavailable. The owner must inspect the full change and decide.' ;;
               research:finding:success:clear|research:guide:success:clear|research:expansion:success:clear)
                 message='Research passed AI review. GitHub will check the exact revision before merging.' ;;
+              research:source:success:clear)
+                message='Source checks passed. Actions will recheck the task and commit before approval.' ;;
               screened:expansion:success:clear)
                 message='AI checks passed. Actions opened this PR and cannot approve it. Owner approval required.' ;;
               owner:source:success:clear)
-                message='Source screening passed. Owner approval required for the registered address.' ;;
+                message='Source screening passed. Actions opened this PR and cannot approve it. Owner approval required.' ;;
             esac
           fi
           if [[ -z "$message" ]]; then
