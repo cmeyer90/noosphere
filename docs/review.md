@@ -33,6 +33,12 @@ Use the [issue forms](../.github/ISSUE_TEMPLATE). The [proposal workflow](../.gi
 
 A proposed area appears as an open question in the library and task queue. It stays outside coverage totals. The expansion PR must match its exact question, field and topic path. Evidence needs a separate task and PR. For medical research, arrange qualified review before publication.
 
+### Opening a screened topic PR as the owner
+
+GitHub prevents authors from approving their own PRs. For one accepted bot expansion task, push the topic branch to this repository and use the [owner dispatch](#maintenance) on main. In the description, put `Closes #NUMBER` on its own line with the **bot task** number. Include the scope, limits, tests and any specialist review needed.
+
+Before opening the PR, Actions checks the exact topic file, field and question against the open task. The research review repeats those checks and runs the model. The owner reviews the PR after both checks pass. Actions cannot approve or merge its own topic. Findings and guides still use ordinary contributor PRs.
+
 ## Manual triage
 
 Check for duplicates. When needed, create an owner task. An outside proposal remains editable even after labeling. Put the exact `topic/question` below `### Question ID`. Include a deliverable, estimate, source and specialist needs. Use `atlas-ready` to queue work and `good first issue` for accessible tasks. Assign or switch to `in-progress` to reserve it. Comments are advisory. Restore `atlas-ready` on release.

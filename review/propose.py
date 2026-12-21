@@ -1,4 +1,4 @@
-"""Let the sole owner review a maintenance PR without authoring it as the owner."""
+"""Open a PR for owner review from a trusted dispatch on main."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 from tools import github
 from tools.changes import git
 
-from .collect import changed_entries, manifest
+from .collect import changed_entries, checked_packet, manifest
 from .policy import Hold, check, file_rules, inspect_text
 from .publish import request
 
@@ -20,7 +20,7 @@ def propose(env):
         and env["GITHUB_EVENT_NAME"] == "workflow_dispatch"
         and env["GITHUB_ACTOR"] == env["TRIGGERED_BY"] == github.OWNER
         and env["GITHUB_REF"] == "refs/heads/main",
-        "Only the owner can propose maintenance from main.",
+        "Only the owner can dispatch a proposal from main.",
     )
     branch = env["BRANCH"]
     check(
@@ -47,8 +47,14 @@ def propose(env):
         "Update your branch from main first.",
     )
     files = changed_entries(manifest(base), manifest(head))
-    file_rules(files, trusted=True)
-    check(all(not p.startswith("data/") for p in files), "Use a normal PR for research data.")
+    if any(p.startswith("data/") for p in files):
+        reason = "Only a topic matching one screened expansion task can be proposed this way."
+        check(len(files) == 1 and next(iter(files)).startswith("data/topics/"), reason)
+        packet = checked_packet(files, True, title, body)
+        change = packet["submission"]
+        check(change["type"] == "expansion" and change.get("owner_review") is True, reason)
+    else:
+        file_rules(files, trusted=True)
     pr = request("POST", "pulls", {"base": "main", "head": branch, "title": title, "body": body})
     check(
         pr["head"]["sha"] == head
@@ -65,7 +71,7 @@ def main():
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             print(f"number={number}\nhead={sha}", file=out)
         print(
-            f"[Review maintenance PR #{number}](https://github.com/{github.REPO}/pull/{number}). Owner approval is required."
+            f"[Review PR #{number}](https://github.com/{github.REPO}/pull/{number}). Owner approval is required."
         )
         return 0
     except Exception as error:

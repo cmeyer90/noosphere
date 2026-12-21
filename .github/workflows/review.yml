@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: Same-repository maintenance branch to propose
+        description: Same-repository branch for maintenance or one screened topic
         type: string
         required: true
       title:
@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   propose:
-    name: Open an owner-requested maintenance PR
+    name: Open a PR for owner review
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
       github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 3
     permissions:
       contents: read
+      issues: read
       pull-requests: write
     outputs:
       number: ${{ steps.create.outputs.number }}

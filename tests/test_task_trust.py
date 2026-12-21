@@ -1,8 +1,10 @@
+import base64
 import json
 import unittest
 from unittest.mock import patch
 
-from review import complete, policy
+from review import collect, complete, policy, propose
+from tests.test_review import blob
 from tools import github, records
 
 QUESTION = "Which outcomes did the trial registry specify before enrollment?"
@@ -74,8 +76,8 @@ class TaskTrust(unittest.TestCase):
                 complete.complete(policy.task_snapshot(21, row))
                 self.assertEqual(post.call_args.args[1], "issues/21")
 
-    def test_expansion_pr_must_match_the_exact_approved_question(self):
-        topic = {
+    def topic(self):
+        return {
             "id": "trial-outcomes",
             "field": "medicine",
             "title": "Study outcomes",
@@ -89,6 +91,9 @@ class TaskTrust(unittest.TestCase):
                 }
             ],
         }
+
+    def test_expansion_pr_must_match_the_exact_approved_question(self):
+        topic = self.topic()
         meta = {"owner_branch": False, "title": "Map trial outcomes", "description": "Refs #21"}
 
         def check(record):
@@ -113,3 +118,82 @@ class TaskTrust(unittest.TestCase):
             ]:
                 with self.assertRaises(policy.Hold):
                     check(row)
+
+    def test_only_the_screened_topic_can_be_opened_by_actions(self):
+        base, head = "b" * 40, "c" * 40
+        env = {
+            "GITHUB_REPOSITORY": github.REPO,
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_ACTOR": github.OWNER,
+            "TRIGGERED_BY": github.OWNER,
+            "GITHUB_SHA": base,
+            "GITHUB_REF": "refs/heads/main",
+            "BRANCH": "topic",
+            "TITLE": "Map trial outcomes",
+            "DESCRIPTION": "Closes #21",
+        }
+        repo = {"full_name": github.REPO}
+        pr = {
+            "number": 25,
+            "user": self.task["user"],
+            "state": "open",
+            "head": {"sha": head, "repo": repo},
+            "base": {"ref": "main", "repo": repo},
+            "changed_files": 1,
+            "title": env["TITLE"],
+            "body": env["DESCRIPTION"],
+        }
+        raw = json.dumps(self.topic()).encode()
+        entry = blob("data/topics/trial-outcomes.json", raw)
+        api = {
+            "issues/21": self.task,
+            "pulls/25": pr,
+            "commits/main": {"sha": base},
+            "git/ref/heads/topic": {"object": {"sha": head}},
+            f"compare/{base}...{head}?per_page=1": {
+                "status": "ahead",
+                "merge_base_commit": {"sha": base},
+            },
+            f"git/trees/{base}?recursive=1": {"tree": [], "truncated": False},
+            f"git/trees/{head}?recursive=1": {"tree": [entry], "truncated": False},
+            "git/blobs/" + entry["sha"]: {
+                "encoding": "base64",
+                "sha": entry["sha"],
+                "content": base64.b64encode(raw).decode(),
+            },
+        }
+        with (
+            patch.object(collect, "git", return_value=base.encode()),
+            patch.object(propose, "git", return_value=base.encode()),
+            patch.object(github, "request", side_effect=api.__getitem__),
+            patch.object(propose, "request", return_value=pr) as write,
+        ):
+            for changes in [
+                {"user": {"login": github.OWNER}},
+                {"state": "closed"},
+                {"labels": self.task["labels"] + labels("hold")},
+                {"body": self.task["body"].replace(QUESTION, "What was reported instead?")},
+            ]:
+                api["issues/21"] = self.task | changes
+                with self.assertRaises(policy.Hold):
+                    propose.propose(env)
+                with self.assertRaises(policy.Hold):
+                    collect.collect(25, head, base)
+            write.assert_not_called()
+            api["issues/21"] = self.task
+            self.assertEqual(propose.propose(env), (25, head))
+            write.assert_called_once()
+            packet = collect.collect(25, head, base)
+            self.assertEqual(packet["lane"], "screened")
+            self.assertEqual(collect.completion_task(packet), "")
+            with self.assertRaises(policy.Hold):
+                collect.ready(pr)
+            for changes in [
+                {"draft": True},
+                {"locked": True},
+                {"labels": labels("hold")},
+                {"head": {"sha": head, "repo": {"full_name": "another/repo"}}},
+            ]:
+                api["pulls/25"] = pr | changes
+                with self.assertRaises(policy.Hold):
+                    collect.collect(25, head, base)
