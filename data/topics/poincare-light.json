@@ -1,0 +1,24 @@
+{
+  "id": "poincare-light",
+  "field": "physics",
+  "title": "Testing a hypothesis about electron mass",
+  "aliases": [
+    "electron mass",
+    "light model",
+    "Poincaré homology sphere",
+    "Poincare homology sphere"
+  ],
+  "summary": "The proposed light model is a speculative hypothesis about matter. The question leaves open whether the model can predict the mass of an electron at all. It also leaves open whether any such prediction agrees with experiment.",
+  "questions": [
+    {
+      "id": "poincare-light/electron-energy",
+      "text": "How does the electron mass in the light model compare with high-precision measurements of the atomic mass of the electron using the g-factors of hydrogenlike ions?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "spectroscopy",
+      "reason": "Suppose a spectrometer was calibrated using one of the two yellow sodium lines. Could the other line test that calibration? The same distinction between setting a scale and checking it matters when comparing a model with an experiment."
+    }
+  ]
+}
