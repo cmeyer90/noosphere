@@ -25,7 +25,7 @@ Open a draft if discussion is needed. A maintainer can add the `hold` label to a
 
 ## Triage
 
-Create an owner issue with an exact **Question ID**, assignment and `atlas-ready`, or use the separate accepted bot issue. Bot-screened expansions and specialist tasks need owner review.
+Review the proposal, then create an owner-authored task with approved wording. Only these tasks are eligible for publication and validation because an outside issue author can still edit a labeled issue. Check each task against its exact `topic/question` in [the data](../data/topics). Identify a bounded deliverable, time estimate, starting source and any specialist needs. Use the issue form’s heading `### Question ID` followed by a line containing just the ID. Add `atlas-ready` to admit work to the queue. Add `good first issue` for accessible tasks. Use an assignee or replace `atlas-ready` with `in-progress` to reserve work. Comments alone are advisory. Restore the ready label when work is released.
 
 For an area proposal, check for duplicate names in other languages, consider affected communities and record why the scope and evidence standards are appropriate. Create an owner-authored issue with labels `expansion` and `accepted`. Give it a descriptive title and list the exact paths to add or extend, one per line, for example `data/topics/triangular-numbers.json`. Invite a PR that cites this issue and touches exactly those records. Open research tasks once the question IDs land. A proposal can add a question to an existing topic.
 
