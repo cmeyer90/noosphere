@@ -9,7 +9,7 @@ Open the [PR checks](https://github.com/cmeyer90/noosphere/pull/16/checks) and f
 | One new finding and its matching guide for an open task | Actions can approve and merge after evidence review, including for corrections. A specialist task also requires an AI methods check. |
 | One reader guide for an existing finding | GitHub Actions can approve and merge after checking the guide against the finding and sources. |
 | New or appended topics and new fields in an accepted expansion | Actions can publish the exact scope of an owner task or the one question and topic authorized by an automated task. |
-| New source URL | AI screening and owner approval are required before use. |
+| One new source for an open task | Actions can approve and merge a contributor’s registration. The task stays open. |
 | Code, website, tests, documentation or review policy | Only the owner can approve. The bot cannot approve or merge. |
 | Mixed research and maintenance, tampering or failed integrity | Blocked. Separate the changes or resolve the problem. |
 
@@ -51,12 +51,12 @@ For an area proposal, check for duplicate names in other languages, consider aff
 
 Use `python3 atlas.py sources` to list existing URLs or add a search term. A research submission may cite up to six sources. Use exact, stable public HTTPS addresses, with precise locators. A page fragment such as `#page=8` may identify a PDF page.
 
-1. If the URL is missing, create one new file under [sources](../sources) using a short lowercase name and [this example](../sources/eulerian-path.json). Link it to an open maintainer task. Put `Refs #NUMBER` on its own line in the PR description and explain the reference's value. Keep findings out of that PR.
-2. For ClinicalTrials.gov study IDs, PubMed Central articles and supported DOI links, use the title in the public catalog. The reviewer looks up the identifier through a fixed API. A missing or different title stops registration. The AI separately checks integrity, relevance and the reading location. Matching metadata cannot establish any research result.
-3. The reviewer never follows the proposed URL. Other addresses keep the general screening process. The owner must independently check the publisher, exact address, rights, identity and reading location. Reject redirects, tracking, commercial placement or requests for credentials. A reference becomes eligible only after approval and merge.
-4. Update the research branch from main and cite the registered source. Registration grants permission to retrieve the document. It offers no endorsement of a claim made about it.
+1. Add one [record](../sources/eulerian-path.json) at `sources/short-name.json` for an open owner or Actions task. Open a ready PR from your account. Explain the need and put `Refs #NUMBER` on its own line. Actions cannot approve a PR it opened.
+2. Check attribution, rights and location. Actions verifies supported ClinicalTrials.gov, PMC and DOI identifiers and titles in public catalogs. For other sites, Actions requests a direct PDF, HTML or text document up to 8 MiB and checks readability offline. It rejects private destinations and redirects.
+3. AI screens metadata for abuse, integrity and relevance. Run `gh pr checks NUMBER --repo cmeyer90/noosphere --required --watch`. If held, check [Actions feedback](#when-a-check-holds-a-pr) and fix the same PR. After checks pass, verify the merge with `gh pr view NUMBER --repo cmeyer90/noosphere --json state,mergedAt`.
+4. Fetch main after merge. A finding citing the source needs separate evidence review.
 
-The reviewer retrieves only approved public addresses with bounded requests. It rejects private destinations and redirects. [Reading copies](../review/access.json) map exact citations to checked copies of the same work, including [the full treaty](https://www.cbd.int/doc/legal/cbd-en.pdf#page=8) and [the open journal article](https://pmc.ncbi.nlm.nih.gov/articles/PMC12382538/). Changes to this mapping require a maintainer PR. Keep the original citation visible.
+For findings and guides, the reviewer retrieves only registered addresses. [Reading copies](../review/access.json) map exact citations to checked copies of the same work, including [the full treaty](https://www.cbd.int/doc/legal/cbd-en.pdf#page=8) and [the open journal article](https://pmc.ncbi.nlm.nih.gov/articles/PMC12382538/). Changes to this mapping require a maintainer PR. Keep the original citation visible.
 
 ## Evidence review
 
