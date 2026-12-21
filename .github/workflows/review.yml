@@ -311,6 +311,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TASK: ${{ needs.audit.outputs.complete }}
+          KIND: ${{ needs.audit.outputs.kind }}
         run: |
           set -euo pipefail
           python3 -m review.complete | tee -a "$GITHUB_STEP_SUMMARY"

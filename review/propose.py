@@ -52,7 +52,7 @@ def propose(env):
         check(len(files) == 1 and next(iter(files)).startswith("data/topics/"), reason)
         packet = checked_packet(files, True, title, body)
         change = packet["submission"]
-        check(change["type"] == "expansion" and change.get("owner_review") is True, reason)
+        check(change["type"] == "expansion" and change.get("screened_topic") is True, reason)
     else:
         file_rules(files, trusted=True)
     pr = request("POST", "pulls", {"base": "main", "head": branch, "title": title, "body": body})
