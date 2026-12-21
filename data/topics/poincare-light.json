@@ -1,17 +1,17 @@
 {
   "id": "poincare-light",
   "field": "physics",
-  "title": "Light and matter on the Poincaré homology sphere",
+  "title": "Electron mass and a proposed model of light on the Poincaré homology sphere",
   "aliases": [
     "Poincare homology sphere",
     "Poincaré dodecahedral space",
     "sphère d’homologie de Poincaré",
     "Σ(2,3,5)",
-    "The Poincare homology sphere and light as the basis for matter (hypothesis)",
+    "light and matter",
     "electron rest energy",
-    "electromagnetic models of matter"
+    "hydrogenlike ions"
   ],
-  "summary": "Imagine light following a closed path on the Poincaré homology sphere. To explore whether this could account for an electron’s mass, compare the model’s estimate with results from experiments on ions that have just one electron.",
+  "summary": "How could we test the idea that light traveling around a closed path might account for an electron’s mass? One place to start is to ask what mass the model would predict and how researchers estimate that mass from experiments on ions with a single electron.",
   "questions": [
     {
       "id": "poincare-light/electron-energy",
@@ -21,7 +21,7 @@
   "links": [
     {
       "topic": "spectroscopy",
-      "reason": "Imagine shifting a measured sodium spectrum until one line matches its known wavelength. A second line offers a way to check that alignment. For the electron, trace which numbers set the energy scale and which ones test it."
+      "reason": "If you use one sodium line to align a spectrum, where does the second line fall? The same distinction between calibration and testing can help you ask which measurements set the model’s energy scale and which could test its prediction."
     }
   ]
 }
