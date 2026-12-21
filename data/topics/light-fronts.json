@@ -1,0 +1,29 @@
+{
+  "id": "light-fronts",
+  "field": "physics",
+  "title": "Light fronts and gravitational lensing",
+  "aliases": [
+    "wave fronts",
+    "first arrival",
+    "gravitational lensing",
+    "null geodesics",
+    "frente de luz"
+  ],
+  "summary": "Picture a sheet of lamps flashing in unison. Clocks on a distant screen record the first light to arrive at each position. Comparing the clock at the center of a circle or ellipse with those on its rim gives one way to describe the shape of the arriving light front.",
+  "questions": [
+    {
+      "id": "light-fronts/curvature-bound",
+      "text": "How does spacetime curvature affect the arrival times of electromagnetic signals in gravitational lensing?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "warp-drive",
+      "reason": "In a warp drive model, imagine tracing a ray through the bubble and another around it. Comparing their travel times requires specifying where each ray starts and ends."
+    },
+    {
+      "topic": "gravitational-waves",
+      "reason": "The timing question for GW150914 compares a single signal at two LIGO detectors. Their locations play the role of the different receiving positions on a screen."
+    }
+  ]
+}
