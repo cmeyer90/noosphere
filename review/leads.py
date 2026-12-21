@@ -16,7 +16,15 @@ PMC = re.compile(r"https://pmc\.ncbi\.nlm\.nih\.gov/articles/(PMC[1-9][0-9]{0,8}
 DOI = re.compile(r"https://doi\.org/(10\.[0-9]{4,9}/[A-Za-z0-9][A-Za-z0-9._-]{0,127})")
 
 
-def lookup(url, catalog):
+def identifier(url):
+    address = url.partition("#")[0]
+    for pattern in (NCT, PMC, DOI):
+        if match := pattern.fullmatch(address):
+            return match[1]
+    return None
+
+
+def lookup(url, catalog, *, title_only=False):
     def get(endpoint):
         kind, raw = _read(endpoint, 256 * 1024)
         check(kind == b"200 application/json", MISSING)
@@ -31,6 +39,8 @@ def lookup(url, catalog):
         )["protocolSection"]
         trial_id = trial["identificationModule"]
         check(trial_id["nctId"] == m[1], MISSING)
+        if title_only:
+            return m[1], trial_id["briefTitle"]
         outcomes = trial.get("outcomesModule", {}).get("primaryOutcomes", [])
         return m[1], " ".join([trial_id["briefTitle"]] + [v["measure"] for v in outcomes[:3]])
     if m := PMC.fullmatch(address):
@@ -48,6 +58,23 @@ def lookup(url, catalog):
     if address in catalog:
         ref = catalog[address]
         return address, ref["title"] + " — " + ref["locator"]
+
+
+def matched_identifier(source):
+    """Use only fixed catalog APIs. Never request the proposed address."""
+    url = source["url"]
+    key = identifier(url)
+    if key:
+        _, title = lookup(url, {}, title_only=True)
+
+        def clean(value):
+            return " ".join(value.split()).casefold().removesuffix(".")
+
+        check(
+            isinstance(title, str) and clean(title) and clean(title) == clean(source["title"]),
+            "The registered title must match the public catalog for this identifier.",
+        )
+    return key
 
 
 def resolve(packet):

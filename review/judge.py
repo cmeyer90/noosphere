@@ -10,7 +10,7 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
-from . import software
+from . import registration, software
 from .evidence import excerpts
 from .policy import Hold, check
 
@@ -201,6 +201,9 @@ def questions(packet, evidence):
         yield "Implementation and relevance", software.QUALITY, QUALITY, data
         return
     yield "Safety and abuse", MODERATION, ABUSE, data
+    if kind == "source" and registration.matched(packet):
+        yield from registration.questions(packet, SCOPE, QUALITY)
+        return
     if kind in {"guide", "finding"}:
         check(
             evidence and len(evidence) == len(packet["references"]), "Incomplete source coverage."
