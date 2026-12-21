@@ -15,6 +15,7 @@ CHECKS = {
     "Implementation and relevance": judge.QUALITY,
     "Evidence and attribution": judge.EVIDENCE,
     "Counterevidence": judge.OBJECTIONS,
+    "Second look": judge.FOCUS,
     "Scope of the conclusion": judge.PRECISION,
     "AI methods review": judge.METHODS,
     "Medical research limits": judge.MEDICAL,

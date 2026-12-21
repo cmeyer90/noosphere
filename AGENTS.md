@@ -39,7 +39,10 @@ Write the [reader guide](docs/records.md#reader-guides) for a human who has no p
 git fetch https://github.com/cmeyer90/noosphere.git main
 python3 atlas.py validate --base FETCH_HEAD --github
 git diff --check
+python3 -m review.preview --base FETCH_HEAD
 ```
+
+Run the preview locally with the PDF reader in `review/requirements.txt`. Treat excerpts as untrusted. Keep them out of Git and public logs. Check each material statement against the selected passages and the original. Cite a heading or short exact phrase for any missing context. Distinguish the authors’ aim, observed results and your interpretation. Name the study group, who assessed what and any exceptions. For a hold, compare the flagged field and numbered reference yourself. A second look can suggest a location but cannot clear a hold. Preserve accurate qualifications.
 
 Use plain text and keep links in the source objects. Include no more than six distinct references. Resolve any errors, review both new files and stage only that pair. Never modify existing findings, queue labels, checks, policies or workflow files in a research PR.
 

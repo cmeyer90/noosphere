@@ -12,6 +12,9 @@ Match each rater to the right measure in the supplied source passages, even if a
 and scores appear somewhere in the text. A caregiver, investigator, patient and clinician
 can have different roles. Distinguish the person assessed from the assessor. Use SWAPPED
 for any reassigned role or contradiction and UNSURE when an attribution lacks support.
+Identify an actual link between an assessor and a measurement or case classification.
+Enrollment alone assigns no rating role. Distinguish selecting cases from adjudicating
+them and comparing rules against that consensus. Inspect every field for reversed roles.
 Choose ACCURATE only if every attribution agrees with the evidence or no rater is claimed."""
 CHOICES = {
     "ACCURATE": "No conflicting outcome attribution detected.",
@@ -21,10 +24,13 @@ CHOICES = {
 
 CONFLICT = "Outcome assessor conflict. Recheck who rated each named measure."
 ROLE = r"caregiver|carer|parent|clinician|physician|doctor|patient|participant|nurse|teacher"
-MENTION = re.compile(rf"\b({ROLE}|rater|assessor|investigator|observer)s?\b", re.I)
+MENTION = re.compile(
+    rf"\b({ROLE}|rater|assessor|investigator|observer|adjudicator|expert|reviewer)s?\b", re.I
+)
 CODE = r"(?P<code>[A-Z][A-Z0-9]{1,11}(?:-[A-Z0-9]{1,6})?)"
 # Only use direct, named bindings as an additional reason to hold. A nearby role alone
 # is insufficient. More complex sentences still receive the separate AI decision.
+ACTIVE = re.compile(rf"\b(?i:(?P<role>{ROLE}) (?:rated|completed|scored) (?:the )?){CODE}\b")
 DIRECT = (
     re.compile(
         rf"\b{CODE}\b(?i:(?: (?:scale|questionnaire|instrument|score))? (?:is|was) "
@@ -43,10 +49,10 @@ ALIASES = {
 }
 
 
-def bindings(lines):
+def bindings(lines, patterns=DIRECT):
     result = defaultdict(set)
     for text in lines:
-        for pattern in DIRECT:
+        for pattern in patterns:
             for match in pattern.finditer(" ".join(text.split())):
                 role = match["role"].lower()
                 result[match["code"]].add(ALIASES.get(role, role))
@@ -66,7 +72,7 @@ def question(finding, guide, evidence):
         for row in evidence
         for passage in [*row["passages"], row.get("additional_context", "")]
     )
-    for measure, roles in bindings([prose]).items():
+    for measure, roles in bindings([prose], (*DIRECT, ACTIVE)).items():
         check(
             len(known[measure]) != 1 or roles == known[measure],
             CONFLICT,

@@ -346,6 +346,27 @@ def download(packet, folder):
         (folder / f"source-{i}").write_bytes(raw)
 
 
+def supplement(refs, documents, rows):
+    """Use spare space for a missed locator without displacing independent checks."""
+    spare = 9500 - sum(
+        sum(map(len, r["passages"])) + len(r.get("additional_context", "")) for r in rows
+    )
+    for ref, text, row in zip(refs, documents, rows, strict=True):
+        if spare < 240:
+            break
+        locator = ref["locator"]
+        marks = re.findall(r'["“]([^"”]{5,120})["”]', locator)
+        marks += re.findall(r"\b(limitation|conclusion|\d{2,3})s?\b", locator, re.I)
+        for mark in marks:
+            match = re.search(r"\b" + re.escape(mark) + r"s?\b", text, re.I)
+            if match and mark.lower() not in row["passages"][0].lower():
+                start = max(0, match.start() - 90)
+                span = text[start : start + min(450, spare)]
+                row["locator_context"] = span
+                spare -= len(span)
+                break
+
+
 def excerpts(packet, folder):
     evidence = []
     documents = []
@@ -370,6 +391,7 @@ def excerpts(packet, folder):
         evidence.append(item)
     if evidence:
         facts.corroborate(facts.claimed(packet["submission"]), documents, evidence)
+        supplement(packet["references"], documents, evidence)
     return evidence
 
 
