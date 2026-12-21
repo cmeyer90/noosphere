@@ -40,6 +40,6 @@ body:
     id: starting
     attributes:
       label: Starting points
-      description: Give public sources and specific locators or relevant finding IDs.
+      description: Give a relevant finding ID or HTTPS source with a locator. Automatic review supports library links, ClinicalTrials.gov, PMC and Crossref DOIs at doi.org.
     validations:
       required: true
