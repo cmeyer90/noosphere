@@ -221,9 +221,13 @@ export function libraryPage(db, view) {
 }
 const position = (id) => {
   const idx = featured.indexOf(id)
-  return idx < 0 ? 10000 : idx
+  return idx < 0 ? featured.length : idx
 }
-const rank = (x) => position((x.topic || x).findings[0]?.id)
+function rank(item) {
+  // A second answer in the same topic must not displace the featured question.
+  if (item.topic) return position(item.lead?.id)
+  return item.findings.reduce((best, finding) => Math.min(best, position(finding.id)), featured.length)
+}
 const words = new WeakMap()
 function keywords(item) {
   if (words.has(item)) return words.get(item)
