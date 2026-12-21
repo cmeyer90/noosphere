@@ -52,7 +52,7 @@ def body(number, head, run, held, reasons):
     return "\n\n".join(parts)
 
 
-def notify(number, head, run, base, reasons):
+def notify(number, head, run, base, reasons, *, approval="", merge=""):
     check(0 < number < 10**9 and run > 0 and re.fullmatch("[0-9a-f]{40}", head), INVALID)
     existing = next(
         (
@@ -74,16 +74,30 @@ def notify(number, head, run, base, reasons):
         ):
             return
     held = any(latest[key]["state"] == "failure" for key in CONTEXTS)
+    if not held and (approval == "failure" or merge == "failure"):
+        held = True
+        reasons = "APPROVAL" if approval == "failure" else "MERGE"
     if not held and not existing:
         return
     pr = github.request(f"pulls/{number}")
+    # The merge job may already have closed an eligible research PR. Only resolve
+    # an existing note for the verified bot merge of this exact revision.
+    resolved = (
+        not held
+        and merge == "success"
+        and pr["state"] == "closed"
+        and pr.get("merged") is True
+        and github.actions_bot(pr.get("merged_by"))
+        and pr["base"]["sha"] == base
+        and re.fullmatch("[0-9a-f]{40}", pr.get("merge_commit_sha") or "")
+    )
     if not (
-        pr["state"] == "open"
+        (pr["state"] == "open" or resolved)
         and not pr["locked"]
         and pr["head"]["sha"] == head
         and pr["base"]["repo"]["full_name"] == github.REPO
         and pr["base"]["ref"] == "main"
-        and github.request("commits/main")["sha"] == base
+        and github.request("commits/main")["sha"] == (pr["merge_commit_sha"] if resolved else base)
     ):
         return
     text = body(number, head, run, held, reasons)
@@ -131,6 +145,8 @@ def main():
         int(env["GITHUB_RUN_ID"]),
         env["GITHUB_SHA"],
         env["REASONS"] or ("OFFLINE" if env["AI"] == "failure" else "UNAVAILABLE"),
+        approval=env["APPROVAL"],
+        merge=env["MERGE"],
     )
 
 

@@ -337,7 +337,7 @@ jobs:
 
   feedback:
     name: Explain review results to the contributor
-    needs: [pending, audit, report]
+    needs: [pending, audit, report, approve, merge]
     if: >-
       !cancelled() && needs.pending.result == 'success' &&
       (needs.report.result == 'success' || needs.report.result == 'failure')
@@ -363,4 +363,6 @@ jobs:
           HEAD_REV: ${{ needs.pending.outputs.head }}
           REASONS: ${{ needs.audit.outputs.reasons }}
           AI: ${{ needs.audit.outputs.ai }}
+          APPROVAL: ${{ needs.approve.result }}
+          MERGE: ${{ needs.merge.result }}
         run: python3 -m review.notice
