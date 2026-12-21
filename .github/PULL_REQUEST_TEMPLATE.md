@@ -18,4 +18,4 @@ What remains uncertain? Is a specialist needed?
 - [ ] I identified any AI assistance, tools, conflicts or relevant limitations below.
 - [ ] I agree to the applicable licenses in the README and understand that eligible research can publish automatically after all checks pass.
 
-Use a draft to request discussion before publication. Changes outside the four research collections need owner approval. For a source registration use `Refs #NUMBER` and explain why a new reference is necessary. For maintenance or area changes, replace the research sections with the linked proposal, scope, risk and tests. Keep each change separate. Read the [review procedure](https://github.com/cmeyer90/noosphere/blob/main/docs/review.md).
+Use a draft for discussion. For automatic source review, replace the closing line with `Refs #NUMBER` and explain the need. Maintenance needs owner approval. For maintenance or area changes, give the proposal, scope, risks and tests. See [review](https://github.com/cmeyer90/noosphere/blob/main/docs/review.md).

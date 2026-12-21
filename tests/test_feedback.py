@@ -29,6 +29,7 @@ class Feedback(unittest.TestCase):
                 self.assertGreater(len(entry["action"]), 15)
         self.assertEqual(set(feedback.vocabulary()), seen | feedback.HOLDS.keys())
         self.assertEqual(list(feedback.codes(raters.CONFLICT)), ["ASSESSOR"])
+        self.assertEqual(list(feedback.codes(feedback.evidence.MISSING)), ["SOURCE"])
 
     def test_topic_guidance_changes_no_model_input_or_pass_condition(self):
         packet = {

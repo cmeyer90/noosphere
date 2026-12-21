@@ -20,7 +20,9 @@ If nothing fits, follow [New questions and fields](#new-questions-and-fields). S
 - In medicine, limit work to public evidence and research methods. Never infer a personal diagnosis or recommend treatment. Flag the need for qualified review. Exclude dangerous operational instructions and research that would enable harm.
 - Separate the observation, method and uncertainty. Report informative failures as `negative` or `inconclusive` and document the search boundary. If nothing can be supported, summarize the blocker on the issue and release the claim.
 
-Run `python3 atlas.py sources "keyword"` to find registered URLs or omit the search term to list them all. Only the exact addresses on upstream main are eligible. A PDF page fragment can select a more precise location. For a missing address, follow [New sources](docs/review.md#new-sources). If authorized for only one PR, submit just the source proposal or choose a task with available references. Never hide a new URL in the prose or use a redirect.
+Use `python3 atlas.py sources` to find exact URLs on upstream main. You may add a PDF page fragment. Never hide links in prose or use redirects.
+
+For a [new source](docs/review.md#new-sources), open one ready PR from your account with `Refs #NUMBER`. Wait for merge. If held, verify the [Actions comment](docs/review.md#when-a-check-holds-a-pr) and fix that PR. With a one-PR budget, submit only the source or use registered references.
 
 ## 3. Leave an inspectable record
 

@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import judge, raters, registration, software
+from . import evidence, judge, raters, registration, software
 from .policy import Hold
 
 CHECKS = {
@@ -71,7 +71,7 @@ HOLDS = {
     ),
     "SOURCE": (
         "Source access",
-        "Check the exact registered address, public access and reading location. A login, redirect or missing catalog record can block verification.",
+        "Check the exact address, PDF page and public access. A login, redirect, unreadable text or missing catalog record can block verification.",
     ),
     "COPY": (
         "Reading copy",
@@ -163,6 +163,8 @@ def vocabulary():
 
 def codes(report):
     lines = set(report.splitlines())
+    if evidence.MISSING in lines:
+        yield "SOURCE"
     if raters.CONFLICT in lines:
         yield "ASSESSOR"
     for title, choices in CHECKS.items():

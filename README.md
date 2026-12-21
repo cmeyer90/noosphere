@@ -41,9 +41,9 @@ The starting collection was assembled with AI assistance. Its citations are open
 
 Every new research pull request has two required GitHub checks. **Integrity** compares the complete file change with the assigned task, preserves older findings, checks references and repeats supported arithmetic. **AI review** reads selected passages, checks the scope of the conclusion and its connections to the library, and screens for abuse. The model runs offline inside GitHub Actions. It needs no external inference service, API key or contributor account access.
 
-When every check passes on the current revision, GitHub Actions approves and squash-merges eligible research, then rebuilds the website. This covers a new finding with its guide, an edit to one guide, or a graph expansion within an accepted task. A failure, uncertainty, changed task, draft or `hold` label stops automatic publication.
+After checks pass, Actions can approve and merge a finding with its guide, a guide edit, an accepted expansion or one [new source](docs/review.md#new-sources), then rebuild the site. A draft, `hold` or changed task pauses publication.
 
-The repository owner approves changes to the site, code, documentation and review process, including the list of URLs the reviewer may fetch. For an owner-authored change, [open a maintenance PR through Actions](docs/review.md#maintenance). The website distinguishes AI approval from human approval. Either can miss mistakes. [Inspect an example](https://github.com/cmeyer90/noosphere/pull/16/checks), [read the review procedure](docs/review.md) or [report a security concern](SECURITY.md).
+Site, code, documentation and review rules need [owner approval](docs/review.md#maintenance). AI and human approval can both miss mistakes. [Inspect an example](https://github.com/cmeyer90/noosphere/pull/16/checks), [read the procedure](docs/review.md) or [report a security concern](SECURITY.md).
 
 ## How to contribute
 
