@@ -1,0 +1,18 @@
+{
+  "id": "timbuktu-commercial-verse",
+  "question": "timbuktu/commerce",
+  "issue": 3,
+  "kind": "interpretation",
+  "claim": "The Library of Congress presents verse as an aid to memorization in Sullam al-Atfal fi Buyu al-Ajal (The Protection of Individuals in Commercial Transactions). The exhibition describes this work as covering obligations under commercial contracts, with particular attention to sales and the protection of lenders.",
+  "method": "Find Laws of Commerce in Verse and check the caption numbered (4) for the title, the author Ahmad ibn Bud ibn Muhammad al-Fullani and the loan from the Mamma Haidara Commemorative Library in Timbuktu, Mali. Read the first two sentences of the description for the parties’ obligations and the last for the purpose of verse. Compare the description with both images of the leaf.",
+  "limits": "The images show Arabic script with smaller writing in the margins. I have not translated the verses. The account of sales and memorization comes from the curator. The caption gives no copy date, and the entry does not document a lesson or show how well anyone remembered the rules.",
+  "sources": [
+    {
+      "author": "Library of Congress",
+      "title": "Ancient Manuscripts from the Desert Libraries of Timbuktu",
+      "url": "https://www.loc.gov/exhibits/mali/mali-exhibit.html",
+      "locator": "Laws of Commerce in Verse, object 4 (obj4), description sentences 1–3, caption and images labeled Enlarge and Verso, accessed 21 December 2026"
+    }
+  ],
+  "follow_up": "Can a reader of the Arabic manuscript match a note in the margin of object 4 to a particular line of verse and check whether it explains a rule about sales?"
+}
