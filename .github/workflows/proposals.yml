@@ -1,0 +1,92 @@
+name: Screen research proposals
+
+on:
+  issues:
+    types: [opened, reopened, edited, labeled]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Open proposal issue number to review
+        required: true
+        type: number
+
+permissions: {}
+
+concurrency:
+  group: proposal-${{ github.event.issue.number || inputs.number }}
+  cancel-in-progress: true
+
+env:
+  NUMBER: ${{ github.event.issue.number || inputs.number }}
+
+jobs:
+  screen:
+    if: >-
+      github.repository == 'cmeyer90/noosphere' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (contains(github.event.issue.labels.*.name, 'proposal') &&
+        github.event.issue.state == 'open'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      digest: ${{ steps.inspect.outputs.digest }}
+      key: ${{ steps.inspect.outputs.key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Read only the current proposal and trusted catalog
+        id: inspect
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m review.queue inspect | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Match sources against the library and public catalogs
+        if: steps.inspect.outputs.digest != ''
+        run: |
+          set -euo pipefail
+          python3 -m review.leads | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Restore only verified model dependencies from main
+        if: steps.inspect.outputs.digest != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/ai/llama.tgz
+            ${{ runner.temp }}/ai/review.gguf
+          key: noosphere-cpu-${{ hashFiles('review/model.sh') }}
+      - name: Verify inference engine and model weights
+        if: steps.inspect.outputs.digest != ''
+        run: bash review/model.sh
+      - name: Screen safety, research merit and scope offline
+        if: steps.inspect.outputs.digest != ''
+        run: bash review/offline.sh
+
+  queue:
+    needs: screen
+    if: needs.screen.result == 'success' && needs.screen.outputs.digest != ''
+    concurrency:
+      group: question-${{ needs.screen.outputs.key }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Recheck the exact revision and add only the screened question
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_DIGEST: ${{ needs.screen.outputs.digest }}
+        run: |
+          set -euo pipefail
+          python3 -m review.queue queue | tee -a "$GITHUB_STEP_SUMMARY"
