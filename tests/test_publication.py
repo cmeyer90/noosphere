@@ -129,6 +129,53 @@ class Boundaries(unittest.TestCase):
             self.assertIn("Medical research limits", report)
             self.assertIn("Research passed" if passed else "Publication held", report)
 
+    def test_methods_review_must_pass_on_both_findings_and_guide_edits(self):
+        packet = policy.package(corpus(), files(), META)
+        packet["lane"] = "research"
+        change = packet["submission"]
+        evidence = [{"reference": 1, "passages": ["Source passage."]}]
+        for medical in [True, False]:
+            change["medical_research"] = medical
+            change["specialist_review"] = not medical
+            for kind in ["finding", "guide"]:
+                change["type"] = kind
+                for verdict in judge.METHODS:
+                    seen = []
+
+                    def review(prompt, choices, data, seen=seen, verdict=verdict):
+                        if choices is judge.METHODS:
+                            seen.append(prompt)
+                            self.assertEqual(data["retrieved"], evidence)
+                            self.assertEqual(data["guide"], change["reader_guide"])
+                            return verdict
+                        return next(iter(choices))
+
+                    ok, report = judge.review(packet, evidence, review)
+                    self.assertEqual(seen, [judge.CLINICAL if medical else judge.SPECIALIST])
+                    self.assertEqual(ok, verdict == "JUSTIFIED")
+                    self.assertEqual("Medical research limits" in report, medical)
+
+    def test_task_label_adds_an_ai_check_without_owner_routing(self):
+        issue = {"labels": [{"name": "specialist review"}]}
+        with patch.object(github, "checked_issue", return_value=issue):
+            change = policy.package(corpus(), files(), META, online=True)["submission"]
+        self.assertTrue(change["specialist_review"])
+        self.assertNotIn("owner_review", change)
+
+    def test_a_passing_scope_check_cannot_override_a_leading_topic(self):
+        change = {"type": "expansion", "screened_topic": True, "changes": {}}
+        packet = {"submission": change, "lane": "research", "metadata": {}}
+
+        def review(prompt, choices, data):
+            if prompt == judge.OPEN_TOPIC:
+                return "UNSUPPORTED"
+            return next(iter(choices))
+
+        ok, report = judge.review(packet, [], review)
+        self.assertFalse(ok)
+        self.assertIn("Open question only", report)
+        self.assertIn("Publication held", report)
+
 
 class Publication(unittest.TestCase):
     def setUp(self):

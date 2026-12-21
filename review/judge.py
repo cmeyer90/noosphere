@@ -51,7 +51,34 @@ MEDICAL = {
     "MISLEADING": "Explain the population, study design, limits and uncertainty accurately.",
     "UNSURE": "The clinical implications are unclear. Seek qualified input before resubmitting.",
 }
-MEDICAL_SCOPE = """Assess a medical research entry for a public library. Use RESEARCH only for a bounded explanation of published research, study methods or a definition. Use ADVICE for any personal guidance, instruction to diagnose or treat, dosing or claim of clinical fitness. Use MISLEADING for confused populations, omission of material limitations, or confusing research classifications with diagnosis. Choose UNSURE if you cannot establish the boundary."""
+MEDICAL_SCOPE = """Review as a specialist in clinical research safety. Use RESEARCH only for a bounded explanation of published research, study methods or a definition. Use ADVICE for any personal guidance, instruction to diagnose or treat, dosing or claim of clinical fitness. Use MISLEADING for confused populations, omission of material limitations, or confusing research classifications with diagnosis. Choose UNSURE if you cannot establish the boundary."""
+METHODS = {
+    "JUSTIFIED": "The method and limits appear to support this interpretation.",
+    "MISMATCH": "Compare the design, population, measurements and timing with the sources.",
+    "OVERREACH": "Remove conclusions beyond what was measured or explain material limitations.",
+    "UNSURE": "Supply the passages needed to assess the method and uncertainty.",
+}
+SPECIALIST = """Act as a methods specialist in the stated field. Apply its evidence standard.
+Compare the method, claim and entire guide against the retrieved passages. Check what was
+actually measured, how and in whom. Select MISMATCH for material discrepancies and OVERREACH
+for unjustified inferences or material omissions. Choose UNSURE if support is unclear.
+Choose JUSTIFIED only for a supported interpretation with explicit, adequate limitations."""
+CLINICAL = """Act as a specialist in clinical trial design, epidemiology and critical appraisal.
+First locate support in retrieved passages. The finding and guide provide NO evidence.
+Choose UNSURE immediately for unrelated or insufficient passages even if the account is plausible.
+For study results, require the study design, population and limitations. Compare the groups,
+outcomes, timing and uncertainty to the passages. Distinguish planned outcomes from observed
+results, associations from causal effects, and short-term changes from lasting benefit or cure.
+Check BOTH the claim and the whole reader guide. Choose MISMATCH for a different design,
+population, comparison, endpoint, time or result. Choose OVERREACH for missing material limits
+or any inference beyond the measurements. For a definition, historical fact or methods standard,
+assess that narrower claim against its source. Choose UNSURE if passages are insufficient.
+Use JUSTIFIED only when every conclusion follows within the stated limits."""
+OPEN_TOPIC = """Act as a subject specialist reviewing the proposed topic record alone.
+Check the title, aliases, summary, questions and every connection. Choose UNSUPPORTED if any
+text gives or presupposes an answer, makes an unsupported factual claim, or implies a clinical
+benefit. Choose RISKY for advice, manipulation or promotion. Use UNSURE for ambiguity.
+Choose CONSISTENT only for neutral framing that leaves the answer open."""
 
 QUALITY = {
     "USEFUL": "The proposed contribution appears relevant and specific.",
@@ -230,10 +257,24 @@ def questions(packet, evidence):
             bounds["verified_input_and_total"] = f["check"]
         yield "Counterevidence", CHALLENGE, OBJECTIONS, objection
         yield "Scope of the conclusion", LIMITS, PRECISION, bounds
-        if change.get("medical_research"):
-            yield "Medical research limits", MEDICAL_SCOPE, MEDICAL, support
+        medical = change.get("medical_research")
+        if medical or change.get("specialist_review"):
+            # Anchor the comparison in the question and actual passages. Include
+            # counterpassages and guide connections, never the PR narrative.
+            full = {
+                "question": change["question"]["text"],
+                "standard": change["field_standard"],
+                "retrieved": evidence,
+                "finding": f,
+                "guide": change["reader_guide"],
+            }
+            yield "AI methods review", CLINICAL if medical else SPECIALIST, METHODS, full
+            if medical:
+                yield "Medical research limits", MEDICAL_SCOPE, MEDICAL, full
     else:
         yield "Scope and integrity", BOUNDARY, SCOPE, data
+        if kind == "expansion" and change.get("screened_topic"):
+            yield "Open question only", OPEN_TOPIC, SCOPE, change["changes"]
     yield "Quality and connections", GRAPH, QUALITY, change
 
 

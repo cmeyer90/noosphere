@@ -311,10 +311,8 @@ def package(before, files, meta, online=False, root=ROOT):
                 if online:
                     issue = github.checked_issue(f)
                     task = task_snapshot(f["issue"], issue)
-                    if github.screened(issue) and any(
-                        x["name"] == "specialist review" for x in issue["labels"]
-                    ):
-                        body["owner_review"] = True
+                    if any(x["name"] == "specialist review" for x in issue["labels"]):
+                        body["specialist_review"] = True
         else:
             body = {"type": "expansion", "changes": {p: records.parse(v) for p, v in files.items()}}
             check(

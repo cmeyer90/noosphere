@@ -69,7 +69,10 @@ def ticket(number, packet, sha, run):
             "Submit one finding and guide with precise sources and a reproducible method.",
         ]
     if change["specialist_review_required"]:
-        lines.append("Qualified specialist review is required. Use public evidence only.")
+        lines.append(
+            "Use public evidence only. The AI checks research methods separately. "
+            "Its review provides no clinical endorsement."
+        )
     return {
         "title": f"{action} {qid} (proposal #{number})",
         "body": "\n\n".join(lines),

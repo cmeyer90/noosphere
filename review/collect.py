@@ -85,8 +85,6 @@ def collect(number, head, base):
             packet["lane"] = "screened"
         else:
             ready(pr)
-            if packet["submission"].get("owner_review"):
-                packet["lane"] = "screened"
     return packet
 
 
