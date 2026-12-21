@@ -74,12 +74,19 @@ def collect(number, head, base):
     kind = packet["submission"]["type"]
     packet["lane"] = "research" if research_only(kind, entries) else "owner"
     if packet["lane"] == "research":
-        if packet["submission"].get("owner_review"):
-            packet["lane"] = "screened"
-        if trusted and packet["lane"] == "screened" and kind == "expansion":
+        # A task created by Actions and a PR authored by Actions are distinct.
+        if (
+            kind == "expansion"
+            and packet["submission"].get("screened_topic")
+            and trusted
+            and github.actions_bot(pr.get("user"))
+        ):
             reviewable(pr)
+            packet["lane"] = "screened"
         else:
             ready(pr)
+            if packet["submission"].get("owner_review"):
+                packet["lane"] = "screened"
     return packet
 
 

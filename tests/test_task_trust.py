@@ -73,7 +73,7 @@ class TaskTrust(unittest.TestCase):
             with patch.object(
                 complete, "request", return_value={"number": 21, "state": "closed"}
             ) as post:
-                complete.complete(policy.task_snapshot(21, row))
+                complete.complete(policy.task_snapshot(21, row), "finding")
                 self.assertEqual(post.call_args.args[1], "issues/21")
 
     def topic(self):
@@ -103,8 +103,18 @@ class TaskTrust(unittest.TestCase):
         with patch.object(github, "request", return_value=self.task):
             packet = check(topic)
             self.assertEqual(packet["submission"]["type"], "expansion")
-            self.assertTrue(packet["submission"]["owner_review"])
+            self.assertTrue(packet["submission"]["screened_topic"])
+            self.assertNotIn("owner_review", packet["submission"])
             for row in [
+                {
+                    **topic,
+                    "questions": [
+                        {
+                            **topic["questions"][0],
+                            "check": {"operation": "sum-range", "start": 1, "end": 2},
+                        }
+                    ],
+                },
                 {**topic, "field": "history"},
                 {
                     **topic,
@@ -188,6 +198,20 @@ class TaskTrust(unittest.TestCase):
             self.assertEqual(collect.completion_task(packet), "")
             with self.assertRaises(policy.Hold):
                 collect.ready(pr)
+            for source in [github.REPO, "outside/noosphere"]:
+                contributor = pr | {
+                    "user": {"id": 12, "login": "research-agent[bot]", "type": "Bot"},
+                    "head": {"sha": head, "repo": {"full_name": source}},
+                }
+                api["pulls/25"] = contributor
+                packet = collect.collect(25, head, base)
+                self.assertEqual(packet["lane"], "research")
+                task = policy.task_snapshot(21, self.task)
+                self.assertEqual(collect.completion_task(packet), task)
+                for changes in [{"draft": True}, {"locked": True}, {"labels": labels("hold")}]:
+                    api["pulls/25"] = contributor | changes
+                    with self.assertRaises(policy.Hold):
+                        collect.collect(25, head, base)
             for changes in [
                 {"draft": True},
                 {"locked": True},
@@ -197,3 +221,23 @@ class TaskTrust(unittest.TestCase):
                 api["pulls/25"] = pr | changes
                 with self.assertRaises(policy.Hold):
                     collect.collect(25, head, base)
+
+    def test_complete_only_the_reviewed_task_kind_and_revision(self):
+        task = policy.task_snapshot(21, self.task)
+        with (
+            patch.object(github, "request", return_value=self.task),
+            patch.object(
+                complete, "request", return_value={"number": 21, "state": "closed"}
+            ) as write,
+        ):
+            for kind in ("guide", "finding"):
+                with self.assertRaises(policy.Hold):
+                    complete.complete(task, kind)
+            for changes in [{"locked": True}, {"title": "Changed"}, {"user": {"login": "other"}}]:
+                with patch.dict(self.task, changes), self.assertRaises(policy.Hold):
+                    complete.complete(task, "expansion")
+            write.assert_not_called()
+            complete.complete(task, "expansion")
+            write.assert_called_once_with(
+                "PATCH", "issues/21", {"state": "closed", "state_reason": "completed"}
+            )

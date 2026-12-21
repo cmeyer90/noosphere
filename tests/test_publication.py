@@ -237,13 +237,13 @@ class Publication(unittest.TestCase):
         with patch.object(
             complete, "request", return_value={"number": 1, "state": "closed"}
         ) as write:
-            complete.complete(self.rev.task)
+            complete.complete(self.rev.task, "finding")
             write.assert_called_once_with(
                 "PATCH", "issues/1", {"state": "closed", "state_reason": "completed"}
             )
             write.reset_mock()
             with patch.dict(self.task, state="closed"):
-                complete.complete(self.rev.task)
+                complete.complete(self.rev.task, "finding")
             for changes in [
                 {"locked": True},
                 {"labels": [{"name": "hold"}]},
@@ -252,9 +252,9 @@ class Publication(unittest.TestCase):
                 {"user": AUTHOR},
             ]:
                 with patch.dict(self.task, changes), self.assertRaises(policy.Hold):
-                    complete.complete(self.rev.task)
+                    complete.complete(self.rev.task, "finding")
             with self.assertRaises(policy.Hold):
-                complete.complete("invalid")
+                complete.complete("invalid", "finding")
             write.assert_not_called()
 
     def test_no_approval_or_different_approval_stops_merge(self):

@@ -335,7 +335,7 @@ def package(before, files, meta, online=False, root=ROOT):
                     and item["state"] == "open"
                     and not item.get("locked")
                     and {"expansion", "accepted"} <= labels,
-                    "A maintainer must accept the linked expansion first.",
+                    "Link an open expansion accepted by the owner or proposal workflow.",
                 )
                 scope = set(
                     re.findall(
@@ -350,7 +350,7 @@ def package(before, files, meta, online=False, root=ROOT):
                 task = task_snapshot(number, item)
                 body["approved_scope"] = item["title"]
                 if github.screened(item):
-                    body["owner_review"] = True
+                    body["screened_topic"] = True
                     approved = item["body"].replace("\r\n", "\n")
                     qid = github.question_id(approved)
                     check(qid, "Missing approved question.")
@@ -362,6 +362,7 @@ def package(before, files, meta, online=False, root=ROOT):
                     check(
                         scope == {f"data/topics/{key}.json"}
                         and len(added) == 1
+                        and set(added[0]) == {"id", "text"}
                         and added[0]["id"] == qid
                         and f"### Field ID\n\n{topic['field']}\n\n" in approved
                         and f"### Research question\n\n{added[0]['text']}\n\n" in approved,

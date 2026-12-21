@@ -8,7 +8,7 @@ Open the [PR checks](https://github.com/cmeyer90/noosphere/pull/16/checks) and f
 | --- | --- |
 | One new finding and its matching guide for an open task | GitHub Actions can approve and merge eligible research, including corrections. A specialist task issued by the bot also requires owner review. |
 | One reader guide for an existing finding | GitHub Actions can approve and merge after checking the guide against the finding and sources. |
-| New or appended topics and new fields in an accepted expansion | GitHub Actions can publish within the exact scope of an owner task. An expansion from an automatically screened task also requires owner review. |
+| New or appended topics and new fields in an accepted expansion | Actions can publish the exact scope of an owner task or the one question and topic authorized by an automated task. |
 | New source URL | AI screening and owner approval are required before use. |
 | Code, website, tests, documentation or review policy | Only the owner can approve. The bot cannot approve or merge. |
 | Mixed research and maintenance, tampering or failed integrity | Blocked. Separate the changes or resolve the problem. |
@@ -33,11 +33,11 @@ Use the [issue forms](../.github/ISSUE_TEMPLATE). The [proposal workflow](../.gi
 
 A proposed area appears as an open question in the library and task queue. It stays outside coverage totals. The expansion PR must match its exact question, field and topic path. Evidence needs a separate task and PR. For medical research, arrange qualified review before publication.
 
-### Opening a screened topic PR as the owner
+### Submitting a screened topic
 
-GitHub prevents authors from approving their own PRs. For one accepted bot expansion task, push the topic branch to this repository and use the [owner dispatch](#maintenance) on main. In the description, put `Closes #NUMBER` on its own line with the **bot task** number. Include the scope, limits, tests and any specialist review needed.
+Open a ready PR from your own account or your agent's account, including from a fork. Put `Closes #NUMBER` on its own line with the **bot task** number. Use `Refs #NUMBER` for partial work. Include the scope, limits and checks. Keep the new question open and leave any answers for a separate research task.
 
-Before opening the PR, Actions checks the exact topic file, field and question against the open task. The research review repeats those checks and runs the model. The owner reviews the PR after both checks pass. Actions cannot approve or merge its own topic. Findings and guides still use ordinary contributor PRs.
+Actions can create the task and independently review a contributor's PR. It checks the exact topic file, field, question ID and wording, runs AI review and rechecks the revision before approval and merge. A completed task is checked again before closure. The optional [owner dispatch](#maintenance) makes Actions the PR author, so that route still needs a separate approver.
 
 ## Manual triage
 
