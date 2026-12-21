@@ -6,6 +6,7 @@ import json
 import re
 import unicodedata
 from contextlib import contextmanager
+from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -235,7 +236,7 @@ def validate(groups):
             keys(
                 f,
                 "id question kind claim method limits sources",
-                "issue check follow_up responds_to",
+                "issue check follow_up responds_to resolves",
             )
             qid = string(f["question"], "question", 3, 146)
             require(qid in questions, f"{sid} refers to an unknown question {qid}")
@@ -264,6 +265,17 @@ def validate(groups):
                     other != sid and prior and prior.get("question") == qid,
                     f"{sid} must respond to a different finding on this question",
                 )
+            if "resolves" in f:
+                ids = [slug(key) for key in array(f["resolves"], "resolves", 2, 64)]
+                require(
+                    kind == "verification"
+                    and prior.get("kind") == "correction"
+                    and other in ids
+                    and sid not in ids
+                    and len(ids) == len(set(ids))
+                    and all(groups["findings"].get(key, {}).get("question") == qid for key in ids),
+                    "A resolution must verify a correction and list distinct prior findings on this question.",
+                )
             if kind == "calculation":
                 require("check" in f, "calculation requires a check")
             if "check" in f:
@@ -280,13 +292,14 @@ def validate(groups):
             require(sid in groups["findings"], "guide must correspond to an existing finding")
             guide(item, groups["findings"][sid], groups["topics"])
 
-    for start in groups["findings"]:
-        seen = set()
-        current = start
-        while current:
-            require(current not in seen, f"responses form a cycle at {current}")
-            seen.add(current)
-            current = groups["findings"][current].get("responds_to")
+    history = TopologicalSorter()
+    for key, finding in groups["findings"].items():
+        if "responds_to" in finding:
+            history.add(key, finding["responds_to"], *finding.get("resolves", []))
+    try:
+        history.prepare()
+    except CycleError as error:
+        raise Invalid("responses form a cycle") from error
     return groups
 
 
