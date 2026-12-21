@@ -101,6 +101,7 @@ jobs:
       kind: ${{ steps.inspect.outputs.kind }}
       metadata: ${{ steps.inspect.outputs.metadata }}
       task: ${{ steps.inspect.outputs.task }}
+      complete: ${{ steps.inspect.outputs.complete }}
       ai: ${{ steps.classify.outcome }}
       verdict: ${{ steps.classify.outputs.verdict }}
     steps:
@@ -286,9 +287,34 @@ jobs:
           set -euo pipefail
           python3 -m review.publish merge | tee -a "$GITHUB_STEP_SUMMARY"
 
+  complete:
+    name: Complete the reviewed task
+    needs: [audit, merge]
+    if: >-
+      !cancelled() && github.event_name == 'pull_request_target' &&
+      needs.merge.result == 'success' && needs.audit.outputs.lane == 'research' &&
+      needs.audit.outputs.complete != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recheck the exact task before closing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TASK: ${{ needs.audit.outputs.complete }}
+        run: |
+          set -euo pipefail
+          python3 -m review.complete | tee -a "$GITHUB_STEP_SUMMARY"
+
   refresh:
     name: Request publication from main
-    needs: merge
+    needs: [merge, complete]
     if: ${{ !cancelled() && needs.merge.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
