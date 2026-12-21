@@ -185,11 +185,12 @@ export function questionPage(view) {
    <article class="prose" id="article-top">
    ${trail(t)}
    <h1>${h(q.text)}</h1>
-   ${conflict ? `<div class="response-warning">${icon('info', 17)} A correction or competing account exists. ${jump('other-results', 'Compare findings')}</div>` : ''}
+   ${conflict ? `<div class="response-warning">${icon('info', 17)} The evidence is contested or a recheck failed. ${jump('other-results', 'Compare findings')}</div>` : ''}
+   ${q.lead?.kind === 'correction' ? `<div class="response-warning">${icon('info', 17)} ${f === q.lead ? 'A follow-up check supported this correction.' : `A correction is now the current answer. <a href="#question/${q.id}">Read the correction</a>`} ${jump('other-results', 'Compare findings')}</div>` : ''}
    ${view.record ? `<div class="record-kicker">${h(view.record.kind)} · ${h(view.record.id)}</div>` : ''}
    <p class="lede">${f ? h(f.guide?.answer || f.claim) : q.findings.length ? resultText(q) : 'This question is open. ' + h(t.summary)}</p>
    <div class="answer-meta">
-   ${f ? jump('sources-' + f.id, icon('book', 16) + plural(f.references.length, 'source'), 'source-count') : ''}${reviewLabel(q)}
+   ${f ? jump('sources-' + f.id, icon('book', 16) + plural(f.references.length, 'source'), 'source-count') : ''}${f && q.lead && f !== q.lead ? '' : reviewLabel(q)}
     ${f?.guide?.terms?.length ? jump('terms', 'Key terms', 'text-link term-jump') : ''}
    ${f?.responds_to ? `<a href="#finding/${f.responds_to}">Reply to ${h(f.responds_to)}</a>` : ''}
    </div>
