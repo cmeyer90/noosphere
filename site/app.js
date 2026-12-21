@@ -298,7 +298,7 @@ async function refreshIssues() {
       return layout()
     if (changed) {
       if (view.question || (view.topic && view.base !== 'graph')) await layout({ refresh: true })
-      if (view.library && view.mode === 'open') filterLibrary(db, view)
+      if (view.library) filterLibrary(db, view)
     }
   } catch {
     db.live = false
@@ -333,6 +333,9 @@ async function boot() {
   })
   await layout()
   refreshIssues()
+  setInterval(() => {
+    if (!document.hidden && (view.library || view.base === 'tasks')) refreshIssues()
+  }, 120000)
 }
 boot().catch((err) => {
   console.error(err)

@@ -76,6 +76,23 @@ def owner_rules(content):
     ]
 
 
+def trusted_events(rules):
+    """Match the complete set of active repository event restrictions."""
+    review = [".github/workflows/review.yml"]
+    proposals = [".github/workflows/proposals.yml"]
+    return (
+        len(rules) == 3
+        and (review, [], {"pull_request_target", "workflow_dispatch"}) in rules
+        and (proposals, [], {"issues", "workflow_dispatch"}) in rules
+        and any(
+            paths == ["~ALL"]
+            and sorted(except_for or []) == sorted(review + proposals)
+            and events == {"push", "workflow_dispatch"}
+            for paths, except_for, events in rules
+        )
+    )
+
+
 def controls(read=get):
     yield from protections(read("/branches/main/protection"))
     yield "CODEOWNERS syntax", read("/codeowners/errors").get("errors") == []
@@ -153,12 +170,7 @@ def controls(read=get):
                         set(item["parameters"]["allowed_events"]),
                     )
                 )
-    review = [".github/workflows/review.yml"]
-    yield (
-        "Only trusted review handles PR events",
-        (review, [], {"pull_request_target", "workflow_dispatch"}) in enabled
-        and (["~ALL"], review, {"push", "workflow_dispatch"}) in enabled,
-    )
+    yield "PR and issue events restricted to their named workflows", trusted_events(enabled)
     pages = read("/pages")
     yield "HTTPS Pages from Actions", pages["https_enforced"] and pages["build_type"] == "workflow"
     rules = read("/environments/github-pages/deployment-branch-policies")
