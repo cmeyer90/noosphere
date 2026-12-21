@@ -44,6 +44,12 @@ def fetch(url, approved):
     check(url in approved, "Request a source review for the new address.")
     # Exact, reviewed mappings only. Never follow an HTTP Location header.
     url = address(reading_copy(url))
+    kind, body = _read(url, LIMIT)
+    return _document(kind, body)
+
+
+def _read(url, limit):
+    """Bounded transfer for approved URLs and fixed public catalog endpoints."""
     records.reference(
         {"url": url, "title": "Access copy", "locator": "Public copy", "author": "Noosphere"}
     )
@@ -67,7 +73,7 @@ def fetch(url, approved):
         "--max-time",
         "22",
         "--max-filesize",
-        str(LIMIT),
+        str(limit),
         "--proto",
         "=https",
         "--proto-redir",
@@ -86,7 +92,11 @@ def fetch(url, approved):
     response = subprocess.run(cmd, capture_output=True, timeout=27, env={"PATH": "/usr/bin:/bin"})
     body, _, status = response.stdout.rpartition(b"\n")
     kind = status.partition(b";")[0].lower().strip()
-    check(response.returncode == 0 and 0 < len(body) <= LIMIT, MISSING)
+    check(response.returncode == 0 and 0 < len(body) <= limit, MISSING)
+    return kind, body
+
+
+def _document(kind, body):
     if kind == b"200 application/pdf" or (
         kind == b"200 application/octet-stream" and body.startswith(b"%PDF-")
     ):
