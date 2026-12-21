@@ -1,18 +1,18 @@
 {
   "id": "lavender-primary-outcomes",
-  "answer": "LAVENDER’s two main measures cannot establish a cure for Rett syndrome. Researchers compared caregivers’ symptom scores at the start and at week 12. At week 12, clinicians rated overall improvement or worsening since the start. Neither measure asked whether symptoms remained absent after treatment ended.",
-  "background": "Researchers randomly assigned 187 girls and women aged 5 to 20 with Rett syndrome to receive trofinetide or a matching placebo. The two main measurements chosen to compare the groups are called primary outcomes. Both use the participant’s starting condition, called the baseline, in different ways.",
-  "why": "Consider the most favorable rating on the clinician’s scale. A score of 1 means very much improved. Someone could improve that much and still have symptoms. Checking whether improvement lasts would require repeated assessments over a longer period.",
-  "evidence": "Read the two primary outcome rows in the registry alongside Assessments in the paper. Look for the exception in the list of baseline measurements. Then check Efficacy endpoints. Although the study included visits at weeks 2 and 6, the researchers chose week 12 for both primary comparisons.",
+  "answer": "LAVENDER’s two primary outcomes cannot establish a cure for Rett syndrome. One compared caregivers’ symptom scores at the start and at week 12. The other used a clinician’s week 12 rating of overall change since the start. Neither tested whether any improvement lasted after treatment ended.",
+  "background": "LAVENDER was a randomized trial comparing trofinetide with a matching placebo. It enrolled 187 girls and women aged 5 to 20 with Rett syndrome. The trial’s main measures are called primary outcomes. Both refer to the participant’s starting condition, or baseline.",
+  "why": "Even the most favorable rating on the clinician’s scale means very much improved. Symptoms could still be present. Assessing how long a change lasts would require later observations. These definitions alone cannot tell us how much either group improved or predict an individual’s response.",
+  "evidence": "Read the two primary outcome rows in the registry alongside Assessments in the paper. Look for the exception in the list of baseline measurements. Then check Efficacy endpoints. The paper identifies week 12 as the main comparison for both measures, even though it also describes earlier visits and assessments when treatment ended.",
   "sections": [
     {
-      "heading": "Why does the questionnaire need two scores?",
-      "text": "Caregivers complete the 45 items on the Rett Syndrome Behaviour Questionnaire (RSBQ), which covers symptoms such as breathing problems and hand movements. Higher totals mean worse symptoms. To find the change, subtract the baseline total from the week 12 total. A decrease means the symptoms scored lower overall, even if some stayed the same.",
+      "heading": "How did researchers measure changes in symptoms?",
+      "text": "Caregivers completed the 45-item Rett Syndrome Behaviour Questionnaire (RSBQ). It covers symptoms such as breathing problems and hand movements. Higher totals mean worse symptoms. The trial defined change as the week 12 total minus the baseline total.",
       "cite": [1, 2]
     },
     {
-      "heading": "Why does the clinician’s rating need only one score?",
-      "text": "The Clinical Global Impression-Improvement scale (CGI-I) asks the clinician to compare the participant’s condition with baseline. The comparison is already part of the week 12 rating. For example, a score of 4 means no change. There is no baseline CGI-I score to subtract.",
+      "heading": "How did clinicians judge overall change?",
+      "text": "The Clinical Global Impression-Improvement scale (CGI-I) asks a clinician to compare the participant’s condition with baseline. The comparison is part of the rating itself. For example, a 4 means no change. There was no separate baseline CGI-I score to subtract.",
       "cite": [1, 2]
     }
   ],
