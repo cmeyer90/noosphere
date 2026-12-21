@@ -12,7 +12,7 @@
     "métrica de Alcubierre",
     "métrica de Natário"
   ],
-  "summary": "Alcubierre (1994) and Natário (2002, Section 2) describe hypothetical warp bubbles. In each model, Eulerian observers fall freely along paths that cross each slice of constant time at right angles.",
+  "summary": "Picture a tiny cloud of freely falling observers near a hypothetical warp bubble. In Alcubierre’s original model and the example in Section 2 of Natário’s 2002 paper, the observers called Eulerian follow paths perpendicular to each surface of constant time.",
   "questions": [
     {
       "id": "warp-drive/volume-change",
@@ -22,7 +22,7 @@
   "links": [
     {
       "topic": "gravitational-waves",
-      "reason": "LIGO compares fractional changes in the lengths of two perpendicular arms. To track the volume of a tiny box near a warp bubble, we need to know how its dimensions change in all three directions."
+      "reason": "LIGO compares fractional changes in the lengths of two perpendicular arms. Now imagine the observers near a warp bubble marking the corners of a tiny box. Tracking just one edge would miss any changes in the other two dimensions."
     }
   ]
 }
