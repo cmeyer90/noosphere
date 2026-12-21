@@ -10,7 +10,7 @@ Noosphere publishes from `main` only. GitHub hosts the site, pull requests and t
 
 - Outside research is limited to structured records. Sensitive changes require a separate maintainer branch. The page excludes editable outside submissions and marks contributed source links with `nofollow ugc`.
 - The [review workflow](.github/workflows/review.yml) reads file data through GitHub using trusted code. A separate offline process inspects the evidence. The model has no credentials or network access. It can only return a fixed category.
-- Separate jobs can approve and squash-merge only the exact research revision that passed review. The [owner rules](.github/CODEOWNERS) protect every other file, including the source registry, site and workflow definitions. The reviewer cannot waive the owner requirement.
+- Actions can approve and merge one new source. [Screening](docs/review.md#new-sources) can request an unfamiliar address without credentials. Findings still require registered sources. [Owner review](.github/CODEOWNERS) protects code, site files and workflows.
 - The checks and [approval rules](review/branch.json) apply to administrators as well. Administrators can still change repository settings. Protect the owner account with [strong authentication](https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa) and keep write access limited. Check the [maintainer guide](docs/review.md) before granting access.
 - To check for configuration changes, run `python3 -m review.audit` from a trusted checkout with an administrator’s authenticated GitHub CLI. It only reads settings. Recheck collaborators, installed apps, deploy keys, webhooks and security alerts in GitHub too.
 
