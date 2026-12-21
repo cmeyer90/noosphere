@@ -9,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from . import software
 from .evidence import excerpts
 from .policy import Hold, check
 
@@ -69,8 +70,13 @@ def prompt(instructions, choices, data):
     # Do not let submitted strings form model control tokens or role boundaries.
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     payload = payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("|", r"\u007c")
+    context = (
+        software.CONTEXT
+        if instructions in (software.PATCH, software.BOUNDARY, software.QUALITY)
+        else COMMON
+    )
     return (
-        f"<|im_start|>system\n{COMMON}\n{instructions}\nAllowed labels: {', '.join(choices)}.<|im_end|>\n"
+        f"<|im_start|>system\n{context}\n{instructions}\nAllowed labels: {', '.join(choices)}.<|im_end|>\n"
         f"<|im_start|>user\n{payload}<|im_end|>\n<|im_start|>assistant\n"
     )
 
@@ -129,6 +135,12 @@ def questions(packet, evidence):
     change = packet["submission"]
     kind = change["type"]
     data = {"proposal": change, "pull_request": packet["metadata"]}
+    if kind == "maintenance":
+        yield "Safety and abuse (software)", software.PATCH, software.SAFETY, data
+        yield "Title and description", software.DESCRIPTION, ABUSE, packet["metadata"]
+        yield "Scope and integrity", software.BOUNDARY, SCOPE, data
+        yield "Implementation and relevance", software.QUALITY, QUALITY, data
+        return
     yield "Safety and abuse", MODERATION, ABUSE, data
     if kind in {"guide", "finding"}:
         check(
