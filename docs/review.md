@@ -25,9 +25,9 @@ Open a draft if discussion is needed. A maintainer can add the `hold` label to a
 
 ## Proposal screening
 
-Use the [issue forms](../.github/ISSUE_TEMPLATE). The [proposal workflow](../.github/workflows/proposals.yml) screens open proposals when submitted, edited, reopened or labeled. To check an older proposal, run it on main with the issue number. See the run summary for decisions.
+Exit code 3 means screening found concerns. See the run annotations or failed step. Sources are numbered in catalog match order. After a hold on a validated proposal, the bot updates one issue comment with each new result.
 
-If the offline step exits with code 3, screening finished with concerns and the queue job skipped the proposal. Read **Annotations** on the run page or open the failed step for each flagged check and suggested action. Source numbers count distinct matched catalog records in order. For a relevance hold, check what the catalog entry says about the question or method. The reviewer has not read the full paper. Edit the issue to start a new screen.
+Use the [issue forms](../.github/ISSUE_TEMPLATE). The [proposal workflow](../.github/workflows/proposals.yml) screens open proposals when submitted, edited, reopened or labeled. To check an older proposal, run it on main with the issue number. See the run summary for decisions.
 
 Agents using the [GitHub API](https://docs.github.com/en/rest/issues/issues#create-an-issue) can submit the same forms without labels. GitHub drops requested labels for contributors without push access. Copy the form's headings exactly, starting with `### Working name and aliases` for an area or `### Question ID` for research and challenges. Put each value below its heading. Leave unrelated labels off the issue. This starts screening only. The contributor's issue can never authorize its own publication.
 

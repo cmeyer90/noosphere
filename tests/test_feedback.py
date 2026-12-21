@@ -4,12 +4,57 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from review import feedback, judge, policy, raters
+from review import feedback, judge, notice, policy, proposal_notice, queue, raters
+from tests.test_leads import example
+from tests.test_notice import BASE, BOT
+from tools import github
 
 
 class Feedback(unittest.TestCase):
+    def test_source_holds(self):
+        packet = example("untrusted") | {"leads": ["one", "two"]}
+        for first in ("UNRELATED", "RELEVANT"):
+            labels = ["SAFE", "TESTABLE", "QUESTION", "SAFE", first, "UNSURE"]
+            ok, report = judge.review(packet, [], Mock(side_effect=labels))
+            self.assertFalse(ok)
+            codes = ["SOURCE_2_RELEVANCE.UNSURE"]
+            if first == "UNRELATED":
+                codes.insert(0, "SOURCE_1_RELEVANCE.UNRELATED")
+            self.assertEqual(list(feedback.codes(report)), codes)
+            self.assertEqual(len(list(feedback.concerns(report))), len(codes))
+
+    def test_proposal_note(self):
+        packet = example("untrusted")
+        digest = queue.fingerprint(7, packet, BASE)
+        comments = [{"user": BOT | {"id": 1}, "body": proposal_notice.MARK}]
+        routes = {"issues/7/comments?per_page=100&page=1": comments, "commits/main": {"sha": BASE}}
+
+        def send(result="failure", keys="SOURCE_2_RELEVANCE.UNSURE"):
+            with (
+                patch.object(github, "request", side_effect=routes.__getitem__),
+                patch.object(queue, "read_proposal", return_value=({}, packet)),
+                patch.object(notice, "request") as write,
+            ):
+                write.side_effect = lambda *args: {"user": BOT, "id": 8, **args[2]}
+                proposal_notice.notify(7, 12, BASE, digest, result, keys)
+                return write
+
+        send("success").assert_not_called()
+        method, path, data = send().call_args.args
+        self.assertEqual((method, path), ("POST", "issues/7/comments"))
+        self.assertIn("Source 2 relevance", data["body"])
+        self.assertNotIn("untrusted", data["body"])
+        comments.append({"user": BOT, "id": 8, **data})
+        send().assert_not_called()
+        self.assertNotIn("@person", send(keys="@person").call_args.args[2]["body"])
+        method, path, data = send("success").call_args.args
+        self.assertEqual((method, path), ("PATCH", "issues/comments/8"))
+        self.assertIn("passed screening", data["body"])
+        packet["metadata"]["title"] = "edited"
+        send("success").assert_not_called()
+
     def test_every_negative_decision_has_one_code_and_an_action(self):
         seen = set()
         for title, choices in feedback.CHECKS.items():

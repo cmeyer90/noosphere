@@ -112,9 +112,9 @@ def vocabulary():
             key = slug(title)
             if choices is proposals.RELEVANCE:
                 if code == "UNRELATED":
-                    detail = "Check the matched catalog record. Choose a source whose title connects to the question or method."
-                elif code == "UNSURE":
-                    detail = "The catalog record was inconclusive. Ask a maintainer to check the passage or use a more specific source."
+                    detail = "Check that the catalog entry matches the question or method."
+                else:
+                    detail = "Ask for a manual check of the passage or cite a clearer source."
             if title == "Reference integrity":
                 detail = "Verify author and title against the catalog. Remove claims about results or endorsements from the locator and PR description."
             if title == "Relevance to the task":
@@ -183,9 +183,8 @@ if __name__ == "__main__":
     with Path(sys.argv[1]).open(encoding="utf-8") as stream:
         data = stream.read(4096)
     record(",".join(codes(data)))
-    # Only failed reviews invoke this command. Annotate proposal holds on the
-    # public run page without turning advisory PR feedback into errors.
-    prefix = "::error title=Proposal held::" if data.startswith(proposals.HEADING + "\n") else ""
+    # PR feedback can be advisory.
+    prefix = "::error title=Proposal held::" if data.startswith("## Proposal screening\n") else ""
     messages = list(concerns(data))
     for message in messages or ["No matching review details. See the run summary."]:
         print(prefix + message)

@@ -9,7 +9,6 @@ from tools import records
 
 from .policy import TRACKING, check, inspect_text
 
-HEADING = "## Proposal screening"
 MERIT = {
     "TESTABLE": "A reader can identify a useful question and repeat the proposed check.",
     "VAGUE": "Narrow the task and identify the evidence and completion criteria.",
@@ -218,7 +217,7 @@ def assess(packet, predict, safety):
         "Missing catalog records.",
     )
     data = {"plan": plan, "issue": packet["metadata"]}
-    report = [HEADING, "", "Check | Result | What to inspect", "---|---|---"]
+    report = ["## Proposal screening", "", "Check | Result | What to inspect", "---|---|---"]
     passed = True
     for title, prompt, choices, positive in [
         ("Safety and abuse", SAFETY, safety, "SAFE"),
@@ -242,26 +241,20 @@ def assess(packet, predict, safety):
     check(headline in safety, FORM)
     passed &= headline == "SAFE"
     report.append(f"Title and task | **{headline}** | {safety[headline]}")
+    basis = RELEVANCE
     for i, record in enumerate(leads, 1):
         match = predict(
             "Does this catalog record provide a checkable lead for the question? "
             "Use RELEVANT for a concrete connection to the subject or method, "
             "UNRELATED for an irrelevant lead, and UNSURE for ambiguity. "
             "The question is open. A title cannot establish the answer.",
-            RELEVANCE,
+            basis,
             {"question": plan["task"]["question"], "record": record},
         )
-        check(match in RELEVANCE, "Unrecognized model verdict.")
+        check(match in basis, "Unrecognized model verdict.")
         passed &= match == "RELEVANT"
-        report.append(f"Source {i} relevance | **{match}** | {RELEVANCE[match]}")
-    if passed:
-        report.append("\n**Research queue only.** No finding or answer was approved.")
-    else:
-        report.append(
-            "\n**Proposal held.** No task was created. Check the flagged rows above. "
-            "Source numbers refer to matched catalog records in order. "
-            "Edit the issue to request a new screen."
-        )
+        report.append(f"Source {i} relevance | **{match}** | {basis[match]}")
+    report.append("\n**Research queue only.** No finding or answer was approved.")
     if plan["specialist_review_required"]:
         report.append(
             "\nEvidence needs a separate AI methods review. An AI check cannot establish "
