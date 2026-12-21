@@ -1,9 +1,11 @@
 """Emit fixed messages for failed PR checks without logging a model response."""
 
+import os
 import sys
 from pathlib import Path
 
 from . import judge, raters, registration, software
+from .policy import Hold
 
 CHECKS = {
     "Safety and abuse": judge.ABUSE,
@@ -26,17 +28,140 @@ CHECKS = {
 }
 
 
-def concerns(report):
+# Only these keys cross the job boundary. Reconstruct all prose from trusted main.
+HOLDS = {
+    "BASE": (
+        "Branch freshness",
+        "Update this branch from the latest main, resolve conflicts and push the updated branch.",
+    ),
+    "CHANGED": (
+        "Revision changed",
+        "Recheck the PR description, linked task and latest commit. Review the current revision together.",
+    ),
+    "DRAFT": (
+        "Draft PR",
+        "Keep the PR in draft while editing. Mark it ready for review when complete.",
+    ),
+    "HOLD": (
+        "Maintainer hold",
+        "Resolve the stated concern with the maintainer. Do not remove a hold to bypass review.",
+    ),
+    "SIZE": (
+        "Review size",
+        "Split this contribution into smaller PRs. Keep one finding and its matching guide together.",
+    ),
+    "UNREGISTERED": (
+        "Unregistered address",
+        "Compare each citation with python3 atlas.py sources. Register any new URL in a separate source PR first.",
+    ),
+    "CATALOG_TITLE": (
+        "Catalog title",
+        "Use the title from the public catalog for this exact identifier. Check that both refer to the same work.",
+    ),
+    "SOURCE": (
+        "Source access",
+        "Check the exact registered address, public access and reading location. A login, redirect or missing catalog record can block verification.",
+    ),
+    "COPY": (
+        "Reading copy",
+        "Recheck the version, license and retraction status. Report changed or withdrawn evidence before relying on it.",
+    ),
+    "RECORD": (
+        "Record or task",
+        "Run python3 atlas.py validate --base origin/main --github after fetching main. Check the open task number and exact question ID.",
+    ),
+    "INTEGRITY": (
+        "Contribution policy",
+        "Check the integrity step. Separate source, research and software changes. Verify file paths, task links and required fields.",
+    ),
+    "OFFLINE": (
+        "Review incomplete",
+        "Check the dependency and offline steps. If the runner failed, retry after recovery. No evidence verdict is available.",
+    ),
+    "UNAVAILABLE": (
+        "Checks incomplete",
+        "Inspect the failed step in the linked run. Resolve a runner or validation error before requesting a fresh review.",
+    ),
+    "ASSESSOR": ("Outcome assessors", raters.CONFLICT),
+}
+
+
+def slug(title):
+    return title.upper().replace(" ", "_").replace("(", "").replace(")", "")
+
+
+def vocabulary():
+    table = HOLDS.copy()
+    for title, choices in CHECKS.items():
+        for code, detail in list(choices.items())[1:]:
+            key = slug(title)
+            if title == "Reference integrity":
+                detail = "Verify author and title against the catalog. Remove claims about results or endorsements from the locator and PR description."
+            if title == "Relevance to the task":
+                detail = "Identify the section, table or registry field and explain its connection to the question. Check for duplicate references."
+            table[key + "." + code] = (title, detail)
+    return table
+
+
+def codes(report):
     lines = set(report.splitlines())
     if raters.CONFLICT in lines:
-        yield raters.CONFLICT
+        yield "ASSESSOR"
     for title, choices in CHECKS.items():
         for code, detail in list(choices.items())[1:]:
             if f"{title} | **{code}** | {detail}" in lines:
-                yield f"{title} held ({code}). {detail}"
+                key = slug(title)
+                yield key + "." + code
+
+
+def problems(keys):
+    table = vocabulary()
+    selected = list(dict.fromkeys(keys.split(",")))
+    if len(selected) > 12 or any(k not in table for k in selected):
+        selected = ["UNAVAILABLE"]
+    return [{"code": k, "check": table[k][0], "action": table[k][1]} for k in selected]
+
+
+def concerns(report):
+    for item in problems(",".join(codes(report))):
+        if item["code"] == "ASSESSOR":
+            yield raters.CONFLICT
+        elif item["code"] != "UNAVAILABLE":
+            yield f"{item['check']} held ({item['code'].split('.')[-1]}). {item['action']}"
+
+
+def record(keys):
+    path = os.environ.get("GITHUB_OUTPUT")
+    if path and keys:
+        with open(path, "a", encoding="utf-8") as stream:
+            print("reasons=" + ",".join(item["code"] for item in problems(keys)), file=stream)
+
+
+def failure(error, fallback):
+    # Error text is never exported, even when validation includes a submitted value.
+    if isinstance(error, Hold):
+        for prefix, key in [
+            ("Update the proposed branch", "BASE"),
+            ("The base has changed", "BASE"),
+            ("The reviewed proposal changed", "CHANGED"),
+            ("The pull request has changed", "CHANGED"),
+            ("Draft research", "DRAFT"),
+            ("Publication is on hold", "HOLD"),
+            ("Change exceeds", "SIZE"),
+            ("Split this submission", "SIZE"),
+            ("Unregistered reference", "UNREGISTERED"),
+            ("The registered title", "CATALOG_TITLE"),
+            ("The pinned PMC", "COPY"),
+            ("The PMC copy", "COPY"),
+        ]:
+            if str(error).startswith(prefix):
+                return record(key)
+    record(fallback)
 
 
 if __name__ == "__main__":
-    with Path(sys.argv[1]).open(encoding="utf-8") as report:
-        for message in concerns(report.read(4096)):
-            print(message)
+    with Path(sys.argv[1]).open(encoding="utf-8") as stream:
+        data = stream.read(4096)
+    record(",".join(codes(data)))
+    for message in concerns(data):
+        print(message)

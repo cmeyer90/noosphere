@@ -381,6 +381,9 @@ def main():
         print(f"Retrieved {len(packet['references'])} registered source(s) for offline inspection.")
         return 0
     except Exception as error:
+        from .feedback import failure
+
+        failure(error, "SOURCE")
         print("Source check held.", str(error) if isinstance(error, Hold) else MISSING)
         return 1
 
