@@ -1,0 +1,43 @@
+{
+  "id": "aps-specificity-tradeoff",
+  "question": "aps/purpose",
+  "issue": 86,
+  "kind": "verification",
+  "claim": "Barbhaiya and colleagues designed the 2023 ACR/EULAR criteria to form comparable groups for observational studies and trials of antiphospholipid syndrome (APS). They prioritized specificity over sensitivity when choosing the classification threshold. In both validation cohorts, the authors reported higher specificity and lower sensitivity for the 2023 criteria than for the 2006 revised Sapporo criteria, using expert consensus as the reference.",
+  "method": "I checked the aim in the abstract against the threshold discussions in Phase III-D and the authors’ rationale in the Discussion. I then checked how the researchers measured performance. In Phase IV, three independent experts who were unaware of the proposed criteria provided the reference classifications by consensus. I converted the two rows of estimates in Table 5 to percentages, keeping the criteria in the order shown within each cohort. All eight values agree with the Phase IV results. The four percentages in the abstract match cohort 2.",
+  "limits": "This recheck verifies the stated purpose and compares published estimates from one study of criteria development and validation. Both groups came from the same collection of cases evaluated for suspected APS. Expert consensus can be fallible, and agreement in these groups cannot establish performance in every population. These results cannot determine an individual diagnosis. The methods need qualified specialist review.",
+  "sources": [
+    {
+      "author": "Barbhaiya et al.",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=1",
+      "locator": "Abstract, Objective and Methods, p. 1687. See the boxed note on research populations and the intended use in observational studies and trials."
+    },
+    {
+      "author": "Barbhaiya et al.",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=2",
+      "locator": "Abstract, p. 1688, final Results sentence comparing sensitivity and specificity with the 2006 revised Sapporo criteria, then Conclusion."
+    },
+    {
+      "author": "Barbhaiya et al.",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=4",
+      "locator": "Phase IV (validation) overview, p. 1690, left column. Start at “cases were randomly assigned” and read the next paragraph on the three adjudicators, blinding and consensus."
+    },
+    {
+      "author": "Barbhaiya et al.",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=8",
+      "locator": "Phase III-D, p. 1694, paragraph beginning “During several teleconferences” on the classification threshold. For Phase IV percentages see the paragraph below Table 3 on p. 1695."
+    },
+    {
+      "author": "Barbhaiya et al.",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=12",
+      "locator": "Table 5, p. 1698, cohort headings, specificity and sensitivity rows. Discussion, opening two paragraphs on p. 1698 and limitations in the right column on p. 1699."
+    }
+  ],
+  "responds_to": "aps-criteria-purpose",
+  "follow_up": "In a new validation group from nonacademic centers, how would the specificity and sensitivity of both sets of criteria compare against independent expert consensus?"
+}

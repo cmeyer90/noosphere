@@ -1,0 +1,71 @@
+{
+  "id": "aps-specificity-tradeoff",
+  "answer": "Barbhaiya and colleagues designed the 2023 criteria to make groups in observational studies and trials of antiphospholipid syndrome (APS) more comparable. They prioritized high specificity. When experts classified a case as “no APS,” the rule agreed 99% of the time in each validation group. It also left out some cases the experts counted as APS.",
+  "background": "A classification rule tells researchers which cases to count together. The team compared two rules, the 2023 ACR/EULAR criteria and the 2006 revised Sapporo criteria. Three independent experts assessed cases of suspected APS without knowing the proposed rules. The researchers compared both rules with the experts’ shared judgment.",
+  "why": "A study can use a consistent definition and still leave out people who share important features of the condition. That matters when readers ask how well a study describes people outside its research group.",
+  "evidence": "Start with the Objective on page 1687. On page 1694, find the paragraph about teleconferences in Phase III-D. It explains why the authors favored specificity when they chose the cutoff. Then turn to Table 5 on page 1698. Read across one cohort at a time, with the 2023 rule first in each pair. Check the percentages against the paragraph below Table 3 on page 1695.",
+  "connections": [
+    {
+      "topic": "clinical-trials",
+      "reason": "A trial registry lets a reader check how a study planned to select participants. Look in its eligibility criteria for the name and year of the APS definition before comparing two trials."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Classification threshold",
+      "meaning": "The cutoff a case must reach to count as APS in a study using that rule."
+    },
+    {
+      "term": "Specificity",
+      "meaning": "Of the cases the experts classified as no APS, the fraction that the rule also left out of the APS group."
+    },
+    {
+      "term": "Sensitivity",
+      "meaning": "Of the cases the experts classified as APS, the fraction that the rule also included in the APS group."
+    },
+    {
+      "term": "Validation cohort",
+      "meaning": "A group of cases used to check how well a rule performs after researchers develop it."
+    },
+    {
+      "term": "ACR and EULAR",
+      "meaning": "The American College of Rheumatology and the European Alliance of Associations for Rheumatology."
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Why 99% and 84% can both be right",
+      "text": "The two percentages describe different groups. In the second cohort, the 2023 rule excluded 99% of cases the experts classified as no APS. It included 84% of cases they classified as APS. The first percentage measures specificity and the second measures sensitivity.",
+      "cite": [
+        3,
+        5
+      ]
+    },
+    {
+      "heading": "Which group does the abstract describe?",
+      "text": "In cohort 1 (278 cases), specificity was 99% for the 2023 criteria and 91% for the older criteria. Sensitivity was 83% and 100%, respectively. In cohort 2 (275 cases), specificity was 99% and 86%, and sensitivity was 84% and 99%, in the same order. Only the second group matches all four figures in the abstract.",
+      "cite": [
+        2,
+        4,
+        5
+      ]
+    },
+    {
+      "heading": "Who might be missing?",
+      "text": "The authors describe cases that independent experts counted as APS but that fell below the research cutoff. In a later critique, Alijotas-Reig and colleagues argue that excluding some groups more often than others could bias future studies. The two papers agree on the aim. They differ over how well the rules serve it.",
+      "cite": [
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "author": "Alijotas-Reig et al.",
+      "title": "2023 ACR/EULAR classification criteria for antiphospholipid syndrome: more lights rise but shade remains",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12382538/",
+      "locator": "RMD Open (2025), “Should we aim to classify or to diagnose patients?” and the opening of the Conclusion on differences in exclusion across groups."
+    }
+  ]
+}
