@@ -384,10 +384,10 @@ def main():
 
         held = []
         passed, report = review(packet, evidence, evaluate, held=held)
-        print(report, flush=True)
         if not passed and evidence and held:
-            for line in objections.explain(held, packet["submission"], evidence, evaluate):
-                print(line, flush=True)
+            print(report, flush=True)
+            report = "\n".join(objections.explain(held, packet["submission"], evidence, evaluate))
+        print(report)
         return 0 if passed else 3  # Completed with concerns, distinct from worker failure.
     except Exception as error:
         print("## Automated review incomplete\n")
