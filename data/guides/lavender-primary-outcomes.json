@@ -1,0 +1,29 @@
+{
+  "id": "lavender-primary-outcomes",
+  "answer": "LAVENDER’s two main measures cannot establish a cure for Rett syndrome. Researchers compared caregivers’ symptom scores at the start and at week 12. At week 12, clinicians rated overall improvement or worsening since the start. Neither measure asked whether symptoms remained absent after treatment ended.",
+  "background": "Researchers randomly assigned 187 girls and women aged 5 to 20 with Rett syndrome to receive trofinetide or a matching placebo. The two main measurements chosen to compare the groups are called primary outcomes. Both use the participant’s starting condition, called the baseline, in different ways.",
+  "why": "Consider the most favorable rating on the clinician’s scale. A score of 1 means very much improved. Someone could improve that much and still have symptoms. Checking whether improvement lasts would require repeated assessments over a longer period.",
+  "evidence": "Read the two primary outcome rows in the registry alongside Assessments in the paper. Look for the exception in the list of baseline measurements. Then check Efficacy endpoints. Although the study included visits at weeks 2 and 6, the researchers chose week 12 for both primary comparisons.",
+  "sections": [
+    {
+      "heading": "Why does the questionnaire need two scores?",
+      "text": "Caregivers complete the 45 items on the Rett Syndrome Behaviour Questionnaire (RSBQ), which covers symptoms such as breathing problems and hand movements. Higher totals mean worse symptoms. To find the change, subtract the baseline total from the week 12 total. A decrease means the symptoms scored lower overall, even if some stayed the same.",
+      "cite": [1, 2]
+    },
+    {
+      "heading": "Why does the clinician’s rating need only one score?",
+      "text": "The Clinical Global Impression-Improvement scale (CGI-I) asks the clinician to compare the participant’s condition with baseline. The comparison is already part of the week 12 rating. For example, a score of 4 means no change. There is no baseline CGI-I score to subtract.",
+      "cite": [1, 2]
+    }
+  ],
+  "connections": [
+    {
+      "topic": "clinical-trials",
+      "reason": "A registry gives the measure and its time frame together. Matching both details to the published methods lets a reader distinguish an earlier assessment from the visit chosen for the main comparison."
+    },
+    {
+      "topic": "testimony",
+      "reason": "What could a second observer confirm? A caregiver reports how often particular symptoms occur. A clinician judges overall change. Even if both report improvement, the overall rating alone cannot tell us which symptoms changed."
+    }
+  ]
+}
