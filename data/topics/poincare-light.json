@@ -1,0 +1,27 @@
+{
+  "id": "poincare-light",
+  "field": "physics",
+  "title": "Light and matter on the Poincaré homology sphere",
+  "aliases": [
+    "Poincare homology sphere",
+    "Poincaré dodecahedral space",
+    "sphère d’homologie de Poincaré",
+    "Σ(2,3,5)",
+    "The Poincare homology sphere and light as the basis for matter",
+    "electron rest energy",
+    "electromagnetic models of matter"
+  ],
+  "summary": "A 2026 preprint models light traveling along closed paths in this three-dimensional space. Row 4 on page 2 compares the light’s energy with the energy of an electron at rest. The laboratory studies use ions with just one electron. The electron’s g-factor relates its magnetic moment to its angular momentum.",
+  "questions": [
+    {
+      "id": "poincare-light/electron-energy",
+      "text": "How does the electron mass in the light model compare with high-precision measurements of the atomic mass of the electron using the g-factors of hydrogenlike ions?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "spectroscopy",
+      "reason": "Imagine shifting a measured sodium spectrum until one line matches its known wavelength. A second line offers a way to check that alignment. For the electron, trace which numbers set the energy scale and which ones test it."
+    }
+  ]
+}
