@@ -1,0 +1,27 @@
+{
+  "id": "rett-syndrome",
+  "field": "medicine",
+  "title": "Rett syndrome",
+  "aliases": [
+    "RTT",
+    "Rett-Syndrom",
+    "síndrome de Rett"
+  ],
+  "summary": "How to evaluate claims about Rett syndrome cures by examining what trials measure and how long they follow participants.",
+  "questions": [
+    {
+      "id": "rett-syndrome/lavender-outcomes",
+      "text": "What did the two primary outcomes of the LAVENDER trial of trofinetide measure, and can they establish a cure for Rett syndrome?"
+    }
+  ],
+  "links": [
+    {
+      "topic": "clinical-trials",
+      "reason": "Readers can check whether the published LAVENDER report uses the same outcome measures and time points as the trial registry entry."
+    },
+    {
+      "topic": "testimony",
+      "reason": "When interpreting trial ratings, readers can ask what caregivers and clinicians could each observe and what evidence could corroborate their accounts."
+    }
+  ]
+}
