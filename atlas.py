@@ -59,7 +59,7 @@ def work(content, phrase, offline):
                 "specialist review" in labels
                 or content["topics"][qid.split("/")[0]]["field"] == "medicine"
             ):
-                print("  AI methods review required. No professional endorsement is implied.")
+                print("  Specialist review required.")
             print(
                 f"  https://github.com/{github.REPO}/issues/{task['number']}  ·  "
                 f"{task['comments']} comments"
