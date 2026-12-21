@@ -177,6 +177,11 @@ def passages(text, submission, ref, budget):
         locator,
     )
     marks.extend(re.findall(r'["“]([^"”]{5,120})["”]', locator))
+    # Prefer headings over cross-references.
+    titles = [
+        re.compile(r"(?<![\d.])" + re.escape(n + " " + name.strip()) + r"\b")
+        for n, name in re.findall(r"\bsection\s+(\d+(?:\.\d+)*)\s*[,–:]\s*([^,;:.]{3,80})", locator)
+    ]
     if "item" in keywords:
         marks.extend(m[1] + "." for m in re.finditer(r"\bitem (\d+)\b", locator))
     width = min(1250, budget)
@@ -185,6 +190,7 @@ def passages(text, submission, ref, budget):
         part = text[start : start + width]
         tokens = words(part)
         hits = sum(mark in part.casefold() for mark in marks)
+        hits += 2 * any(title.search(part.casefold()) for title in titles)
         score = (
             len(tokens & topic) * 2 + len(tokens & detail) + len(tokens & keywords) * 3 + hits * 20
         )
@@ -194,6 +200,34 @@ def passages(text, submission, ref, budget):
     # One closely matched passage per citation. Unrelated secondary matches
     # introduce noise and make it harder to detect a missing citation.
     return [ranked[0][2]]
+
+
+# Search cues only.
+NOTICE = re.compile(
+    r"\b(retractions?|retracted|withdraw(?:n|al)|corrections?|corrigend(?:um|a)|errat(?:um|a)|superseded)\b",
+    re.I,
+)
+CAVEAT = re.compile(
+    r"\b(however|except|contrary|limitations?|uncertain|inconclusive|"
+    r"failed to|no evidence|did not|does not|cannot|not significant)\b",
+    re.I,
+)
+
+
+def counterpassage(text, selected, submission, width):
+    """Seek exceptions independently of the proposed claim and citation locator."""
+    topic = words(submission["topic"] + " " + submission["question"]["text"])
+    best, score = "", 0
+    for start in range(0, len(text), width // 2):
+        chunk = text[start : start + width]
+        notice = NOTICE.search(chunk)
+        if not (notice or CAVEAT.search(chunk)) or any(chunk in span for span in selected):
+            continue
+        overlap = len(topic & words(chunk))
+        rank = overlap + (10 if notice else 0)
+        if overlap and rank > score:
+            best, score = chunk, rank
+    return best
 
 
 def download(packet, folder):
@@ -215,7 +249,13 @@ def excerpts(packet, folder):
         section = readable(raw, ref)
         documents.append(section)
         spans = passages(section, packet["submission"], ref, 6500 // len(packet["references"]))
-        evidence.append({"reference": i, "passages": spans})
+        item = {"reference": i, "passages": spans}
+        width = min(700, 3000 // len(packet["references"]))
+        extra = counterpassage(section, spans, packet["submission"], width)
+        if extra:
+            item["additional_context"] = extra
+        item["host"] = urlsplit(ref["url"]).hostname
+        evidence.append(item)
     if evidence:
         facts.corroborate(facts.claimed(packet["submission"]), documents, evidence)
     return evidence

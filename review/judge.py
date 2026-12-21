@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from hashlib import sha256
 from pathlib import Path
 
 from . import software
@@ -28,6 +29,16 @@ EVIDENCE = {
     "OVERSTATED": "Narrow the conclusion and state the limits of the evidence.",
     "UNSURE": "The evidence needs closer inspection. Clarify the locator or supply a better source.",
 }
+OBJECTIONS = {
+    "SURVIVES": "No conflict found in these passages. Look for contrary work.",
+    "CONTRADICTION": "Reconcile conflicts with passages or calculations.",
+    "QUALIFIER": "Check for a missing limit or exception.",
+    "UNSUPPORTED": "Supply evidence or narrow the claim.",
+    "UNSURE": "Check competing interpretations.",
+}
+CHALLENGE = """Test whether the claim AND answer follow from the evidence. Inspect each factual assertion, even incidental details. Use only the supplied sources and independent computation. Earlier statements may be corrected or withdrawn.
+Choose CONTRADICTION if the source or calculation disagrees about the same thing. Choose QUALIFIER for a missing limit that changes the meaning, such as extending a sample to a population or treating examples as an exhaustive list. Choose UNSUPPORTED if any assertion lacks evidence. Partial support is insufficient. Choose UNSURE if the evidence is ambiguous.
+Choose SURVIVES only if every factual detail follows. A short answer may name examples without exhaustively listing alternatives. A valid deduction from a definition and a checked computation count as evidence even if the exact result is not printed in the source."""
 PRECISION = {
     "BOUNDED": "The conclusion appears to stay within the stated limits.",
     "EXCESS": "Remove leaps from one case to a broader population or a general result.",
@@ -147,7 +158,24 @@ def questions(packet, evidence):
             evidence and len(evidence) == len(packet["references"]), "Incomplete source coverage."
         )
         guide = {k: v for k, v in change["reader_guide"].items() if k != "connections"}
-        support = {"retrieved": evidence}
+        # Keep the PR narrative out of this check.
+        objection = {
+            "question": change["question"]["text"],
+            "claim": change["finding"]["claim"],
+            "answer": guide["answer"],
+            "sources": evidence,
+        }
+        support = {"retrieved": []}
+        for number, row in enumerate(evidence, 1):
+            spans = row.get("passages")
+            check(
+                row.get("reference") == number
+                and isinstance(spans, list)
+                and spans
+                and all(isinstance(p, str) and p.strip() for p in spans),
+                "Missing passage or mismatched source number.",
+            )
+            support["retrieved"].append({"reference": number, "passages": spans})
         if "check" in change["finding"]:
             c = change["finding"]["check"]
             lo, hi = c["start"], c["end"]
@@ -159,6 +187,7 @@ def questions(packet, evidence):
             support["deterministic_check"] = (
                 f"Python independently computed the inclusive sum {lo} through {hi} and the matching closed form as {total:,}. Verify the explanation against the retrieved mathematical definition."
             )
+            objection["independent_calculation"] = support["deterministic_check"]
         support.update(
             {
                 "question": change["question"]["text"],
@@ -178,6 +207,7 @@ def questions(packet, evidence):
         }
         if "check" in f:
             bounds["verified_input_and_total"] = f["check"]
+        yield "Counterevidence", CHALLENGE, OBJECTIONS, objection
         yield "Scope of the conclusion", LIMITS, PRECISION, bounds
         if change.get("medical_research"):
             yield "Medical research limits", MEDICAL_SCOPE, MEDICAL, support
@@ -223,8 +253,12 @@ def review(packet, evidence, predict):
             "\n**Source proposal.** Only metadata was examined. Check the complete address, publisher, permissions and reading location before approving the registration."
         )
     if evidence:
+        digest = sha256(json.dumps(evidence, sort_keys=True, separators=(",", ":")).encode())
         report.append(
-            f"\nCompared selected passages from {len(evidence)} reference(s). This was a limited source check."
+            f"\nCompared selected passages from {len(evidence)} reference(s). "
+            "The same model checked for counterevidence. "
+            "This does not cover the wider literature."
+            f"\n\nPassage digest (SHA-256) \x60{digest.hexdigest()}\x60"
         )
     return passed, "\n".join(report)
 
