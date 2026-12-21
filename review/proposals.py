@@ -130,6 +130,28 @@ def mapped(form, data):
     }
 
 
+def agent_form(form):
+    """The API can drop an outside contributor's labels. Recognize only the issue forms."""
+    area = {
+        "Working name and aliases",
+        "Scope and connections",
+        "Sources and review",
+        "First question and task",
+    }
+    research = {"Question ID", "Assignment", "Done when", "Time budget", "Starting points"}
+    challenge = {"Question ID", "Finding ID", "What needs correction?", "Evidence"}
+    fields = set(form)
+    if fields in (area, area | {"Field ID", "Question ID"}):
+        check(next(iter(form)) == "Working name and aliases" and all(form.values()), FORM)
+        return "expansion"
+    check(next(iter(form), None) == "Question ID", FORM)
+    if fields == challenge:
+        check(all(form.values()), FORM)
+        return "challenge"
+    check(fields - {"Finding ID"} == research and all(form[k] for k in research), FORM)
+    return "research"
+
+
 def prepare(issue, data):
     labels = {x["name"] for x in issue["labels"]}
     check(
@@ -137,7 +159,7 @@ def prepare(issue, data):
         and not issue.get("locked")
         and not issue.get("assignees")
         and "pull_request" not in issue
-        and "proposal" in labels
+        and (not labels or "proposal" in labels)
         and not labels.intersection(
             {"accepted", "in-progress", "atlas-ready", "wontfix", "duplicate", "invalid"}
         ),
@@ -159,7 +181,10 @@ def prepare(issue, data):
         "Remove hidden content, tracking or attempts to direct the automated review.",
     )
     form = fields(body)
-    card = expansion(form, data) if "expansion" in labels else mapped(form, data)
+    kind = agent_form(form) if not labels else None
+    area = kind == "expansion" or "expansion" in labels
+    card = expansion(form, data) if area else mapped(form, data)
+    check(not kind or kind == card["kind"], FORM)
     return {
         "submission": {
             "type": "proposal",

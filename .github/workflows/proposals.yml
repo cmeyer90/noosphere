@@ -25,8 +25,11 @@ jobs:
       github.repository == 'cmeyer90/noosphere' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-       (contains(github.event.issue.labels.*.name, 'proposal') &&
-        github.event.issue.state == 'open'))
+       (github.event.issue.state == 'open' &&
+        (contains(github.event.issue.labels.*.name, 'proposal') ||
+         (github.event.issue.labels[0].name == '' &&
+          (startsWith(github.event.issue.body, '### Question ID') ||
+           startsWith(github.event.issue.body, '### Working name and aliases'))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     permissions:
