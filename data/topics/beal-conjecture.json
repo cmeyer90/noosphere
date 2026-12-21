@@ -7,7 +7,7 @@
     "Tijdeman–Zagier conjecture",
     "Tijdeman-Zagier conjecture"
   ],
-  "summary": "In a power such as 6³, the base is 6 and the exponent is 3. When two powers add up to a third and each exponent is at least three, what assumptions do the authors make about the three bases?",
+  "summary": "Suppose two powers add up to a third. Which numbers may serve as the bases, the numbers raised to those powers? A reader can compare the assumptions beside each equation with the wording of Beal’s conjecture.",
   "questions": [
     {
       "id": "beal-conjecture/signs",
@@ -17,7 +17,7 @@
   "links": [
     {
       "topic": "primes",
-      "reason": "The Prime numbers topic explains how to reason about divisibility. Comparing the prime divisors of the three bases helps a reader check what each paper means by a common factor."
+      "reason": "Which primes, if any, divide all three bases? Looking for a prime on all three lists of divisors gives readers a way to test a proposed example against each paper’s conditions."
     }
   ]
 }
