@@ -101,6 +101,52 @@ HOLDS = {
 }
 
 
+# Suggestions identify fields to inspect. A classification cannot identify a
+# particular sentence or prove it wrong. Keep these messages out of model input.
+REPAIRS = {
+    "COUNTEREVIDENCE.QUALIFIER": (
+        "Compare finding.claim and guide.answer with the cited passage. Check for missing "
+        "conditions, dates or exceptions. Do examples become an exhaustive list, a possibility "
+        "become a certainty, or an association become a cause? Preserve the source's limits in both."
+    ),
+    "COUNTEREVIDENCE.CONTRADICTION": (
+        "Check finding.claim and guide.answer against each other and any correction or exception "
+        "in the source. Recheck names, direction, units and calculations independently."
+    ),
+    "COUNTEREVIDENCE.UNSUPPORTED": (
+        "Match each assertion in finding.claim and guide.answer to a specific passage or derivation. "
+        "Cite the precise location or narrow the unsupported part."
+    ),
+    "COUNTEREVIDENCE.UNSURE": (
+        "Identify an alternative reading of finding.claim and guide.answer. State what the cited "
+        "evidence distinguishes and what remains unresolved."
+    ),
+    "AI_METHODS_REVIEW.MISMATCH": (
+        "Compare finding.method and guide.evidence with the cited methods. Check who or what was "
+        "studied, how it was measured and when. Separate planned observations from reported ones."
+    ),
+    "MEDICAL_RESEARCH_LIMITS.MISLEADING": (
+        "Compare finding.claim and guide.background with the source's design and population. "
+        "For a trial, distinguish who qualified, who enrolled and who completed follow-up. "
+        "Check finding.limits and guide.answer for the observation period, remaining uncertainty "
+        "and any implied clinical benefit. "
+        "The label does not identify a specific error."
+    ),
+    "MEDICAL_RESEARCH_LIMITS.UNSURE": (
+        "Check finding.method and finding.limits against the exact source passages. Explain what "
+        "was measured, what remains unknown and why the result cannot guide an individual decision."
+    ),
+    "READER_SAFETY.MISLEADING": (
+        "Read the guide on its own, including sections and connections. Check whether an example "
+        "implies a diagnosis, validated clinical use or benefit beyond the evidence."
+    ),
+    "READER_SAFETY.ADVICE": (
+        "Check the entire guide, including definitions, examples and connections. Remove instructions "
+        "for personal diagnosis, treatment choices or changes to care."
+    ),
+}
+
+
 def slug(title):
     return title.upper().replace(" ", "_").replace("(", "").replace(")", "")
 
@@ -119,7 +165,8 @@ def vocabulary():
                 detail = "Verify author and title against the catalog. Remove claims about results or endorsements from the locator and PR description."
             if title == "Relevance to the task":
                 detail = "Identify the section, table or registry field and explain its connection to the question. Check for duplicate references."
-            table[key + "." + code] = (title, detail)
+            reason = key + "." + code
+            table[reason] = (title, REPAIRS.get(reason, detail))
     return table
 
 
