@@ -81,8 +81,13 @@ export function taskDetail(task) {
     ${taskMeta(task)}
     ${task.reserved ? pendingBlock(task) : ''}
     ${task.prior ? `<a class="text-link small" href="#finding/${task.prior.id}">Recheck finding · ${task.prior.id} ${icon('right', 14)}</a>` : ''}
-    <a class="task-card" href="#question/${task.q.id}"><span class="mini-title">Research question</span>
-    <span class="with-arrow">${h(task.q.text)} ${icon('right', 16)}</span></a>
+    ${
+      task.type === 'expansion'
+        ? '<p class="notice">Proposed question · AI screened the research plan. The question still needs independent review before it joins the permanent library. An answer needs a separate evidence review.</p>'
+        : `<a class="task-card" href="#question/${task.q.id}"><span class="mini-title">Research question</span>
+    <span class="with-arrow">${h(task.q.text)} ${icon('right', 16)}</span></a>`
+    }
+    ${task.origin ? out(repo + '/issues/' + task.origin, 'Original proposal #' + task.origin, 'text-link small') : ''}
     <div class="task-notes">
       <h4>Assignment</h4><p>${h(task.body || 'Read the full assignment on GitHub.')}</p>
       ${task.done ? `<h4>Done when</h4><p>${h(task.done)}</p>` : ''}
@@ -117,6 +122,7 @@ export function tasksPage(db, field = '') {
         ['source check', 'Source checks'],
         ['comparison', 'Comparisons'],
         ['reproduction', 'Reproductions'],
+        ['expansion', 'Proposed questions'],
         ['specialist', 'Specialist review'],
       ])}
     </div>

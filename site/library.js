@@ -59,7 +59,7 @@ export function resultText(q) {
   return (
     {
       contested:
-        'A contributor has published a correction or a competing interpretation. Compare the evidence before drawing a conclusion.',
+        'A correction, disagreement or unsuccessful recheck leaves this question open. Compare the evidence before drawing a conclusion.',
       inconclusive:
         'The investigation did not establish a conclusive answer. Read what was checked and what remains uncertain.',
       multiple: 'This question has more than one result. Read the findings and compare their scope.',
@@ -104,6 +104,16 @@ export function answerRow(q, { art = true, trail = true } = {}) {
  </article>`
 }
 export function gapRow(q, trail = true) {
+  if (q.proposal) {
+    const task = q.tasks[0] || q.pending[0]
+    const url = '#task/' + task.number
+    return `<article class="answer-row gap-row"><div class="row-copy">
+      ${fieldName(q.field)}<h2><a href="${url}">${h(q.text)}</a></h2>
+      <div class="answer-meta"><span class="state-label">Proposed question</span>
+      ${task.specialist ? '<span>Specialist review required</span>' : ''}
+      <a class="read-link" href="${url}">${task.reserved ? 'In progress' : 'View task'} #${task.number} ${icon('arrow', 15)}</a></div>
+    </div></article>`
+  }
   const url = '#question/' + q.id
   return `<article class="answer-row gap-row">
   <div class="row-copy">${trail ? pathTag(q.topic) : ''}<h2><a href="${url}">${h(q.text)}</a></h2>
@@ -132,7 +142,7 @@ const tabs = [
 function groups(area) {
   return {
     answers: values(area.questions).filter((q) => q.answer),
-    open: values(area.questions).filter((q) => !q.answer),
+    open: [...area.proposals, ...values(area.questions).filter((q) => !q.answer)],
     topics: values(area.topics),
   }
 }
