@@ -288,6 +288,16 @@ def counterpassage(text, selected, submission, width):
 def download(packet, folder):
     refs = packet["references"]
     check(len(refs) <= 6, MISSING)
+    if packet["submission"]["type"] == "source":
+        from .leads import matched_identifier
+
+        check(not refs, MISSING)
+        source = packet["submission"]["registration"]["source"]
+        if key := matched_identifier(source):
+            packet["catalog_id"] = key
+            (folder / "proposal.json").write_text(json.dumps(packet), encoding="utf-8")
+            print("Matched the proposed identifier and title in a public catalog.")
+        return
     approved = registered(records.load())
     for i, ref in enumerate(refs, start=1):
         records.reference(ref)
