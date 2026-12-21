@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-from tools import github, records
+from tools import github, records, references
 from tools.changes import git
 
 from .policy import Hold, check, file_rules, fingerprint, no_hold, package
@@ -75,7 +75,10 @@ def collect(number, head, base):
     packet["lane"] = "research" if research_only(kind, entries) else "owner"
     if packet["lane"] == "research":
         # A task created by Actions and a PR authored by Actions are distinct.
-        if (
+        if kind == "source" and trusted and github.actions_bot(pr.get("user")):
+            reviewable(pr)
+            packet["lane"] = "owner"
+        elif (
             kind == "expansion"
             and packet["submission"].get("screened_topic")
             and trusted
@@ -109,6 +112,8 @@ def checked_packet(entries, trusted, title, description):
 
 
 def research_only(kind, paths):
+    if kind == "source":
+        return len(paths) == 1 and all(references.SOURCE.fullmatch(p) for p in paths)
     if not paths or not all(records.RECORD.fullmatch(p) for p in paths):
         return False
     groups = {p.split("/")[1] for p in paths}

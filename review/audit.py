@@ -73,6 +73,7 @@ def owner_rules(content):
         ["/data/guides/*.json"],
         ["/data/topics/*.json"],
         ["/data/fields/*.json"],
+        ["/sources/*.json"],
     ]
 
 
