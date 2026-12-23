@@ -322,6 +322,21 @@ export function catalog(data) {
         specialist: labels.includes('specialist review') || q.field.id === 'medicine',
         url: repo + '/issues/' + issue.number,
       }
+      // An issue number can be reused for an edited assignment. A new
+      // comment or a linked PR alone does not change what was requested.
+      task.assignmentKey = JSON.stringify([
+        task.number,
+        q.id,
+        q.text,
+        q.parent?.id,
+        q.field.id,
+        type,
+        origin,
+        task.prior?.id,
+        task.title,
+        task.body,
+        task.done,
+      ])
       for (const group of [db, q, q.topic, q.field]) group[reserved ? 'pending' : 'tasks'].push(task)
     }
     db.tasks.sort((a, b) => a.number - b.number)

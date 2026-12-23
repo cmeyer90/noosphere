@@ -270,9 +270,7 @@ function act(command) {
       layout()
       break
     case 'contribute':
-      if (view.task?.reserved || (view.question?.pending.length && !view.question?.tasks.length))
-        contributeDialog({ field: view.field }, db)
-      else contributeDialog(view, db)
+      contributeDialog(view, db)
       break
   }
 }
@@ -333,12 +331,22 @@ async function refreshIssues() {
   lastSync = Date.now()
   try {
     const rows = await githubRows('issues?state=open&per_page=100', true)
-    const signature = (items) =>
-      items
-        .map((x) => x.number + '-' + x.updated_at)
-        .sort()
-        .join('/')
-    const changed = signature(rows) !== signature(db.github.tasks)
+    // Saved and live rows can share a timestamp when an issue changes
+    // within the same second. Compare the visible tasks and availability.
+    const signature = () =>
+      JSON.stringify(
+        [...db.tasks, ...db.pending].map((t) => [
+          t.assignmentKey,
+          t.reserved,
+          t.pulls,
+          t.pr,
+          t.comments,
+          t.minutes,
+          t.specialist,
+          t.starter,
+        ])
+      )
+    const before = signature()
     db.setTasks(rows)
     db.github.tasks = rows
     db.live = true
@@ -346,7 +354,7 @@ async function refreshIssues() {
     if (view.issue && [...db.tasks, ...db.pending].some((t) => String(t.number) === view.issue))
       return layout()
     if (view.lookup && questionLookup(db, view.lookup)?.task) return layout()
-    if (changed) {
+    if (signature() !== before) {
       refreshDialog()
       if (view.topic && view.base !== 'graph') await layout({ refresh: true })
       graph?.refreshTasks(view.question)
@@ -386,7 +394,7 @@ async function boot() {
   await layout()
   refreshIssues()
   setInterval(() => {
-    if (!document.hidden && (view.library || view.base === 'tasks')) refreshIssues()
+    if (!document.hidden && (view.library || view.base === 'tasks' || modal.open)) refreshIssues()
   }, 120000)
 }
 boot().catch((err) => {
