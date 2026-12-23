@@ -391,6 +391,8 @@ test('accessibility audit of core views', async ({ page, browserName }) => {
     'coverage',
     'list',
     'question/aps/purpose',
+    'topic/aps',
+    'topic/infinity',
     'tasks',
     'activity',
     'about',
@@ -554,4 +556,40 @@ test('prompt distinguishes a recheck proposal and local work on a phone', async 
   await page.selectOption('#minutes', '15')
   await expect(page.locator('#prompt')).toHaveValue(/15 minutes.*graph-theory\/bridges.*draft proposal/)
   expect(await page.locator('#dialog').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+})
+
+test('APS starts with an attributed introduction and branches into specific research', async ({
+  page,
+}) => {
+  await open(page, 'topic/aps')
+  await expect(page.locator('.topic-summary')).toContainText('autoimmune')
+  await expect(page.locator('.origin a').first()).toHaveAttribute('href', /nhlbi\.nih\.gov/)
+  const sections = page.locator('.primer')
+  await sections.first().locator('summary').click()
+  await expect(sections.first().locator('p')).toContainText('Clinical assessment')
+  await expect(sections.first().locator('a')).toHaveAttribute(
+    'href',
+    '#finding/aps-criteria-purpose/sources'
+  )
+  const branch = page
+    .locator('.question-tree > ol > li')
+    .filter({ has: page.locator('[href="#question/aps/purpose"]') })
+  await expect(branch.locator('ol h2 a')).toContainText(['populations', '2006'])
+  await expect(branch.locator('ol a[href="#task/701"]')).toBeVisible()
+  await page.click('.neighbor [href="#question/clinical-trials/timing"]')
+  await expect(page.locator('h1')).toContainText('clinical trial')
+  await page.goBack()
+  await expect(page.locator('h1')).toContainText('Antiphospholipid')
+})
+
+test('reading order can start with an open question and still lead to an answer', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await open(page, 'topic/infinity')
+  const titles = page.locator('.question-tree h2 a')
+  await expect(titles.first()).toHaveAttribute('href', '#question/infinity/fractions')
+  await expect(titles.nth(1)).toHaveAttribute('href', '#question/infinity/sizes')
+  await expect(page.locator('.origin')).toContainText('Key terms')
+  await page.locator('.origin button').click()
+  await expect(page.locator('#terms')).toBeFocused()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
