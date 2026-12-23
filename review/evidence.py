@@ -30,7 +30,13 @@ BAD_PAGE = re.compile(
 MISSING = (
     "A source was unavailable or unreadable. Verify the exact address, page and public access."
 )
-WORDS = re.compile(r"\w{3,}", re.UNICODE)
+NO_PASSAGE = "No matching passage found. Check the citation and locator."
+MENU = re.compile(
+    r"\b(?:skip to (?:the )?(?:main )?(?:content|navigation)|main menu|menu|search|"
+    r"select (?:a )?language|back to top|site map|a b c d e f)\b",
+    re.I,
+)
+WORDS = re.compile(r"\b\w{3,}\b", re.UNICODE)
 STOP_WORDS = set(
     "the and are from that how first which what were for this why does their these when with into have who has was also".split()
 )
@@ -216,6 +222,11 @@ class Page(HTMLParser):
         "template",
         "iframe",
     }
+    void = set("area base br col embed hr img input link meta param source track wbr".split())
+    hidden_style = re.compile(
+        r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:!\s*important\s*)?(?:;|$)",
+        re.I,
+    )
 
     def __init__(self):
         super().__init__()
@@ -223,10 +234,18 @@ class Page(HTMLParser):
         self.ignored = []
 
     def handle_starttag(self, tag, attrs):
-        if tag in self.ignore:
-            self.ignored.append(tag)
-        if tag == "img" and not self.ignored:
-            self.parts.append((dict(attrs).get("alt") or "")[:400])
+        attrs = dict(attrs)
+        if (
+            tag in self.ignore
+            or "hidden" in attrs
+            or self.hidden_style.search(attrs.get("style") or "")
+            or (self.ignored and tag == self.ignored[-1])
+        ):
+            # A nested div must not end the outer hidden div. A void element never closes.
+            if tag not in self.void:
+                self.ignored.append(tag)
+        elif tag == "img" and not self.ignored:
+            self.parts.append((attrs.get("alt") or "")[:400])
 
     def handle_endtag(self, tag):
         if self.ignored and self.ignored[-1] == tag:
@@ -264,9 +283,19 @@ def words(text):
     return set(WORDS.findall(text.casefold())) - STOP_WORDS
 
 
+def contains_detail(text, start, end, specific):
+    # Keep the original left word boundary. Read one character beyond the
+    # right edge so a cut through a word cannot create a shorter match.
+    return any(
+        match.end() <= end and match[0].casefold() in specific
+        for match in WORDS.finditer(text, start, end + 1)
+    )
+
+
 def passages(text, submission, ref, budget):
     """Rank bounded overlapping passages. A locator is a hint, never evidence."""
-    topic = words(submission["topic"] + " " + submission["question"]["text"])
+    subject = submission["topic"] + " " + submission["question"]["text"]
+    topic = words(subject)
     detail = words(submission["finding"]["claim"])
     locator = ref["locator"].casefold()
     keywords = words(locator)
@@ -284,18 +313,36 @@ def passages(text, submission, ref, budget):
     if "item" in keywords:
         marks.extend(m[1] + "." for m in re.finditer(r"\bitem (\d+)\b", locator))
     width = min(1250, budget)
+    # A dynamic page may expose only the site menu and its own title. In that
+    # case broad subject matches alone cannot identify a passage to review.
+    controls = set(MENU.findall(text.casefold()))
+    specific = None
+    if len(controls) >= 2:
+        heading = " ".join(
+            [subject, ref.get("title", ""), ref.get("author", ""), *sorted(controls)]
+        ).casefold()
+        specific = (keywords | detail) - words(heading) - {"its", "page", "section", "paragraph"}
+        marks = [m for m in marks if m not in heading]
+        titles = [t for t in titles if not t.search(heading)]
     candidates = []
     for start in range(0, len(text), width * 2 // 3):
         part = text[start : start + width]
         tokens = words(part)
-        hits = sum(mark in part.casefold() for mark in marks)
-        hits += 2 * any(title.search(part.casefold()) for title in titles)
+        folded = part.casefold()
+        hits = sum(mark in folded for mark in marks)
+        hits += 2 * any(title.search(folded) for title in titles)
+        if (
+            specific is not None
+            and not hits
+            and not contains_detail(text, start, start + width, specific)
+        ):
+            continue
         score = (
             len(tokens & topic) * 2 + len(tokens & detail) + len(tokens & keywords) * 3 + hits * 20
         )
         candidates.append((score, start, part))
     ranked = sorted(candidates, key=lambda item: -item[0])
-    check(ranked and ranked[0][0] > 0, "No matching passage found. Check the citation and locator.")
+    check(ranked and ranked[0][0] > 0, NO_PASSAGE)
     # One closely matched passage per citation. Unrelated secondary matches
     # introduce noise and make it harder to detect a missing citation.
     return [ranked[0][2]]

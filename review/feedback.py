@@ -72,6 +72,10 @@ HOLDS = {
         "Source access",
         "Check the exact address, PDF page and public access. A login, redirect, unreadable text or missing catalog record can block verification.",
     ),
+    "PASSAGE": (
+        "Reading location",
+        "Check that the cited passage is present in the public text. A page may return only navigation. Give the section or a distinctive phrase, or request a readable source.",
+    ),
     "COPY": (
         "Reading copy",
         "Recheck the version, license and retraction status. Report changed or withdrawn evidence before relying on it.",
@@ -164,6 +168,8 @@ def codes(report):
     lines = set(report.splitlines())
     if evidence.MISSING in lines:
         yield "SOURCE"
+    if evidence.NO_PASSAGE in lines:
+        yield "PASSAGE"
     if raters.CONFLICT in lines:
         yield "ASSESSOR"
     for title, choices in CHECKS.items():

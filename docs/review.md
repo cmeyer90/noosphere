@@ -60,6 +60,10 @@ For findings and guides, the reviewer retrieves only registered addresses. [Read
 
 ## Evidence review
 
+Some pages need JavaScript to show an article. The reader runs no page scripts and skips elements explicitly hidden by HTML or simple inline styles. With several menu cues, it looks for a specific locator or a word from the claim or locator beyond the title, author and question. These cues cover common English menus and can miss other layouts. A word match alone cannot establish support.
+
+A `PASSAGE` hold means the reader could not locate the evidence. Check the public text and reference. Give a more precise locator or propose a readable copy if the article depends on scripts.
+
 The medical reviewer also reads the guide on its own, including definitions, background and explanations of topic links. A single instance of personal guidance or an ambiguous safety verdict holds publication, even if the evidence checks pass.
 
 For a registered PubMed Central address with a [pinned reading copy](../review/pmc.json), the reviewer uses [PMC’s public dataset](https://pmc.ncbi.nlm.nih.gov/tools/pmcaws/). The owner checks the article, DOI, version and license before pinning the SHA-256 of its plain text. Each evidence review requests fresh version metadata and requires an open CC BY article with no retraction flag. A change to the text, identifiers, access rights or retraction status stops review. Check for newer versions and corrections independently. The pin preserves one version and cannot detect every later notice.
