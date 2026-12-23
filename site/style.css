@@ -2668,6 +2668,53 @@ dialog::backdrop {
   width: 240px;
   font-size: 14px;
 }
+.graph-page:has(.graph-index:not([hidden])) {
+  height: auto;
+  min-height: 0;
+}
+.graph-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  align-items: start;
+  column-gap: 32px;
+  overflow-wrap: anywhere;
+}
+.graph-index details {
+  border-top: 1px solid var(--line);
+}
+.graph-index summary,
+.graph-index a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 4px;
+}
+.graph-index summary::-webkit-details-marker {
+  display: none;
+}
+.graph-index summary:hover {
+  color: var(--teal);
+}
+.graph-index details[open] summary > svg {
+  transform: rotate(180deg);
+}
+.graph-index small {
+  display: block;
+  color: var(--muted);
+  white-space: nowrap;
+  font-weight: 420;
+  font-size: 13px;
+}
+.graph-index summary small,
+.graph-index a svg {
+  margin-left: auto;
+}
+.graph-index a {
+  margin-left: 30px;
+  border-top: 1px solid var(--line);
+  font-weight: 540;
+}
 .graph-body {
   flex: 1;
   min-height: 0;
