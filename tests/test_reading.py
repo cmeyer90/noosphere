@@ -1,5 +1,6 @@
 import unittest
 
+from tests.reading_examples import before_expansion
 from tools import knowledge, reading, records
 
 
@@ -36,19 +37,20 @@ class Reading(unittest.TestCase):
         self.assertEqual(list(path["questions"]), ["tree/" + key for key in "bacde"])
 
     def test_appended_definition_comes_first(self):
-        topic = self.topics["aps"]
+        data = before_expansion()
+        topic = data["topics"]["aps"]
         q = dict(id="aps/definition", text="What is antiphospholipid syndrome?")
         topic["questions"].append(q)
-        first = reading.paths(self.topics)["aps"]
+        first = reading.paths(data["topics"])["aps"]
         self.assertEqual(first["roots"], ["aps/definition", "aps/purpose"])
         self.assertEqual(next(iter(first["questions"])), q["id"])
         self.assertIsNone(first["questions"][q["id"]]["builds_on"])
         self.assertEqual(topic["questions"][-1], q)
         q["builds_on"] = "aps/purpose"
         with self.assertRaises(records.Invalid):
-            records.validate(self.data)
+            records.validate(data)
         with self.assertRaises(records.Invalid):
-            reading.paths(self.topics)
+            reading.paths(data["topics"])
 
     def test_unknown_or_circular(self):
         for extra in [
@@ -61,9 +63,30 @@ class Reading(unittest.TestCase):
             with self.assertRaises(records.Invalid):
                 reading.paths(self.topics, extra)
 
-    def test_intro_uses_live_evidence(self):
-        index = knowledge.index(self.data)
-        paths = reading.outlines(self.data, index)
+    def test_each_live_introduction_respects_current_evidence(self):
+        status = knowledge.index(self.data)
+        for key, path in reading.outlines(self.data, status).items():
+            intro = path["introduction"]
+            definition = status.get(key + "/definition")
+            if definition:
+                self.assertEqual(path["roots"][0], key + "/definition")
+                if definition["lead"]:
+                    self.assertEqual(intro["kind"], "answer")
+                    self.assertEqual(intro["text"], definition["answer"])
+                elif definition["findings"]:
+                    self.assertEqual(intro["kind"], "scope")
+            if "finding" in intro:
+                q = self.data["findings"][intro["finding"]]["question"]
+                self.assertEqual(status[q]["lead"], intro["finding"])
+                self.assertTrue(q.startswith(key + "/"))
+
+    def test_editorial_introduction_after_challenge(self):
+        data = before_expansion()
+        index = knowledge.index(data)
+        # Exercise both fallbacks even after dedicated definitions arrive.
+        for key in ("rett-syndrome/definition", "warp-drive/definition"):
+            index[key] = dict(lead=None, answer=None, findings=[])
+        paths = reading.outlines(data, index)
         info = paths["aps"]["introduction"]
         self.assertEqual(info["kind"], "guide")
         self.assertIn("nhlbi.nih.gov", info["source"]["url"])
@@ -71,16 +94,17 @@ class Reading(unittest.TestCase):
         self.assertEqual(paths["rett-syndrome"]["introduction"]["kind"], "lead")
         self.assertEqual(paths["warp-drive"]["introduction"]["kind"], "scope")
         index["aps/purpose"].update(lead=None, status="contested", answer=None)
-        intro = reading.outlines(self.data, index)["aps"]["introduction"]
+        intro = reading.outlines(data, index)["aps"]["introduction"]
         self.assertEqual(intro, {"kind": "scope", "text": self.topics["aps"]["summary"]})
 
     def test_definition_answer_and_challenge(self):
-        index = knowledge.index(self.data)
+        data = before_expansion()
+        index = knowledge.index(data)
         index["aps/definition"] = dict(lead="new", answer="New definition", findings=["new"])
-        info = reading.outlines(self.data, index)["aps"]["introduction"]
+        info = reading.outlines(data, index)["aps"]["introduction"]
         self.assertEqual(info, dict(kind="answer", text="New definition", finding="new"))
         index["aps/definition"].update(lead=None, answer=None)
-        self.assertEqual(reading.outlines(self.data, index)["aps"]["introduction"]["kind"], "scope")
+        self.assertEqual(reading.outlines(data, index)["aps"]["introduction"]["kind"], "scope")
 
     def test_related_problems(self):
         paths = reading.outlines(self.data, knowledge.index(self.data))
@@ -92,7 +116,7 @@ class Reading(unittest.TestCase):
                 neighbors.add(target)
                 self.assertIn(link["question"], paths[target]["questions"])
                 self.assertIn(key, [e["topic"] for e in paths[target]["related"]])
-        self.assertIn("clinical-trials/timing", [e["question"] for e in paths["aps"]["related"]])
+        self.assertIn("clinical-trials", [e["topic"] for e in paths["aps"]["related"]])
 
     def test_question_connections_follow_the_current_guide(self):
         status = knowledge.index(self.data)

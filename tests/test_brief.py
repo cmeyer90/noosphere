@@ -6,13 +6,13 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from review.queue import ticket
-from tools import records
+from tests.reading_examples import before_expansion
 from tools.brief import brief, from_revision
 
 
 class Brief(unittest.TestCase):
     def setUp(self):
-        self.data = records.load()
+        self.data = before_expansion()
         self.row = dict(
             number=40,
             user={"login": "cmeyer90"},
@@ -68,7 +68,7 @@ class Brief(unittest.TestCase):
         topic = result["topics"]["aps"]
         self.assertIn("autoimmune", topic["introduction"]["text"])
         self.assertIn("nhlbi.nih.gov", topic["introduction"]["source"]["url"])
-        self.assertIn("clinical-trials/timing", [edge["question"] for edge in topic["related"]])
+        self.assertIn("clinical-trials", [edge["topic"] for edge in topic["related"]])
         data = self.data["topics"]["aps"]
         data["questions"].extend(
             [

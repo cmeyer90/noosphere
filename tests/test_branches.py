@@ -6,13 +6,14 @@ from copy import deepcopy
 from unittest.mock import patch
 
 from review import judge, policy, proposals, queue
+from tests.reading_examples import before_expansion
 from tests.test_agent_proposals import body
 from tools import github, reading, records
 
 
 class Branches(unittest.TestCase):
     def setUp(self):
-        self.data = records.load()
+        self.data = before_expansion()
         self.q = dict(
             id="graph-theory/ends",
             text="Which pairs of endpoints are possible for an open walk?",
