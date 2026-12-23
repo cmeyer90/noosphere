@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import re
+from io import BytesIO
+from zipfile import ZipFile
 
-from . import records
+from . import changes, records
 
 SOURCE = re.compile(rf"sources/({records.SLUG})\.json")
 
@@ -38,15 +40,44 @@ def locations(groups, root=records.ROOT):
     return sorted(distinct_locations(refs), key=lambda ref: (ref["url"], ref["locator"]))
 
 
-def library(groups, root=records.ROOT):
-    """New addresses are registered separately before they may be cited."""
+def catalog(groups, registrations, copies):
     cited = {}
     for group in ("findings", "guides"):
         for record in groups[group].values():
             for ref in record.get("sources", []):
                 cited.setdefault(ref["url"].partition("#")[0], ref)
-    registrations = []
     seen = set()
+    for item in registrations:
+        ref = item["source"]
+        url = ref["url"].partition("#")[0]
+        records.require(url not in seen, "duplicate source registration")
+        seen.add(url)
+        cited.setdefault(url, ref)
+    records.require(type(copies) is dict, "invalid list of reading copies")
+    for original, copy in copies.items():
+        records.require(original in cited and original != copy, "unrecognized primary source")
+        new = {**cited[original], "url": copy}
+        records.reference(new)
+        cited.setdefault(copy.partition("#")[0], new)
+    return cited, registrations, copies
+
+
+def library_at(groups, revision):
+    """Check a proposed registration against the base, excluding the candidate itself."""
+    raw = changes.git("archive", "--format=zip", revision, "sources", "review/access.json")
+    with ZipFile(BytesIO(raw)) as files:
+        registrations = [
+            registration(records.parse(files.read(name)))
+            for name in files.namelist()
+            if SOURCE.fullmatch(name)
+        ]
+        copies = json.loads(files.read("review/access.json"))
+    return catalog(groups, registrations, copies)
+
+
+def library(groups, root=records.ROOT):
+    """New addresses are registered separately before they may be cited."""
+    registrations = []
     folder = root / "sources"
     records.require(folder.is_dir() and not folder.is_symlink(), "missing source folder")
     for path in sorted(folder.iterdir()):
@@ -57,18 +88,6 @@ def library(groups, root=records.ROOT):
             and path.stat().st_size <= records.MAX_BYTES,
             "unexpected source file",
         )
-        item = registration(records.parse(path.read_bytes()))
-        ref = item["source"]
-        url = ref["url"].partition("#")[0]
-        records.require(url not in seen, "duplicate source registration")
-        seen.add(url)
-        registrations.append(item)
-        cited.setdefault(url, ref)
+        registrations.append(registration(records.parse(path.read_bytes())))
     copies = json.loads((root / "review/access.json").read_text(encoding="utf-8"))
-    records.require(type(copies) is dict, "invalid list of reading copies")
-    for original, copy in copies.items():
-        records.require(original in cited and original != copy, "unrecognized primary source")
-        new = {**cited[original], "url": copy}
-        records.reference(new)
-        cited.setdefault(copy.partition("#")[0], new)
-    return cited, registrations, copies
+    return catalog(groups, registrations, copies)
