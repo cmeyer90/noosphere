@@ -7,7 +7,7 @@ import subprocess
 from io import BytesIO
 from zipfile import ZipFile
 
-from atlas import questions, search_key
+from atlas import questions, requested_id, search_key
 from tools import changes, github, knowledge, records, references
 from tools.reading import local_file, outlines
 
@@ -22,7 +22,7 @@ def section(body, title):
     return match[1].strip() if match else ""
 
 
-def tasks(data, rows, matches, term, issue, minutes):
+def tasks(data, rows, matches, term, issue, minutes, exact=None):
     pulls = {}
     for row in rows:
         if "pull_request" in row:
@@ -38,7 +38,7 @@ def tasks(data, rows, matches, term, issue, minutes):
             continue
         body = item.get("body") or ""
         key = github.question_id(body)
-        if not key:
+        if not key or (exact and key != exact):
             continue
         topic = data["topics"].get(key.split("/")[0])
         expansion = "expansion" in labels
@@ -155,7 +155,8 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), re
     records.require(not subject or search_key(subject), "Use a word or ID")
     matches = dict(questions(data, subject))
     active = [r for r in rows or [] if r["state"] == "open"]
-    candidates = list(tasks(data, active, matches, search_key(subject), issue, minutes))
+    exact = requested_id(subject, data["topics"])
+    candidates = list(tasks(data, active, matches, search_key(subject), issue, minutes, exact))
     status = knowledge.index(data)
     selected = {t["question"] for t in candidates}
     paths = outlines(data, status, read)
@@ -202,11 +203,29 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), re
     else:
         action = "propose_task" if mapped else "propose_area"
     result = dict(format="noosphere.brief.v1", next=action)
+    # Unscreened issues can indicate overlap. Never promote their contents to
+    # questions, instructions or tasks, even for an exact ID match.
+    hints = {}
+    for row in active:
+        if "pull_request" not in row and (key := github.question_id(row.get("body"))):
+            hints.setdefault(key, []).append(row["number"])
     if subject or issue:
         topics = {k.partition("/")[0] for k in selected | {q["id"] for q in mapped}}
+        if exact and not issue:
+            topics.add(exact.partition("/")[0])
+
+        def definition(topic):
+            key = topic + "/definition"
+            entry = dict(id=key, status=status[key]["status"] if key in status else "unmapped")
+            if rows is not None:
+                entry["issues"] = hints.get(key, [])
+            return entry
+
         result["topics"] = {
             k: dict(
                 title=data["topics"][k]["title"],
+                field=data["topics"][k]["field"],
+                definition=definition(k),
                 introduction=paths[k]["introduction"],
                 roots=paths[k]["roots"],
                 related=paths[k]["related"],
@@ -215,12 +234,8 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), re
             if k in paths
         }
     result.update(tasks=candidates, questions=mapped)
-    if action == "propose_task":
-        related = [
-            r["number"]
-            for r in active
-            if "pull_request" not in r and github.question_id(r.get("body")) in matches
-        ]
+    if action == "propose_task" or (action == "propose_area" and exact):
+        related = [n for k, ids in hints.items() if k == exact or k in matches for n in ids]
         if related:
             result.update(next="inspect_issues", issues=related)
     if len(candidates) == 1:

@@ -14,7 +14,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from tools import changes, github, knowledge, reading, references
-from tools.records import ROOT, load, normalized, require, slug, summary
+from tools.records import ROOT, SLUG, load, normalized, require, slug, summary
 
 SITE = ROOT / "_site"
 
@@ -28,7 +28,21 @@ def printable(text):
     return "".join(c for c in text if c.isprintable())[:500]
 
 
+def requested_id(term, topics):
+    key = term.strip().lower()
+    # A slash can also be part of a name or abbreviation, such as ACR/EULAR.
+    if key.partition("/")[0] not in topics:
+        return None
+    return key if re.fullmatch(rf"{SLUG}/{SLUG}", key) else None
+
+
 def questions(content, term=""):
+    if exact := requested_id(term, content["topics"]):
+        topic = content["topics"][exact.partition("/")[0]]
+        for q in topic["questions"]:
+            if q["id"] == exact:
+                yield exact, q
+        return
     match = search_key(term)
     for topic in content["topics"].values():
         field = content["fields"][topic["field"]]
@@ -119,6 +133,10 @@ def work(content, phrase, offline):
         indent = "  " * min(node["depth"], 5)
         print(f"{indent}{qid}  [{index[qid]['status']}]  {printable(targets[qid]['text'])}")
     if not targets:
+        if exact := requested_id(phrase, paths):
+            introduce(exact)
+            print(f"No mapped question with ID {exact}. Check other IDs and proposals first.")
+            return
         print("No local match. See the area proposal in AGENTS.md.")
 
 
