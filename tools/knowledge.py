@@ -91,5 +91,6 @@ def export(data):
         "revision": data["github"]["commits"][0]["sha"],
         "about": "AI approval and human reviewers appear separately in each finding’s provenance. Open, contested, inconclusive and multiple-result questions have no single answer.",
         "reading_copies": data.get("reading_copies", {}),
+        "paths": data.get("paths", {}),
         "questions": entries,
     }

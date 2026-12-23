@@ -9,6 +9,7 @@ from zipfile import ZipFile
 
 from atlas import questions, search_key
 from tools import changes, github, knowledge, records, references
+from tools.reading import paths as reading_paths
 
 BASE = f"https://github.com/{github.REPO}"
 QUEUE = {"atlas-ready", "in-progress", "expansion"}
@@ -131,11 +132,19 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=()):
     candidates.sort(key=lambda t: (bool(t["flags"]), bool(t["comments"]), t["issue"]))
     status = knowledge.index(data)
     selected = {t["question"] for t in candidates}
+    paths = reading_paths(data["topics"])
     mapped = [
-        dict(id=k, text=v["text"], status=status[k]["status"], findings=status[k]["findings"])
+        dict(
+            id=k,
+            text=v["text"],
+            status=status[k]["status"],
+            findings=status[k]["findings"],
+            **paths[k.split("/")[0]]["questions"][k],
+        )
         for k, v in matches.items()
         if not issue or k in selected
     ]
+    mapped.sort(key=lambda q: (q["id"].split("/")[0], q["depth"]))
     if rows is None:
         action = "offline"
     elif candidates:

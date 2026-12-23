@@ -33,6 +33,14 @@ class Brief(unittest.TestCase):
         self.assertEqual(result["reading"]["starting_sources"][0], source)
         self.assertIn("voting", result["reading"]["related_topics"])
 
+    def test_offline_reading_order(self):
+        result = brief(self.data, None, "infinity")
+        route = [q["id"] for q in result["questions"]]
+        self.assertLess(route.index("infinity/fractions"), route.index("infinity/sizes"))
+        child = brief(self.data, None, "aps/populations")["questions"][0]
+        self.assertEqual(child["builds_on"], "aps/purpose")
+        self.assertEqual(child["depth"], 2)
+
     def test_pull_references_are_only_hints(self):
         other = self.row | dict(user={"login": "other"}, number=41, body="secret")
         pr = other | dict(number=77, pull_request={}, body="Closes #40\nRefs #40\nsecret")
