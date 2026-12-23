@@ -177,7 +177,7 @@ function details(t) {
   const answer = t.anchor?.question || t.questions.find((q) => q.answer)
   return `<div class="graph-card-head">${fieldName(t.field)}
   <a class="round" href="#graph" title="Show all topics" aria-label="Close topic">${icon('close', 19)}</a></div>
-  <h2>${h(t.title)}</h2>
+  <h2 tabindex="-1">${h(t.title)}</h2>
   <small>${introLabel(t)}</small>
   <p>${h(t.intro?.text || t.summary)}</p>
   <a class="secondary explore-path" href="#graph/${t.id}/questions">${icon('network', 16)} Explore ${plural(t.questions.length, 'question')}</a>
@@ -214,10 +214,11 @@ export function createGraph(container, db) {
   const caption = $('.graph-head p')
   const intro = $('.map-intro')
   const overview = caption.textContent
-  let graph, focus, fit, width, height, fitView
+  let graph, focus, fit, width, height, fitView, scale
   const camera = zoom()
     .scaleExtent([0.16, 5])
     .on('zoom', (e) => {
+      scale = e.transform.k
       viewport.attr('transform', e.transform)
       svg.classed('compact-graph', e.transform.k < 0.59)
       const display = Math.round((100 * e.transform.k) / fit) + '%'
@@ -226,10 +227,36 @@ export function createGraph(container, db) {
     })
   svg.call(camera).on('dblclick.zoom', null)
   const move = (transform) => svg.call(camera.transform, transform)
+  const activeLink = () =>
+    svg.node().contains(document.activeElement) ? document.activeElement.closest('a') : null
+  // The SVG clips links outside its viewport. Bring the keyboard target
+  // above the zoom controls while keeping the reader's chosen scale.
+  function reveal() {
+    const link = activeLink()
+    if (!link) return
+    const box = link.getBoundingClientRect()
+    const bounds = frame.getBoundingClientRect()
+    const bottom = $('.graph-tools').getBoundingClientRect().top
+    const shift = (a, b, start, end) =>
+      a < start + 7 || b > end - 7 ? (start + end - a - b) / (2 * scale) : 0
+    const dx = shift(box.left, box.right, bounds.left, bounds.right)
+    const dy = shift(box.top, box.bottom, bounds.top, bottom)
+    if (dx || dy) svg.call(camera.translateBy, dx, dy)
+  }
+  svg.on('focusin', (event) => {
+    // A pointer can click a partly visible link. Do not move it mid-click.
+    if (event.target.matches(':focus-visible')) reveal()
+  })
+  function focusLink(href) {
+    const link = [...svg.node().querySelectorAll('a')].find((node) => node.getAttribute('href') === href)
+    const target = link || $('#jump-topic')
+    target.focus()
+  }
   function highlight(topic) {
     const related = new Set([topic, ...(topic?.related.map((x) => x.topic) || [])])
     viewport
       .selectAll('.node')
+      .attr('aria-current', (p) => (p.t === focus ? 'page' : null))
       .classed('dimmed', (p) => !!topic && !related.has(p.t))
       .classed('active', (p) => p.t === topic)
     viewport
@@ -246,6 +273,7 @@ export function createGraph(container, db) {
   }
   function draw() {
     if (!map.hidden) return
+    const previous = activeLink()?.getAttribute('href')
     width = frame.clientWidth
     height = frame.clientHeight
     if (!width || !height) return
@@ -322,10 +350,12 @@ export function createGraph(container, db) {
     })
     nodes.append('title').text((n) => n.t.title + ' · ' + plural(n.t.related.length, 'connection'))
     reset()
+    if (previous) focusLink(previous)
   }
   function change(cmd) {
     if (cmd === 'fit') reset()
     else svg.call(camera.scaleBy, cmd === 'plus' ? 1.3 : 1 / 1.3)
+    reveal()
   }
   const observer = new ResizeObserver(() => {
     if (frame.clientWidth !== width || frame.clientHeight !== height) draw()
@@ -342,6 +372,8 @@ export function createGraph(container, db) {
   }
   return {
     show(t, branch = null) {
+      const previous = focus
+      const exploring = !!graph && previous !== t
       focus = t
       $('#jump-topic').value = t?.id || ''
       card.hidden = !t
@@ -388,6 +420,8 @@ export function createGraph(container, db) {
         draw()
       else highlight(t)
       if (leaving) ($('.explore-path') || $('#jump-topic')).focus({ preventScroll: true })
+      else if (exploring && t) card.querySelector('h2').focus()
+      else if (exploring && previous) focusLink('#graph/' + previous.id)
     },
     refreshTasks(question) {
       const slot = $('#map-proposals')
@@ -414,6 +448,10 @@ export function createGraph(container, db) {
         return
       }
       if (e.key === 'Escape' && focus) location.hash = 'graph'
+      if (e.key === 'Enter' && activeLink()?.hasAttribute('aria-current')) {
+        e.preventDefault()
+        card.querySelector('h2').focus()
+      }
       const cmd = { '+': 'plus', '=': 'plus', '-': 'minus', 0: 'fit' }[e.key]
       if (cmd) change(cmd)
     },

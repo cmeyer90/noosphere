@@ -2755,6 +2755,9 @@ dialog::backdrop {
 .island.muted {
   opacity: 0.45;
 }
+.node.dimmed:focus {
+  opacity: 1;
+}
 .graph-tools,
 .graph-guide {
   display: flex;
@@ -2805,6 +2808,10 @@ dialog::backdrop {
 .graph-card h2 {
   font-size: 27px;
   margin: 13px 0;
+}
+.graph-card h2:focus-visible {
+  outline: 3px solid #4273cb;
+  outline-offset: 3px;
 }
 .graph-card > p {
   font-size: 15px;

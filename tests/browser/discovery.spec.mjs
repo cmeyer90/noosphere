@@ -67,3 +67,55 @@ test('quick search starts exact topics and definition questions with their intro
   await input.press('Enter')
   await expect(page).toHaveURL(/#question\/aps\/populations$/)
 })
+
+test('keyboard focus keeps fields and topics in view without losing the zoom level', async ({
+  page,
+}) => {
+  await open(page, 'graph')
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Zoom in' }).click()
+  const scale = page.locator('#zoom-readout')
+  await expect(scale).toHaveText('286%')
+  await page.keyboard.press('Tab')
+  const fields = page.locator('.field-caption')
+  const nodes = page.locator('.network a.node')
+  for (const link of [fields.first(), fields.last(), nodes.first(), nodes.last()]) {
+    await link.focus()
+    await expect(link).toBeFocused()
+    await expect(link).toBeInViewport({ ratio: 0.9 })
+    await expect(scale).toHaveText('286%')
+    const box = await link.boundingBox()
+    const controls = await page.locator('.graph-tools').boundingBox()
+    expect(box.y + box.height).toBeLessThan(controls.y)
+  }
+})
+
+test('opening a topic focuses its details and Escape returns to that node', async ({
+  page,
+  browserName,
+}) => {
+  await open(page, 'graph')
+  const node = page.locator('.node[href="#graph/aps"]')
+  const heading = page.locator('.graph-card h2')
+  await node.press('Enter')
+  await expect(heading).toBeFocused()
+  await expect(node).toHaveAttribute('aria-current', 'page')
+  // WebKit on macOS uses Option-Tab to include links.
+  await page.keyboard.press(
+    browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'
+  )
+  await expect(page.locator('.explore-path')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(node).toBeFocused()
+  await expect(node).toBeInViewport()
+  await expect(node).not.toHaveAttribute('aria-current', 'page')
+  await node.press('Enter')
+  await expect(heading).toBeFocused()
+  await node.press('Enter')
+  await expect(heading).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(node).toBeFocused()
+  await page.setViewportSize({ width: 375, height: 754 })
+  await page.selectOption('#jump-topic', 'aps')
+  await expect(heading).toBeFocused()
+  await expect(heading).toBeInViewport()
+})
