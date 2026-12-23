@@ -2212,6 +2212,9 @@ dialog::backdrop {
   .with-art .answer-text {
     margin-top: 11px;
   }
+  .topic-row.with-art h2 {
+    min-height: 46px;
+  }
   .answer-text {
     font-size: 15px;
     line-height: 1.58;
