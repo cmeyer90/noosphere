@@ -93,6 +93,8 @@ export function resultText(q) {
 export function reviewLabel(q) {
   if (q.state !== 'answered') return `<span class="state-label">${h(statusNames[q.state])}</span>`
   if (q.lead?.history?.local) return '<span class="state-label">Local finding</span>'
+  if (q.lead?.history?.review_lookup)
+    return '<span class="state-label">Review history unavailable</span>'
   if (q.lead?.reviewed)
     return out(
       repo + '/pull/' + q.lead.reviewed.pr,

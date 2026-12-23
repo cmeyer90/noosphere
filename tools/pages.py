@@ -116,6 +116,8 @@ def sources(label, items):
 def approvals(history):
     if history.get("local"):
         return "Local changes outside the recorded review"
+    if history.get("review_lookup"):
+        return "Review history unavailable in this copy"
     results = []
     for review in history.get("reviews", []):
         kind = []

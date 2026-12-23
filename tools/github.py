@@ -295,6 +295,13 @@ def review_receipts(sha):
 def provenance(live):
     # Findings are append-only. Guides can change independently, so never
     # credit a later guide review to the historical finding, or vice versa.
+    # Git shows the oldest visible commit of a shallow clone as introducing
+    # every file it contains. Its reviews may concern entirely different files.
+    boundary = set()
+    if git("rev-parse", "--is-shallow-repository").strip() == b"true":
+        boundary.update(
+            git("rev-list", "--first-parent", "--max-parents=0", "HEAD").decode().split()
+        )
     history = git(
         "log",
         "--first-parent",
@@ -317,13 +324,19 @@ def provenance(live):
                 guides.setdefault(key, sha)
 
     def at(commit):
-        if live and commit not in receipt_cache:
+        if commit in boundary:
+            return {"sha": commit, "reviews": [], "review_lookup": "shallow"}
+        if not live:
+            return {"sha": commit, "reviews": [], "review_lookup": "offline"}
+        if commit not in receipt_cache:
             try:
                 receipt_cache[commit] = review_receipts(commit)
             except NETWORK_ERRORS as e:
                 print(f"Review lookup unavailable for {commit[:8]} ({e})", file=sys.stderr)
-                receipt_cache[commit] = []
-        return {"sha": commit, "reviews": receipt_cache.get(commit, [])}
+                receipt_cache[commit] = None
+        if receipt_cache[commit] is None:
+            return {"sha": commit, "reviews": [], "review_lookup": "unavailable"}
+        return {"sha": commit, "reviews": receipt_cache[commit]}
 
     results = {}
     for key, sha in findings.items():
@@ -351,6 +364,7 @@ def mark_local(info, paths):
             if "guide" not in history and history.get("sha"):
                 history["guide"] = dict(history)
             history.pop("sha", None)
+            history.pop("review_lookup", None)
             history.update(local=True, reviews=[])
 
 

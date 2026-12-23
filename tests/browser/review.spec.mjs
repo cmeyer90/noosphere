@@ -44,6 +44,21 @@ test('the map opens evidence and keeps local guide changes apart from finding ap
   await expect(page.locator('.record')).toContainText('Prior approval does not cover')
 })
 
+test('a shallow checkout identifies a snapshot and discloses the missing review history', async ({
+  page,
+}) => {
+  await prepare(page, { review_lookup: 'shallow', sha: 'a'.repeat(40) })
+  await page.goto('./#question/aps/purpose')
+  await expect(page.locator('.answer-meta').first()).toContainText('Review history unavailable')
+  await page.locator('.publication button').click()
+  const record = page.locator('.record')
+  await expect(record).toContainText('Snapshot commit')
+  await expect(record).not.toContainText('Publication commit')
+  await expect(record).not.toContainText('initial collection')
+  await page.goto('./#coverage')
+  await expect(page.locator('.coverage-page')).toContainText('counts may be incomplete')
+})
+
 test('separate guide approvals keep human and automated review identifiable', async ({ page }) => {
   await prepare(page, {
     reviews: [{ ...automated, approved_by_ai: true }],

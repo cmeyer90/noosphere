@@ -81,6 +81,8 @@ Coverage divides the number of questions with a single sourced answer by the num
 3. Check the claim, method, limits and original source locators. The guide can add its own sources. The `permalink` and `guide_permalink` point to their respective revisions when known. A guide can change independently. A null link means there is no recorded version for that content.
 4. Follow the reason on a `related` link. Use its `url` to obtain the adjacent topic and `question` to locate the suggested next step. Check the live issues and pull requests before starting research.
 
+An empty review list can mean that a lookup was unavailable. Check `provenance.review_lookup` on the finding and on any separate `provenance.guide`. Values include `offline` for a build without GitHub, `unavailable` for a failed request and `shallow` when earlier Git history is missing. For a shallow entry the permalink points to a snapshot containing the file. Its first publication and approvals remain unknown. Use a full checkout for publication history.
+
 ## Reading order
 
 A topic introduces the subject. Its first questions lead to more specific problems. A branch suggests what to read first. It does not imply that the earlier question is settled or that one conclusion proves another. Neighboring topics keep their separate links and explanations.
