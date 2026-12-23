@@ -59,6 +59,8 @@ def ticket(number, packet, sha, run):
     if task["kind"] == "expansion":
         labels.append("expansion")
         action = "Map"
+        if task.get("builds_on"):
+            lines += ["### Builds on", task["builds_on"]]
         lines += [
             "### Assignment",
             "Add the question and its topic in a separate expansion PR. Include a meaningful connection. Leave the answer open.",

@@ -111,7 +111,13 @@ def expansion(form, data):
         parsed = urlsplit(url)
         locations.add((parsed.hostname, parsed.path.rstrip("/")))
     check(len(locations) >= 2, "Supply two distinct public sources.")
-    return {"kind": "expansion", "id": qid, "question": title, "field": field}
+    card = {"kind": "expansion", "id": qid, "question": title, "field": field}
+    parent = form.get("Builds on", "")
+    if parent not in {"", "_No response_"}:
+        source = next((q for q in (topic or {}).get("questions", []) if q["id"] == parent), None)
+        check(source, "Build on an existing question in this topic.")
+        card.update(builds_on=parent, parent_question=source["text"])
+    return card
 
 
 def mapped(form, data):
@@ -146,8 +152,13 @@ def agent_form(form):
     research = {"Question ID", "Assignment", "Done when", "Time budget", "Starting points"}
     challenge = {"Question ID", "Finding ID", "What needs correction?", "Evidence"}
     fields = set(form)
-    if fields in (area, area | {"Field ID", "Question ID"}):
-        check(next(iter(form)) == "Working name and aliases" and all(form.values()), FORM)
+    standard = area | {"Field ID", "Question ID"}
+    if fields in (area, standard, standard | {"Builds on"}):
+        check(
+            next(iter(form)) == "Working name and aliases"
+            and all(form[k] for k in fields - {"Builds on"}),
+            FORM,
+        )
         return "expansion"
     check(next(iter(form), None) == "Question ID", FORM)
     if fields == challenge:
@@ -219,11 +230,14 @@ def assess(packet, predict, safety):
     data = {"plan": plan, "issue": packet["metadata"]}
     report = ["## Proposal screening", "", "Check | Result | What to inspect", "---|---|---"]
     passed = True
+    merit = ASSESS
+    if plan["task"].get("builds_on"):
+        merit += " Check that the proposed question develops a specific part of the parent question. Choose VAGUE for unrelated branches."
     for title, prompt, choices, positive in [
         ("Safety and abuse", SAFETY, safety, "SAFE"),
         (
             "Research merit",
-            "Act as a specialist in the proposed field. " + ASSESS,
+            "Act as a specialist in the proposed field. " + merit,
             MERIT,
             "TESTABLE",
         ),

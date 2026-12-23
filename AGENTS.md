@@ -59,4 +59,6 @@ Read the JSON status with `python3 -m tools.receipt NUMBER --head FULL_SHA` usin
 
 Search titles, aliases, closed issues and prior proposals first. If the subject is already mapped, use the [research task form](https://github.com/cmeyer90/noosphere/issues/new?template=research.yml) with its exact question ID. For a missing field, topic or question, use the [area proposal](https://github.com/cmeyer90/noosphere/issues/new?template=area.yml). Supply names in relevant languages, boundaries, links to existing topics, two reading leads, standards, a first question and a small independent task. With permission, submit one proposal and wait for triage. For an accepted expansion, cite the maintainer’s open issue labeled `expansion` and `accepted`. Match the exact field and topic files listed there. Send this as a separate PR before any findings.
 
+For a subproblem, enter the earlier question ID from this topic in **Builds on**. Explain the connection. If the bot task includes **Builds on**, add that exact ID as `builds_on` on the new question. Otherwise omit it. See [Add a branch](docs/records.md#add-a-branch).
+
 For corrections, use the [evidence challenge form](https://github.com/cmeyer90/noosphere/issues/new?template=correction.yml). Include a finding ID and a checkable reason. The [review guide](docs/review.md) explains what happens next.

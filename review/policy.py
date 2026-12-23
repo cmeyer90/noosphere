@@ -359,6 +359,8 @@ def package(before, files, meta, online=False, root=ROOT):
                 task = task_snapshot(number, item)
                 body["approved_scope"] = item["title"]
                 if github.screened(item):
+                    from .proposals import fields
+
                     body["screened_topic"] = True
                     approved = item["body"].replace("\r\n", "\n")
                     qid = github.question_id(approved)
@@ -368,13 +370,14 @@ def package(before, files, meta, online=False, root=ROOT):
                     topic = after["topics"][key]
                     prior = before["topics"].get(key, {}).get("questions", [])
                     added = topic["questions"][len(prior) :]
+                    task_fields = fields(approved[approved.index("### Question ID") :])
+                    expected = {"id": qid, "text": task_fields.get("Research question")}
+                    if "Builds on" in task_fields:
+                        expected["builds_on"] = task_fields["Builds on"]
                     check(
                         scope == {f"data/topics/{key}.json"}
-                        and len(added) == 1
-                        and set(added[0]) == {"id", "text"}
-                        and added[0]["id"] == qid
-                        and f"### Field ID\n\n{topic['field']}\n\n" in approved
-                        and f"### Research question\n\n{added[0]['text']}\n\n" in approved,
+                        and added == [expected]
+                        and task_fields.get("Field ID") == topic["field"],
                         "Match the one screened question and field exactly.",
                     )
             for item in body["changes"].values():
