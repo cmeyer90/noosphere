@@ -40,16 +40,58 @@ def questions(content, term=""):
 
 def work(content, phrase, offline):
     targets = dict(questions(content, phrase))
+    index = knowledge.index(content)
+    paths = reading.outlines(content, index)
+    ordered = {
+        qid: node
+        for path in paths.values()
+        for qid, node in path["questions"].items()
+        if qid in targets
+    }
+    shown = set()
+
+    def introduce(qid):
+        key = qid.split("/")[0]
+        if key in shown:
+            return
+        shown.add(key)
+        subject = content["topics"][key]
+        intro = paths[key]["introduction"]
+        label = {
+            "guide": "editorial introduction",
+            "lead": "reading lead",
+            "scope": "research scope",
+            "answer": "current definition",
+        }[intro["kind"]]
+        print(f"\n{printable(subject['title'])} [{label}]")
+        print(printable(intro["text"]))
+        if source := intro.get("source"):
+            print(f"  {printable(source['author'])}  {printable(source['url'])}")
+        elif finding := intro.get("finding"):
+            print(f"  See data/findings/{finding}.json")
+        if subject["field"] == "medicine":
+            print("  For research only. A personal medical assessment requires a clinician.")
+
     if not offline:
-        found = 0
+        ready = []
         for task in github.tasks():
             qid = github.question_id(task["body"])
-            labels = [x["name"] for x in task["labels"]]
-            if qid not in targets or task["locked"] or task["assignees"] or "in-progress" in labels:
+            labels = {x["name"].casefold() for x in task["labels"]}
+            if (
+                qid not in ordered
+                or task["locked"]
+                or task["assignees"]
+                or labels & {"in-progress", "hold", "do not merge", "do-not-merge", "security"}
+            ):
                 continue
-            found += 1
+            ready.append((qid, task, labels))
+        order = {qid: i for i, qid in enumerate(ordered)}
+        for qid, task, labels in sorted(ready, key=lambda row: (order[row[0]], row[1]["number"])):
+            introduce(qid)
             scope = re.search(r"^### Assignment\s+(.+)", task["body"], re.MULTILINE)
             print(f"#{task['number']}  {qid}  {printable(task['title'])}")
+            if parent := ordered[qid]["builds_on"]:
+                print(f"  Builds on {parent} [{index[parent]['status']}]")
             if scope:
                 print("  " + printable(scope[1]))
             prior = github.finding_id(task["body"])
@@ -64,14 +106,18 @@ def work(content, phrase, offline):
                 f"  https://github.com/{github.REPO}/issues/{task['number']}  ·  "
                 f"{task['comments']} comments"
             )
-        if found:
+        if ready:
             print("Read the full issue, comments and linked PRs before claiming work.")
             return
         print("No matching unassigned ready issue. Check current work on GitHub.")
     print("Local questions (no claim or issue status implied)")
-    covered = {f["question"] for f in content["findings"].values()}
-    for qid, q in targets.items():
-        print(f"  {qid}  [{'sourced' if qid in covered else 'gap'}]  {q['text']}")
+    for qid, node in ordered.items():
+        introduce(qid)
+        parent = node["builds_on"]
+        if parent and parent not in targets:
+            print(f"  Builds on {parent} [{index[parent]['status']}]")
+        indent = "  " * min(node["depth"], 5)
+        print(f"{indent}{qid}  [{index[qid]['status']}]  {printable(targets[qid]['text'])}")
     if not targets:
         print("No local match. See the area proposal in AGENTS.md.")
 
