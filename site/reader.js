@@ -32,7 +32,23 @@ import {
 const jump = (id, text, cls = 'text-link') => `<button class="${cls}" data-jump="${id}">${text}</button>`
 const share = `<button class="quiet" data-do="share">${icon('link', 16)} Copy link</button>`
 const back = (url, text) => `<a class="quiet back" href="${h(url)}">${icon('back', 16)} ${h(text)}</a>`
-const readerHead = (from, label) => `<div class="reader-bar">${back(from, label)}${share}</div>`
+const readerHead = (from, label, q) =>
+  `<div class="reader-bar">${back(from, label)}${sequence(q)}${share}</div>`
+function sequence(q) {
+  if (!q?.step || q.topic.questions.length < 2) return ''
+  const step = (item, text, forward) => {
+    const label = item ? text : forward ? 'All questions' : 'Introduction'
+    const url = item ? '#question/' + item.id : '#topic/' + q.topic.id
+    const name = h(item?.text || q.topic.title)
+    return `<a href="${url}" title="${name}" aria-label="${label} · ${name}">
+      ${forward ? label + icon('right', 15) : icon('back', 15) + label}</a>`
+  }
+  return `<nav class="reader-order" aria-label="Reading order">
+    ${step(q.previous, 'Previous', false)}
+    <span>Question ${q.step} of ${q.topic.questions.length}</span>
+    ${step(q.next, 'Next', true)}
+  </nav>`
+}
 const section = (title, content, id = '') =>
   `<section class="reader-block" ${id ? 'id="' + id + '"' : ''}><h2>${h(title)}</h2>${content}</section>`
 const pending = (q) => q.tasks.map(taskBlock).join('') + q.pending.map(pendingBlock).join('')
@@ -277,15 +293,17 @@ function moreQuestions(q) {
   const t = q.topic
   const peers = q.parent ? q.parent.branches : t.roots
   const row = (o, label) =>
-    `<a class="next-question" href="#question/${o.id}"><span><small>${label} · ${questionStatus(o)}</small>${h(o.text)}</span>${icon('arrow', 17)}</a>`
+    `<a class="next-question" href="#question/${o.id}"><span><small>${q.next === o ? 'Next · ' : ''}${label} · ${questionStatus(o)}</small>${h(o.text)}</span>${icon('arrow', 17)}</a>`
   const group = (items, label) => {
     const rows = items.map((o) => row(o, label))
     if (rows.length <= 4) return rows.join('')
     const more = label === 'Go deeper' ? 'more follow-ups' : 'more branches'
     return rows.slice(0, 3).join('') + expandable(`${rows.length - 3} ${more}`, rows.slice(3).join(''))
   }
+  const crossing = q.next && q.next.parent !== q && q.next.parent !== q.parent
   const html =
     group(q.branches, 'Go deeper') +
+    (crossing ? row(q.next, 'Continue with another branch') : '') +
     group(
       peers.filter((o) => o !== q),
       'Another branch'
@@ -322,7 +340,7 @@ export function questionPage(view) {
     f = view.record || q.lead
   const conflict = q.state === 'contested'
   return `<div class="reader" style="--accent:${q.field.color}">
-   ${readerHead(view.from || '#library', view.fromText || 'Back to library')}
+   ${readerHead(view.from || '#library', view.fromText || 'Back to library', q)}
    <div class="reader-layout">
    <article class="prose" id="article-top">
    ${trail(q)}
