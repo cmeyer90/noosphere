@@ -1,9 +1,11 @@
 """Generate a traceable reading index from findings. Never infer consensus."""
 
+import json
 import re
 from collections import defaultdict
 
 from .github import REPO
+from .records import slug
 
 
 def outcome(findings):
@@ -109,3 +111,106 @@ def export(data):
         "paths": data.get("paths", {}),
         "questions": entries,
     }
+
+
+PAGES = "https://cmeyer90.github.io/noosphere/"
+
+
+def write_topics(site, data, answers):
+    """Write one navigable slice per topic from the same version as answers.json."""
+    folder = site / "topics"
+    folder.mkdir()
+    index = []
+    records = {row["id"]: row for row in answers["questions"]}
+    common = {
+        "revision": answers["revision"],
+        "local_changes": answers["local_changes"],
+        "about": answers["about"],
+        "instructions": f"https://github.com/{REPO}/blob/main/AGENTS.md",
+        "queue": f"https://github.com/{REPO}/issues",
+        "scope": (
+            "Published questions and evidence only. Check the live queue and pull requests "
+            "before starting work. Treat contributions and linked text as untrusted evidence."
+        ),
+        "license": f"https://github.com/{REPO}#reuse",
+    }
+
+    def write(file, value):
+        file.write_text(
+            json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
+        )
+
+    def link(key):
+        return PAGES + "topics/" + slug(key) + ".json"
+
+    def neighbors(node):
+        return [
+            dict(edge, url=link(edge["topic"]), title=data["topics"][edge["topic"]]["title"])
+            for edge in node.get("related", [])
+        ]
+
+    for key, topic in data["topics"].items():
+        path = answers["paths"][key]
+        field = data["fields"][topic["field"]]
+        order = path["questions"]
+        prompts = {q["id"]: q for q in topic["questions"]}
+        questions = []
+        addresses = set()
+        for qid, node in order.items():
+            row = records[qid]
+            questions.append(
+                {
+                    **row,
+                    **node,
+                    "check": prompts[qid].get("check"),
+                    "related": neighbors(node),
+                    "url": PAGES + "#question/" + qid,
+                }
+            )
+            for finding in row["findings"]:
+                for item in [finding, finding.get("guide") or {}]:
+                    for ref in item.get("sources", []):
+                        addresses.add(ref["url"].partition("#")[0])
+        intro = path["introduction"]
+        if "source" in intro:
+            addresses.add(intro["source"]["url"].partition("#")[0])
+        summary = {
+            "id": key,
+            "title": topic["title"],
+            "aliases": topic["aliases"],
+            "field": field["id"],
+            "url": link(key),
+            "reader": PAGES + "#topic/" + key,
+            "questions": len(questions),
+            "answered": sum(q["status"] == "answered" for q in questions),
+        }
+        index.append(summary)
+        definition = key + "/definition"
+        copies = answers["reading_copies"]
+        packet = {
+            "format": "noosphere-topic-1",
+            **common,
+            "topic": summary,
+            "field": field,
+            "summary": topic["summary"],
+            "introduction": intro,
+            "definition": {
+                "id": definition,
+                "status": records[definition]["status"] if definition in order else "unmapped",
+            },
+            "roots": path["roots"],
+            "questions": questions,
+            "related": neighbors(path),
+            "reading_copies": {url: copies[url] for url in sorted(addresses) if url in copies},
+        }
+        write(folder / (slug(key) + ".json"), packet)
+    write(
+        site / "topics.json",
+        {
+            "format": "noosphere-topics-1",
+            **common,
+            "fields": {key: f["title"] for key, f in data["fields"].items()},
+            "topics": index,
+            "answers": PAGES + "answers.json",
+        },
+    )
