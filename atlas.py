@@ -179,11 +179,44 @@ def build(content, live=False):
     print(f"Built {SITE.name} with {len(content['github']['tasks'])} issue and PR records.")
 
 
-def preflight(current, base):
+def check_expansion(base, head, paths, issue):
+    """Compare only validated record paths with the live accepted task."""
+    from review import policy
+
+    files = {
+        p: changes.git("cat-file", "blob", f"{head}:{p}") if head else (ROOT / p).read_bytes()
+        for p in paths
+    }
+    meta = dict(title="Local expansion preview", owner_branch=False, description=f"Refs #{issue}")
+    packet = policy.package(changes.tree(base), files, meta, online=True)
+    print(f"Matched the approved file list for expansion #{issue}.")
+    if packet["submission"].get("screened_topic"):
+        print("Matched the screened question, field and parent.")
+    print("GitHub will recheck the submitted files and PR description.")
+
+
+def preflight(current, base, head=None, online=False, issue=None):
     """Run the same research checks locally, before an author has a PR description."""
     from review import policy
 
-    paths = changes.diff(base)
+    require(issue is None or online, "--issue needs --github")
+    base = changes.revision(base, ROOT)
+    head = changes.revision(head, ROOT) if head else None
+    paths = changes.diff(base, head)
+    expansion = bool(paths) and all(
+        changes.RECORD.fullmatch(p) and p.startswith(("data/topics/", "data/fields/"))
+        for p in paths
+    )
+    require(issue is None or expansion, "--issue requires a separate topic or field expansion")
+    report = changes.check_change(base, head, current, online=online)
+    if issue is not None:
+        return check_expansion(base, head, paths, issue)
+    print(report)
+    if expansion:
+        print("Checked structure only. Add --github --issue NUMBER to verify the accepted scope.")
+        return
+    if head:
+        return
     if any(p.startswith("data/") for p in paths):
         before = changes.tree(base)
         new = [r for key, r in current["findings"].items() if key not in before["findings"]]
@@ -220,6 +253,12 @@ def main():
     validate.add_argument(
         "--github", action="store_true", help="verify new issue reference via GitHub"
     )
+    validate.add_argument(
+        "--issue",
+        type=int,
+        metavar="NUMBER",
+        help="check an expansion against its accepted issue with --base and --github",
+    )
     citations = commands.add_parser("sources", help="list URLs available to the automated reviewer")
     citations.add_argument(
         "query", nargs="?", default="", help="part of a title, URL, author or locator"
@@ -244,15 +283,16 @@ def main():
 
     args = parser.parse_args()
     if args.cmd == "validate":
+        if args.issue is not None:
+            require(args.base and args.github, "--issue needs --base and --github")
+            require(0 < args.issue < 10**9, "use a positive issue number up to nine digits")
         require(args.base or not (args.head or args.github), "--head and --github need --base")
         current = None if args.head else load()
         if args.base:
-            print(changes.check_change(args.base, args.head, current, online=args.github))
+            preflight(current, args.base, args.head, args.github, args.issue)
         if current:
             references.library(current)
             reading.outlines(current, knowledge.index(current))
-            if args.base:
-                preflight(current, args.base)
             print(summary(current))
         print("Validation passed.")
         return
