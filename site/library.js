@@ -49,10 +49,21 @@ export const fieldName = (f) =>
 export const pathTag = (t) =>
   `<div class="path-tag">${fieldName(t.field)}${icon('right', 13)}<a href="#topic/${t.id}">${h(t.title)}</a></div>`
 const statusNames = {
+  answered: 'Answered',
   contested: 'Conflicting findings',
   inconclusive: 'Inconclusive',
   multiple: 'Multiple findings',
   open: 'Open question',
+}
+export function questionStatus(q) {
+  if (q.state === 'open' && q.pending.length) return 'In progress'
+  if (q.state === 'open' && q.tasks.length) return 'Open task'
+  return statusNames[q.state]
+}
+export function questionAction(q) {
+  if (q.answer) return 'Read explanation'
+  if (q.findings.length > 1) return 'Compare findings'
+  return q.findings.length ? 'Read finding' : 'Open question'
 }
 export function resultText(q) {
   if (q.answer) return h(q.answer)
@@ -100,7 +111,7 @@ export function answerRow(q, { art = true, trail = true } = {}) {
   <h2><a href="${url}">${h(q.text)}</a></h2>
   <p class="answer-text">${resultText(q)}</p>
   <div class="answer-meta">
-  <a class="read-link" href="${url}">Read explanation ${icon('arrow', 15)}</a>
+  <a class="read-link" href="${url}">${questionAction(q)} ${icon('arrow', 15)}</a>
   <a class="source-count" href="${url}/sources">${icon('book', 15)}${plural(urls(q).size, 'source')}</a>
   ${reviewLabel(q)}</div>
   </div>

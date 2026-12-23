@@ -754,3 +754,37 @@ test('new branches carry only a screened parent into the prompt', async ({ page 
   const link = await page.getByText('Propose a follow-up question').getAttribute('href')
   expect(new URL(link).searchParams.get('parent')).toBe('aps/populations')
 })
+
+test('a challenged guide keeps its own links and sources outside the current map', async ({ page }) => {
+  const data = await (await page.request.get('./atlas.json')).json()
+  const id = 'aps-criteria-purpose'
+  const qid = 'aps/purpose'
+  const path = data.paths.aps
+  const reason = 'The older guide suggested a comparison across translations.'
+  data.guides[id].connections = [{ topic: 'rosetta-stone', reason }]
+  data.findings.response = {
+    ...data.findings[id],
+    id: 'response',
+    kind: 'disagreement',
+    responds_to: id,
+  }
+  data.knowledge[qid] = { lead: null, status: 'contested', answer: null, findings: [id, 'response'] }
+  path.introduction = { kind: 'scope', text: data.topics.aps.summary }
+  delete path.questions[qid].related
+  path.related = path.related.filter((edge) => edge.finding !== id)
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  await open(page, 'graph/aps/questions/purpose')
+  await expect(page.locator('.question-map [aria-current]')).toContainText('Conflicting findings')
+  await expect(page.locator('.graph-card')).not.toContainText(reason)
+  await page.getByRole('link', { name: 'Compare findings' }).click()
+  await expect(page.locator('#other-results .response')).toHaveCount(2)
+  await expect(page.locator('#connections')).not.toContainText(reason)
+  await page.goto('./#question/aps/purpose/sources')
+  await expect(page.locator('#other-results')).toBeFocused()
+  await page.goto('./#finding/aps-criteria-purpose/sources')
+  await expect(page.locator('#sources-aps-criteria-purpose')).toBeFocused()
+  await expect(page.locator('#connections')).toContainText('Connections in this guide')
+  await expect(page.locator('#connections a[href="#topic/rosetta-stone"]')).toContainText(reason)
+  await page.goto('./#question/aps/populations')
+  await expect(page.locator('#related-questions')).toContainText('Conflicting findings')
+})

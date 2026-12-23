@@ -198,8 +198,12 @@ async function layout({ restore = false, refresh = false } = {}) {
     window.scrollTo(0, history.state.y)
     const link = [...document.links].find((a) => a.getAttribute('href') === history.state?.returnFocus)
     link?.focus({ preventScroll: true })
-  } else if (view.sources && question?.lead) scrollToPart('sources-' + (view.record || question.lead).id)
-  else window.scrollTo(0, 0)
+  } else if (view.sources && question) {
+    const record = view.record || question.lead
+    if (record) scrollToPart('sources-' + record.id)
+    else if (question.findings.length) scrollToPart('other-results')
+    else window.scrollTo(0, 0)
+  } else window.scrollTo(0, 0)
 }
 function act(command) {
   switch (command) {

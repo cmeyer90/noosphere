@@ -2,15 +2,7 @@
 import { escape as h, plural } from './catalog.js'
 import { icon } from './icons.js'
 import { fieldIcon, select } from './views.js'
-import { resultText } from './library.js'
-
-const status = (q) =>
-  ({
-    answered: 'Answered',
-    contested: 'Contested',
-    multiple: 'Multiple findings',
-    inconclusive: 'Inconclusive',
-  })[q.state] || 'Open question'
+import { resultText, questionAction, questionStatus as status } from './library.js'
 
 export function questionMap(t, selected) {
   const url = '#graph/' + t.id + '/questions'
@@ -71,7 +63,7 @@ export function questionMap(t, selected) {
     panel: `<div class="graph-card-head"><a href="#graph/${t.id}" class="quiet">${icon('graph', 16)} Topic graph</a>${back}</div>
       <h2>${h(active?.text || t.title)}</h2>
       <p>${active ? resultText(active) : h(t.intro?.text || t.summary)}</p>
-      <a href="#${target}" class="text-link">${active ? (active.answer ? 'Read explanation' : 'Open question') : 'Read topic'} ${icon('arrow', 16)}</a>
+      <a href="#${target}" class="text-link">${active ? questionAction(active) : 'Read topic'} ${icon('arrow', 16)}</a>
       ${related ? '<h3>Related problems</h3>' + related : ''}`,
   }
 }
