@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 from atlas import questions, search_key
 from tools import changes, github, knowledge, records, references
-from tools.reading import paths as reading_paths
+from tools.reading import local_file, outlines
 
 BASE = f"https://github.com/{github.REPO}"
 QUEUE = {"atlas-ready", "in-progress", "expansion"}
@@ -129,7 +129,31 @@ def reading(data, task, registrations):
     )
 
 
-def brief(data, rows, subject="", issue=None, minutes=None, registrations=()):
+def route(paths, questions, status, task):
+    """Show the material leading to a task, even on a direct issue lookup."""
+    key = task["question"].split("/")[0]
+    if key not in paths:
+        return []
+    parent = task["builds_on"]
+    before = []
+    while parent:
+        before.append(parent)
+        parent = paths[key]["questions"][parent]["builds_on"]
+    definition = key + "/definition"
+    if definition in questions and definition != task["question"] and definition not in before:
+        before.append(definition)
+    return [
+        dict(
+            id=k,
+            text=questions[k]["text"],
+            status=status[k]["status"],
+            findings=status[k]["findings"],
+        )
+        for k in reversed(before)
+    ]
+
+
+def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), read=local_file):
     records.require(not subject or search_key(subject), "Use a word or ID")
     matches = dict(questions(data, subject))
     active = [r for r in rows or [] if r["state"] == "open"]
@@ -137,11 +161,13 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=()):
     candidates.sort(key=lambda t: (bool(t["flags"]), bool(t["comments"]), t["issue"]))
     status = knowledge.index(data)
     selected = {t["question"] for t in candidates}
-    paths = reading_paths(data["topics"])
+    paths = outlines(data, status, read)
+    all_questions = dict(questions(data))
     for task in candidates:
         if task["type"] != "expansion":
             topic = task["question"].split("/")[0]
             task["builds_on"] = paths[topic]["questions"][task["question"]]["builds_on"]
+        task["read_first"] = route(paths, all_questions, status, task)
     mapped = [
         dict(
             id=k,
@@ -162,7 +188,20 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=()):
         action = "check_issue"
     else:
         action = "propose_task" if mapped else "propose_area"
-    result = dict(format="noosphere.brief.v1", next=action, tasks=candidates, questions=mapped)
+    result = dict(format="noosphere.brief.v1", next=action)
+    if subject or issue:
+        topics = {k.partition("/")[0] for k in selected | {q["id"] for q in mapped}}
+        result["topics"] = {
+            k: dict(
+                title=data["topics"][k]["title"],
+                introduction=paths[k]["introduction"],
+                roots=paths[k]["roots"],
+                related=paths[k]["related"],
+            )
+            for k in sorted(topics)
+            if k in paths
+        }
+    result.update(tasks=candidates, questions=mapped)
     if action == "propose_task":
         related = [
             r["number"]
@@ -174,6 +213,29 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=()):
     if len(candidates) == 1:
         result["reading"] = reading(data, candidates[0], registrations)
     return result
+
+
+def from_revision(rev, data, rows, args):
+    """Use the same commit for research, editorial text and source registrations."""
+    raw = changes.git("archive", "--format=zip", rev, "sources", "tools")
+    with ZipFile(BytesIO(raw)) as files:
+
+        def read(name):
+            # Older main revisions can predate the reading paths.
+            if (
+                name in {"tools/introductions.json", "tools/branches.json"}
+                and name not in files.namelist()
+            ):
+                return b"{}"
+            records.require(name in files.namelist(), "Missing reading source")
+            return files.read(name)
+
+        registrations = [
+            references.registration(records.parse(files.read(name)))
+            for name in files.namelist()
+            if rows is not None and references.SOURCE.fullmatch(name)
+        ]
+        return brief(data, rows, args.subject, args.issue, args.minutes, registrations, read)
 
 
 def main():
@@ -197,17 +259,9 @@ def main():
         records.require(re.fullmatch("[0-9a-f]{40}", rev), "Invalid revision")
         data = records.validate(changes.tree(rev))
         rows = None
-        registrations = []
         if not args.offline:
             rows = list(github.pages("issues?state=open&per_page=100"))
-            raw = changes.git("archive", "--format=zip", rev, "sources")
-            with ZipFile(BytesIO(raw)) as sources:
-                registrations = [
-                    references.registration(records.parse(sources.read(name)))
-                    for name in sources.namelist()
-                    if references.SOURCE.fullmatch(name)
-                ]
-        result = brief(data, rows, args.subject, args.issue, args.minutes, registrations)
+        result = from_revision(rev, data, rows, args)
         print(json.dumps(dict(revision=rev, **result), indent=2))
     except subprocess.CalledProcessError:
         parser.error(f"Fetch upstream main first with git fetch {BASE}.git main")

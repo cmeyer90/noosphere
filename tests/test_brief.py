@@ -1,9 +1,13 @@
 import json
 import unittest
+from argparse import Namespace
+from io import BytesIO
+from unittest.mock import patch
+from zipfile import ZipFile
 
 from review.queue import ticket
 from tools import records
-from tools.brief import brief
+from tools.brief import brief, from_revision
 
 
 class Brief(unittest.TestCase):
@@ -40,6 +44,53 @@ class Brief(unittest.TestCase):
         child = brief(self.data, None, "aps/populations")["questions"][0]
         self.assertEqual(child["builds_on"], "aps/purpose")
         self.assertEqual(child["depth"], 2)
+
+    def test_brief_opens_with_definition_and_context(self):
+        result = brief(self.data, None, "APS")
+        topic = result["topics"]["aps"]
+        self.assertIn("autoimmune", topic["introduction"]["text"])
+        self.assertIn("nhlbi.nih.gov", topic["introduction"]["source"]["url"])
+        self.assertIn("clinical-trials/timing", [edge["question"] for edge in topic["related"]])
+        data = self.data["topics"]["aps"]
+        data["questions"].extend(
+            [
+                dict(id="aps/definition", text="What is antiphospholipid syndrome?"),
+                dict(
+                    id="aps/test",
+                    text="Who counted in the first group?",
+                    builds_on="aps/populations",
+                ),
+            ]
+        )
+        row = self.row | {"body": self.row["body"].replace("graph-theory/open-walk", "aps/test")}
+        result = brief(self.data, [row], issue=row["number"])
+        self.assertEqual(result["topics"]["aps"]["roots"][0], "aps/definition")
+        self.assertEqual([q["id"] for q in result["questions"]], ["aps/test"])
+        trail = result["tasks"][0]["read_first"]
+        self.assertEqual(
+            [q["id"] for q in trail], ["aps/definition", "aps/purpose", "aps/populations"]
+        )
+        self.assertEqual([q["status"] for q in trail], ["open", "answered", "open"])
+        self.assertIn("aps-criteria-purpose", trail[1]["findings"])
+
+    def test_brief_uses_only_committed_editorial_files(self):
+        args = Namespace(subject="APS", issue=None, minutes=None)
+        for legacy in (True, False):
+            buf = BytesIO()
+            text = "A definition from the requested revision."
+            with ZipFile(buf, "w") as archive:
+                if not legacy:
+                    archive.writestr(
+                        "tools/introductions.json", json.dumps({"aps": {"text": text}})
+                    )
+                    archive.writestr("tools/branches.json", "{}")
+            with patch("tools.changes.git", return_value=buf.getvalue()) as git:
+                result = from_revision("c" * 40, self.data, None, args)
+                self.assertIn("c" * 40, git.call_args.args)
+            topic = result["topics"]["aps"]
+            self.assertIn("aps/populations", topic["roots"])
+            expected = self.data["topics"]["aps"]["summary"] if legacy else text
+            self.assertEqual(topic["introduction"], dict(kind="scope", text=expected))
 
     def test_pull_references_are_only_hints(self):
         other = self.row | dict(user={"login": "other"}, number=41, body="secret")
@@ -102,5 +153,9 @@ class Brief(unittest.TestCase):
         )
         result = brief(self.data, [row], issue=40)
         self.assertEqual(result["tasks"][0]["builds_on"], task["builds_on"])
+        self.assertEqual(
+            [q["id"] for q in result["tasks"][0]["read_first"]],
+            ["graph-theory/bridges", "graph-theory/open-walk"],
+        )
         row["body"] = row["body"].replace(task["builds_on"], "aps/purpose")
         self.assertFalse(brief(self.data, [row], issue=40)["tasks"])
