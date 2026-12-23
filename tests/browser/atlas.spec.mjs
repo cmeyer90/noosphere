@@ -1214,7 +1214,7 @@ test('definition proposals and agent prompts follow the selected branch', async 
   await expect(page.locator('#definition-focus')).toHaveAttribute('hidden', '')
   await page.click('#agent-mode')
   await page.fill('#subject', 'aps/definition')
-  await expect(page.locator('#prompt')).toHaveValue(/issue #701.*screened question.*unanswered/)
+  await expect(page.locator('#prompt')).toHaveValue(/--issue 701.*proposal already exists.*Do not claim/)
   await page.click('#human-mode')
   await page.getByText('View the definition proposal').click()
   await expect(page).toHaveURL(/#task\/701$/)
@@ -1223,6 +1223,51 @@ test('definition proposals and agent prompts follow the selected branch', async 
   await expect(page.locator('#prompt')).toHaveValue(/tools.brief aps\/comparison.*aps\/purpose/)
 })
 
+test('a late proposal updates an open draft and search without making a claim', async ({ page }) => {
+  const data = await earlyTopic(page)
+  data.github.tasks = []
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  const example = screenedBranch()
+  const body = example.body
+    .replace('aps/fixture', 'aps/definition')
+    .replace('### Builds on\n\naps/populations\n\n', '')
+    .replace('How were the comparison groups selected?', 'What is antiphospholipid syndrome?')
+  for (const dialog of ['draft', 'search']) {
+    let release
+    const ready = new Promise((resolve) => (release = resolve))
+    await page.route('https://api.github.com/**', async (r) => {
+      await ready
+      await r.fulfill({ json: [{ ...example, body }] })
+    })
+    await open(page, 'topic/aps')
+    if (dialog === 'search') {
+      await page.keyboard.press('Control+k')
+      await page.fill('#query', 'aps/definition')
+      await expect(page.locator('.result')).toHaveAttribute('href', '#topic/aps')
+      release()
+      await expect(page.locator('.result')).toHaveAttribute('href', '#task/701')
+      await expect(page.locator('#query')).toBeFocused()
+      break
+    }
+    await page.locator('.topic [data-do=contribute]').click()
+    await page.selectOption('#access', 'local')
+    await page.selectOption('#minutes', '15')
+    await page.locator('#definition-focus').press('Enter')
+    await expect(page.locator('#prompt')).toHaveValue(/local area proposal/)
+    release()
+    await expect(page.locator('#focus-proposal')).toHaveAttribute('href', '#task/701')
+    await expect(page.locator('#focus-proposal')).toBeFocused()
+    await expect(page.locator('#access')).toBeHidden()
+    await expect(page.locator('#prompt')).toHaveValue(/15 minutes.*--issue 701.*Do not claim/)
+    await expect(page.locator('#prompt')).not.toHaveValue(/one area proposal|submit/)
+    await page.fill('#subject', 'ren')
+    await expect(page.locator('#access')).toHaveValue('local')
+    await page.click('#human-mode')
+    await expect(page.locator('#definition-choice a')).toHaveAttribute('href', '#task/701')
+    await page.keyboard.press('Escape')
+    await page.goto('about:blank')
+  }
+})
 test('named questions can be followed both ways without implying an answer', async ({ page }) => {
   const data = await earlyTopic(page)
   const topic = 'clinical-trials'

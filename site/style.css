@@ -1786,6 +1786,7 @@ dialog::backdrop {
 .prompt-target > svg {
   margin-left: auto;
 }
+#focus-proposal,
 #definition-focus {
   margin-top: 8px;
   font-size: 14px;

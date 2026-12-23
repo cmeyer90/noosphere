@@ -45,10 +45,18 @@ export async function copy(text, button) {
 export function dismiss() {
   if (dialog.open) dialog.close()
 }
+let syncQueue
+export function refreshDialog() {
+  if (dialog.open) syncQueue?.()
+}
 dialog.addEventListener('close', () => {
-  if (!dialog.open) dialog.replaceChildren()
+  if (!dialog.open) {
+    syncQueue = undefined
+    dialog.replaceChildren()
+  }
 })
 function show(name, markup) {
+  syncQueue = undefined
   dialog.className = name
   dialog.innerHTML = markup
   if (!dialog.open) dialog.showModal()
@@ -112,10 +120,12 @@ export function coverage(db) {
 
 export function agentPrompt({ subject, minutes, task, q, local, topic, lookup }) {
   const prefix = `Follow AGENTS.md on main at ${repo}. Spend up to ${minutes} minutes `
-  if (lookup?.task?.reserved)
+  // A proposal can arrive while a reader is drafting the very same question.
+  // Never turn that draft into instructions to claim a different task.
+  if (lookup?.task)
     return (
       prefix +
-      `checking progress on #${lookup.task.number} using python3 -m tools.brief --issue ${lookup.task.number}. This proposal is in progress. Report the existing work. Do not claim, post, push or open a PR.`
+      `checking progress on #${lookup.task.number} using python3 -m tools.brief --issue ${lookup.task.number}. A proposal already exists for ${lookup.id}. Read the issue and linked PRs. Report the existing work. Do not claim, post, push or open a PR.`
     )
   if (lookup && !lookup.question) {
     const key = lookup.id
@@ -237,7 +247,8 @@ export function contributeDialog(view, db) {
         ${
           !target
             ? `<label>Research focus<input autocomplete="off" id="subject" list="topics" value="${h(subject)}" placeholder="Any open task" maxlength="145"><datalist id="topics">${suggestions}</datalist></label>
-        <button class="text-link" id="definition-focus" hidden></button>`
+        <button class="text-link" id="definition-focus" hidden></button>
+        <a class="text-link" id="focus-proposal" hidden></a>`
             : ''
         }
         <div class="prompt-fields">
@@ -260,7 +271,7 @@ export function contributeDialog(view, db) {
         <div class="human-options">
         ${task ? out(task.url, 'Work on issue #' + task.number) : `<a href="#tasks${field ? '/' + field.id : ''}">Choose a research task ${icon('arrow', 16)}</a>`}
         ${out(sourcePath('AGENTS.md'), 'Read the contribution guide')}
-        ${topic && !question ? definitionOption(topic, db) : ''}
+        ${topic && !question ? `<div id="definition-choice">${definitionOption(topic, db)}</div>` : ''}
         ${out(issueForm(question?.id), 'Suggest a research task')}
         ${out(proposal, 'Propose a new area')}
         ${out(repo + '/pulls', 'Review pull requests')}
@@ -276,28 +287,41 @@ export function contributeDialog(view, db) {
     const missing = lookup && !lookup.question
     const defining = missing && lookup.id.endsWith('/definition')
     if (option) {
+      const link = byId('focus-proposal')
       const id = focus && focus.id + '/definition'
-      option.hidden = !id || !!questionLookup(db, id)?.question || !!(lookup && !defining)
+      const first = id && questionLookup(db, id)
+      const existing = lookup ? lookup.task : first?.task
+      const move = document.activeElement === option || document.activeElement === link
+      link.hidden = !existing
+      if (existing) {
+        link.href = '#task/' + existing.number
+        link.textContent = (lookup ? 'View proposal #' : 'View definition proposal #') + existing.number
+      }
+      option.hidden = !id || !!first.question || !!(lookup && !defining)
       option.textContent = defining ? 'Choose a task on this topic' : 'Start with a definition question'
       option.onclick = () => {
         byId('subject').value = defining ? focus.title : id
         update()
       }
       byId('access').options[1].textContent = missing ? 'Local draft only' : 'Local patch only'
+      byId('access').closest('label').hidden = !!lookup?.task
+      if (move) (existing ? link : option.hidden ? byId('subject') : option).focus()
     }
     const local = byId('access').value === 'local'
-    byId('permission').textContent = local
-      ? 'Set your agent’s GitHub access to read-only for local work.'
-      : missing
-        ? 'Posting needs permission. The question and its answer get separate reviews.'
-        : 'Posting needs permission. Eligible work can publish automatically.'
+    byId('permission').textContent = lookup?.task
+      ? 'This prompt checks progress only. Open the proposal to see how to contribute.'
+      : local
+        ? 'Set your agent’s GitHub access to read-only for local work.'
+        : missing
+          ? 'Posting needs permission. The question and its answer get separate reviews.'
+          : 'Posting needs permission. Eligible work can publish automatically.'
     byId('prompt').value = agentPrompt({
       subject: text,
       topic: focus,
       lookup,
       local,
       minutes: byId('minutes').value,
-      task: task || lookup?.task,
+      task,
       q: question || lookup?.question,
     })
   }
@@ -310,6 +334,15 @@ export function contributeDialog(view, db) {
   byId('agent-mode').onclick = () => switchMode(true)
   byId('human-mode').onclick = () => switchMode(false)
   byId('subject')?.addEventListener('input', update)
+  if (!target)
+    syncQueue = () => {
+      update()
+      const choice = byId('definition-choice')
+      if (!choice) return
+      const focused = choice.contains(document.activeElement)
+      choice.innerHTML = definitionOption(topic, db)
+      if (focused) choice.querySelector('a')?.focus()
+    }
   byId('minutes').onchange = update
   byId('access').onchange = update
   byId('copy-prompt').onclick = (e) => copy(byId('prompt').value, e.currentTarget)
@@ -369,8 +402,8 @@ export function search(db) {
     <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Open</span><span><kbd>Esc</kbd> Close</span></div>`
   )
   const input = byId('query'),
-    results = byId('results'),
-    items = searchEntries(db)
+    results = byId('results')
+  let items = searchEntries(db)
   let cursor = 0
   function mark(index, scroll = false) {
     const rows = results.querySelectorAll('.result')
@@ -420,6 +453,14 @@ export function search(db) {
     mark(0)
   }
   input.oninput = update
+  syncQueue = () => {
+    const current = results.querySelector('.current')?.href
+    items = searchEntries(db)
+    update()
+    if (!current) return
+    const index = [...results.querySelectorAll('.result')].findIndex((a) => a.href === current)
+    if (index >= 0) mark(index, true)
+  }
   input.onkeydown = (e) => {
     if (e.isComposing) return
     if (e.key === 'Enter') {
