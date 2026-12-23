@@ -98,9 +98,19 @@ def outlines(data, knowledge, read=local_file):
             intro.update(kind="lead", source=source["source"])
         result[key]["introduction"] = intro
 
-    # A guide connects a particular question to a topic. Prefer the first
-    # question there with a current guide pointing back. Keep the original
-    # explanation on each edge, even when two guides link the same topics.
+    # A suggestion can narrow an existing link. It cannot create a new one
+    # or displace a destination named by the guide.
+    suggestions = parse(read("tools/suggestions.json"))
+    for fid, choices in suggestions.items():
+        require(fid in data["findings"] and type(choices) is dict, "invalid reading suggestion")
+        for target, qid in choices.items():
+            require(
+                target in result and type(qid) is str and qid in result[target]["questions"],
+                f"invalid destination for {fid}",
+            )
+
+    # Keep the original explanation on each edge, even when two guides link
+    # the same topics.
     incoming = {key: {} for key in topics}
     links = {}
     backlinks = []
@@ -117,27 +127,27 @@ def outlines(data, knowledge, read=local_file):
                 if "question" in link:
                     backlinks.append((link["topic"], link["question"], reverse))
 
-    def destination(key, link):
+    def destination(key, link, fid=None):
         if "question" in link:
             return dict(link, direct=True)
         target = link["topic"]
+        if qid := suggestions.get(fid, {}).get(target):
+            return dict(link, question=qid, suggestion="editorial")
         reciprocal = incoming[key].get(target)
         question = reciprocal["question"] if reciprocal else result[target]["roots"][0]
-        return dict(link, question=question)
+        return dict(link, question=question, suggestion="reciprocal" if reciprocal else "first")
 
     edges = {key: {} for key in topics}
     for key, path in result.items():
         for qid, node in path["questions"].items():
             if qid in links:
-                related = [
-                    dict(destination(key, link), finding=knowledge[qid]["lead"])
-                    for link in links[qid]
-                ]
+                fid = knowledge[qid]["lead"]
+                related = [dict(destination(key, link, fid), finding=fid) for link in links[qid]]
                 node["related"] = related
                 for edge in related:
                     edges[key].setdefault(edge["topic"], edge)
         for target, edge in incoming[key].items():
-            edges[key].setdefault(target, edge)
+            edges[key].setdefault(target, dict(edge, suggestion="reciprocal"))
         for link in topics[key]["links"]:
             edges[key].setdefault(link["topic"], destination(key, link))
     for key, topic in topics.items():

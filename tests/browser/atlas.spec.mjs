@@ -835,6 +835,21 @@ test('a question carries its own related problems between map and article', asyn
   await expect(page).toHaveURL(/#question\/testimony\/reductionism$/)
 })
 
+test('a study population suggestion follows its guide to the narrower question', async ({ page }) => {
+  const data = await earlyTopic(page)
+  const finding = 'trial-registration-timing'
+  const { topic, reason } = data.guides[finding].connections.find((edge) => edge.topic === 'aps')
+  data.paths['clinical-trials'].questions['clinical-trials/timing'].related = [
+    { topic, reason, finding, question: 'aps/populations', suggestion: 'editorial' },
+  ]
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  await open(page, 'graph/clinical-trials/questions/timing')
+  const link = page.locator('.graph-card [href="#graph/aps/questions/populations"]')
+  await expect(link).toContainText(reason)
+  await link.click()
+  await expect(page.locator('.graph-card [href="#question/aps/populations"]')).toBeVisible()
+})
+
 function screenedBranch() {
   return {
     ...fixture,
