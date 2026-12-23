@@ -116,18 +116,33 @@ def resolve(packet, folder=None):
         quotes = re.findall(r'“([^“”\n]{12,100})”|"([^"\n]{12,100})"', text)
         if url in catalog and not identifier(url) and len(quotes) == 1:
             requested = dict(url=url, quote="".join(quotes[0]))
+    # Two findings can cite different objects on one page. Prefer a recheck's
+    # own citation, then a named record, then another on the same question.
+    matches = []
     for item in data["findings"].values():
-        if item["question"] == task["id"] and (
-            item["id"] == task.get("prior")
-            or re.search(rf"(?<![\w-]){re.escape(item['id'])}(?![\w-])", text)
-        ):
+        if item["question"] != task["id"]:
+            continue
+        prior = item["id"] == task.get("prior")
+        named = bool(re.search(rf"(?<![\w-]){re.escape(item['id'])}(?![\w-])", text))
+        matches.append((prior, named, item))
+    preferred = {}
+    for prior, named, item in sorted(matches, key=lambda row: row[:2], reverse=True):
+        if prior or named:
             urls.extend(v["url"] for v in item["sources"])
+        guide = data["guides"].get(item["id"], {})
+        for source in [*item["sources"], *guide.get("sources", [])]:
+            address = source["url"].partition("#")[0]
+            if address in catalog:
+                preferred.setdefault(address, source)
+    # Only the display metadata changes. Fetch still uses the original catalog,
+    # and multiple locations in the same document still count as one lead.
+    descriptions = catalog | preferred
     found = {}
     needed = 2 if task["kind"] == "expansion" else 1
     for url in list(dict.fromkeys(v.rstrip(".,:;") for v in urls))[:5]:
         if (m := NCT.fullmatch(url.partition("#")[0])) and m[1] in found:
             continue
-        lead = lookup(url, catalog)
+        lead = lookup(url, descriptions)
         if lead:
             key, title = lead
             if requested and key == requested["url"]:
