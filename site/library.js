@@ -127,6 +127,26 @@ export function answerRow(q, { art = true, trail = true, excerpt = true } = {}) 
   ${thumbnail(t, url, image)}
  </article>`
 }
+export function proposed(item, compact = false) {
+  if (!item.proposals.length) return ''
+  const title = item.topic ? 'Proposed follow-ups' : 'Proposed questions'
+  const rows = item.proposals.map((question) => {
+    const task = question.tasks[0] || question.pending[0]
+    const stage = task.reserved ? 'In progress' : task.pulls.length ? 'Check for overlap' : 'View task'
+    const source =
+      !item.topic && question.parent ? `<small>Builds on ${h(question.parent.text)}</small>` : ''
+    return `<a class="next-question" href="#task/${task.number}">
+      <span><small>${stage} · #${task.number}</small>${h(question.text)}${source}</span>${icon('arrow', 16)}</a>`
+  })
+  const more =
+    rows.length > 3
+      ? `<details class="expand-branch"><summary>${rows.length - 3} more proposals</summary>${rows.slice(3).join('')}</details>`
+      : ''
+  return `<section class="proposals ${compact ? '' : 'reader-block'}">
+    ${compact ? `<h3>${title}</h3>` : `<h2>${title}</h2>`}
+    ${rows.slice(0, 3).join('')}${more}</section>`
+}
+
 export function gapRow(q, trail = true) {
   if (q.proposal) {
     const task = q.tasks[0] || q.pending[0]

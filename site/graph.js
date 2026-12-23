@@ -15,7 +15,7 @@ import {
 import { values, escape as h, plural } from './catalog.js'
 import { icon } from './icons.js'
 import { fieldIcon, select as dropdown } from './views.js'
-import { fieldName, introLabel } from './library.js'
+import { fieldName, introLabel, proposed, questionStatus } from './library.js'
 import { questionMap } from './question-map.js'
 
 // Readers see a stable arrangement. The order keeps related disciplines near
@@ -388,6 +388,25 @@ export function createGraph(container, db) {
         draw()
       else highlight(t)
       if (leaving) ($('.explore-path') || $('#jump-topic')).focus({ preventScroll: true })
+    },
+    refreshTasks(question) {
+      const slot = $('#map-proposals')
+      if (!slot) return
+      // Keep the graph and keyboard selection in place as the queue changes.
+      for (const node of container.querySelectorAll('[data-map-status]')) {
+        const state = questionStatus(db.questions[node.dataset.mapStatus])
+        if (state !== node.textContent) node.textContent = state
+      }
+      const before = slot.contains(document.activeElement) && document.activeElement
+      const more = slot.querySelector('details')?.open
+      slot.innerHTML = proposed(question || focus, true)
+      const after = slot.querySelector('details')
+      if (more && after) after.open = true
+      if (before) {
+        const match = [...slot.querySelectorAll('a, summary')].find((a) => a.href === before.href)
+        const target = match || map.querySelector('[aria-current]')
+        target?.focus({ preventScroll: true })
+      }
     },
     key(e) {
       if (!map.hidden) {

@@ -886,6 +886,58 @@ test('new branches carry only a screened parent into the prompt', async ({ page 
   expect(new URL(link).searchParams.get('parent')).toBe('aps/populations')
 })
 
+test('a screened follow-up is visible beside its parent until the task closes', async ({ page }) => {
+  const task = screenedBranch()
+  task.assignees = [{ login: 'someone' }]
+  const held = {
+    ...task,
+    number: 703,
+    labels: [...task.labels, { name: 'hold' }],
+    body: task.body.replace('aps/fixture', 'aps/delayed').replace('How were', 'Where were'),
+  }
+  const data = await earlyTopic(page)
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  let release
+  const ready = new Promise((resolve) => (release = resolve))
+  await page.route('https://api.github.com/**', async (r) => {
+    await ready
+    const assigned = { ...fixture, number: 705, labels: [{ name: 'in-progress' }] }
+    await r.fulfill({ json: [held, task, assigned] })
+  })
+  await page.setViewportSize({ width: 360, height: 740 })
+  await open(page, 'graph/aps/questions/populations')
+  const selected = page.locator('.question-map [aria-current]')
+  await expect(selected).toBeFocused()
+  await expect(selected).toContainText('Open question')
+  await expect(page.locator('.proposals')).toHaveCount(0)
+  release()
+  const offer = page.locator('.proposals a')
+  await expect(offer).toHaveCount(1)
+  await expect(offer).toContainText('In progress')
+  await expect(selected).toContainText('In progress')
+  await expect(page.locator('.graph-card > small')).toHaveText('In progress')
+  await expect(selected).toBeFocused()
+  await expect(page.locator('.question-map')).not.toContainText('comparison groups')
+  await page.locator('.question-map [href$="/comparison"]').click()
+  await expect(page.locator('.proposals')).toHaveCount(0)
+  await page.locator('.question-map [href$="/populations"]').click()
+  await page.locator('.graph-card a[href="#question/aps/populations"]').click()
+  await expect(offer).toContainText('comparison groups')
+  await expect(offer).toHaveAttribute('href', '#task/701')
+  await page.goto('./#topic/aps')
+  await expect(page.locator('.question-tree h2 a')).toHaveCount(3)
+  await expect(offer).toContainText('Builds on Which study populations')
+  await offer.click()
+  await expect(page.locator('h1')).toContainText('comparison groups')
+  await page.goto('./#graph/aps/questions')
+  await expect(offer).toBeVisible()
+  task.state = 'closed'
+  data.github.tasks = [{ ...task, state: 'open', proposal: 17 }]
+  await page.reload()
+  await expect(page.locator('.question-map')).toBeVisible()
+  await expect(page.locator('.proposals')).toHaveCount(0)
+})
+
 test('a challenged guide keeps its own links and sources outside the current map', async ({ page }) => {
   const data = await earlyTopic(page)
   const id = 'aps-criteria-purpose'

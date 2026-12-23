@@ -248,6 +248,13 @@ export function catalog(data) {
           }
           db.proposals.push(q)
           field.proposals.push(q)
+          // Surface the task beside its starting point without adding an
+          // unpublished node to the reading path or changing coverage.
+          if (topics[key]) {
+            if (id.endsWith('/definition')) topic.proposals.unshift(q)
+            else topic.proposals.push(q)
+            q.parent?.proposals.push(q)
+          }
         } else if (q?.field !== field || q.text !== text) continue
       }
       if (!q) continue

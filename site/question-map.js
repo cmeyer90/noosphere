@@ -2,9 +2,10 @@
 import { escape as h, plural } from './catalog.js'
 import { icon } from './icons.js'
 import { fieldIcon, select } from './views.js'
-import { resultText, questionAction, questionStatus as status, introLabel } from './library.js'
+import { resultText, questionAction, questionStatus as status, introLabel, proposed } from './library.js'
 
 export function questionMap(t, selected) {
+  const state = (q) => `<span data-map-status="${q.id}">${status(q)}</span>`
   const url = '#graph/' + t.id + '/questions'
   const link = (q) => url + (q ? '/' + q.id.split('/')[1] : '')
   const active = t.questions.find((q) => q.id === t.id + '/' + selected)
@@ -27,13 +28,13 @@ export function questionMap(t, selected) {
     const next = children
       .map((q) => {
         const more = q.branches.length
-        return `<li>${node(q, status(q) + (more ? ' · ' + plural(more, 'follow-up') : ''))}</li>`
+        return `<li>${node(q, state(q) + (more ? ' · ' + plural(more, 'follow-up') : ''))}</li>`
       })
       .join('')
     return `<div class="path-steps" style="--accent:${t.field.color}">
       <div class="path-jump">${active ? `<a class="text-link" href="${link()}">${icon('back', 16)} Start here</a>` : ''}${jump}</div>
       ${active?.parent ? node(active.parent, 'Parent question') : ''}
-      ${node(active, active ? status(active) : 'Start here')}
+      ${node(active, active ? state(active) : 'Start here')}
       ${next ? `<ol role="list" aria-label="Next questions">${next}</ol>` : ''}
     </div>`
   }
@@ -41,7 +42,7 @@ export function questionMap(t, selected) {
     const children = q ? q.branches : t.roots
     return `<li>
       <a href="${link(q)}" ${q === active ? 'aria-current="page"' : ''}>
-      <small>${q ? status(q) : 'Start here'}</small>${h(q ? q.text : t.title)}</a>
+      <small>${q ? state(q) : 'Start here'}</small>${h(q ? q.text : t.title)}</a>
       ${children.length ? `<ol role="list">${children.map(tree).join('')}</ol>` : ''}
     </li>`
   }
@@ -72,9 +73,10 @@ export function questionMap(t, selected) {
       : `<ol class="path-nodes" role="list" style="--accent:${t.field.color}">${tree()}</ol>`,
     panel: `<div class="graph-card-head"><a href="#graph/${t.id}" class="quiet">${icon('graph', 16)} Topic graph</a>${back}</div>
       <h2>${h(active?.text || t.title)}</h2>
-      <small>${active ? status(active) : introLabel(t)}</small>
+      <small>${active ? state(active) : introLabel(t)}</small>
       <p>${!active ? h(t.intro?.text || t.summary) : unfinished ? context : resultText(active)}</p>
       <a href="#${target}" class="text-link">${action} ${icon('arrow', 16)}</a>
+      <div id="map-proposals">${proposed(active || t, true)}</div>
       ${related ? '<h3>Related problems</h3>' + related : ''}`,
   }
 }
