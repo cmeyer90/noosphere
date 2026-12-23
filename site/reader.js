@@ -2,6 +2,7 @@ import { icon } from './icons.js'
 import { values, repo, proposal, escape as h, plural } from './catalog.js'
 import {
   fieldIcon,
+  earlierQuestions,
   out,
   sourcePath,
   sourceCard,
@@ -233,6 +234,7 @@ export function questionPage(view) {
    </div>
    ${q.field.id === 'medicine' ? '<p class="notice clinical"><strong>Medical research only.</strong> AI checks can miss errors and do not establish clinical approval. This page cannot determine anyone’s diagnosis, treatment or eligibility for a study.</p>' : ''}
    ${context(q)}
+   ${earlierQuestions(q)}
    ${f ? notes(f) + explanation(f) : ''}
    ${otherFindings(q, f)}
    ${openWork(q)}

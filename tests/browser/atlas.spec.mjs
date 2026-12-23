@@ -768,6 +768,11 @@ test('a large question map keeps a branch in view and allows direct jumps', asyn
   await expect(active).toContainText('group 64')
   await expect(active).toBeFocused()
   await expect(active).toBeInViewport()
+  await page.locator('.graph-card .read-first summary').click()
+  const before = page.locator('.graph-card .read-first a')
+  await expect(before).toHaveCount(33)
+  await expect(before.first()).toHaveAttribute('href', '#graph/aps/questions/purpose')
+  await expect(before.last()).toHaveAttribute('href', '#graph/aps/questions/branch-63')
   await map.locator('select').selectOption('#graph/aps/questions/branch-64')
   await expect(map.locator('select')).toHaveValue('')
   await expect(map.locator('li')).toHaveCount(0)
@@ -884,6 +889,38 @@ test('new branches carry only a screened parent into the prompt', async ({ page 
   await page.click('.next-question')
   const link = await page.getByText('Propose a follow-up question').getAttribute('href')
   expect(new URL(link).searchParams.get('parent')).toBe('aps/populations')
+})
+
+test('a definition and every earlier step stay in order across map, task and question', async ({ page }) => {
+  const data = await earlyTopic(page)
+  const id = 'aps/definition'
+  const path = data.paths.aps
+  const topic = data.topics.aps
+  topic.questions.push({ id, text: 'What does APS mean?' })
+  data.knowledge[id] = { status: 'open', lead: null, answer: null, findings: [] }
+  path.roots.unshift(id)
+  path.questions[id] = { builds_on: null, branches: [], depth: 1 }
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ json: [screenedBranch()] }))
+  await page.setViewportSize({ width: 320, height: 690 })
+  await open(page, 'task/701')
+  const before = page.locator('.read-first')
+  await before.locator('summary').press('Enter')
+  await expect(before.locator('a')).toContainText(['What does APS mean?', 'ACR/EULAR', 'populations'])
+  await expect(before.locator('small')).toHaveText(['Open question', 'Answered', 'Open question'])
+  await before.locator('a').last().click()
+  await before.locator('summary').click()
+  await expect(before.locator('a')).toHaveCount(2)
+  await expect(before.locator('a').first()).toHaveAttribute('href', '#question/aps/definition')
+  await page.locator('.topic-meta [href$="/questions/populations"]').click()
+  await before.locator('summary').click()
+  await expect(before.locator('a')).toHaveCount(2)
+  await before.locator('a').last().click()
+  await expect(before.locator('a')).toHaveAttribute('href', '#graph/aps/questions/definition')
+  await before.locator('a').click()
+  await expect(page.locator('.question-map [aria-current]')).toContainText('What does APS mean?')
+  await expect(before).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
 test('a screened follow-up is visible beside its parent until the task closes', async ({ page }) => {

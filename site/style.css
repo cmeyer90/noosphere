@@ -1257,6 +1257,21 @@ textarea {
 .expand-branch > summary:hover {
   text-decoration: underline;
 }
+.read-first {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 16px 0;
+}
+.read-first ol {
+  padding-left: 26px;
+}
+.read-first li {
+  padding: 4px 0 10px;
+}
+.read-first small {
+  display: block;
+  font-size: 13px;
+}
 .branch {
   position: relative;
   padding-left: 31px;

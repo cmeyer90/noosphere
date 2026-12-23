@@ -1,7 +1,7 @@
 // Keep every branch addressable. Native links support keyboard and history navigation.
 import { escape as h, plural } from './catalog.js'
 import { icon } from './icons.js'
-import { fieldIcon, select } from './views.js'
+import { fieldIcon, select, earlierQuestions } from './views.js'
 import { resultText, questionAction, questionStatus as status, introLabel, proposed } from './library.js'
 
 export function questionMap(t, selected) {
@@ -76,6 +76,7 @@ export function questionMap(t, selected) {
       <small>${active ? state(active) : introLabel(t)}</small>
       <p>${!active ? h(t.intro?.text || t.summary) : unfinished ? context : resultText(active)}</p>
       <a href="#${target}" class="text-link">${action} ${icon('arrow', 16)}</a>
+      ${earlierQuestions(active, true)}
       <div id="map-proposals">${proposed(active || t, true)}</div>
       ${related ? '<h3>Related problems</h3>' + related : ''}`,
   }

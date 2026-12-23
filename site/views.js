@@ -3,6 +3,34 @@ import { escape as h, values, repo, plural, queue, proposal, fold } from './cata
 
 export const issueForm = (id = '') =>
   repo + '/issues/new?template=research.yml&question=' + encodeURIComponent(id)
+export const statusNames = {
+  answered: 'Answered',
+  contested: 'Conflicting findings',
+  inconclusive: 'Inconclusive',
+  multiple: 'Multiple findings',
+  open: 'Open question',
+}
+
+// Mirror the agent brief. A definition can introduce several independent
+// branches. Reading a question first never presumes it has been answered.
+export function earlierQuestions(q, onMap = false) {
+  if (!q || q.id.endsWith('/definition')) return ''
+  const previous = []
+  for (let node = q.parent; node; node = node.parent) previous.push(node)
+  const first = q.topic.questions?.find((other) => other.id.endsWith('/definition'))
+  if (first && !previous.includes(first)) previous.push(first)
+  // A single direct parent already has its own link in each view.
+  if (!previous.length || (q.parent && previous.length === 1)) return ''
+  const steps = previous.reverse().map((step) => {
+    const target = onMap ? 'graph/' + step.id.replace('/', '/questions/') : 'question/' + step.id
+    return `<a href="#${target}">${h(step.text)}</a> <small>${h(statusNames[step.state])}</small>`
+  })
+  if (steps.length === 1)
+    return `<p class="read-first">Start with the definition question · ${steps[0]}</p>`
+  return `<details class="expand-branch read-first">
+    <summary>Read first · ${plural(steps.length, 'earlier question')}</summary>
+    <ol>${steps.map((step) => `<li>${step}</li>`).join('')}</ol></details>`
+}
 export const sourcePath = (file) => repo + '/blob/main/' + file
 export const out = (url, label, cls = 'text-link', symbol = 'external') =>
   `<a href="${h(url)}" class="${cls}" target="_blank" rel="noopener noreferrer${url.startsWith(repo + '/') ? '' : ' nofollow ugc'}">${label}${symbol ? icon(symbol, 16) : ''}</a>`
@@ -80,6 +108,7 @@ export function taskDetail(task) {
   ]
   return `${fieldTag(task.field)}<h1 id="detail-title" class="question-title">${h(task.title)}</h1>
     ${taskMeta(task)}
+    ${earlierQuestions(task.q)}
     ${task.q.parent ? `<a class="next-question" href="#question/${task.q.parent.id}"><span><small>Builds on</small>${h(task.q.parent.text)}</span>${icon('arrow', 16)}</a>` : ''}
     ${task.reserved ? pendingBlock(task) : ''}
     ${!task.reserved && task.pulls.length ? `<p class="notice">Check for overlapping work before starting. ${task.pulls.map((n) => out(repo + '/pull/' + n, 'PR #' + n)).join(' · ')}</p>` : ''}
