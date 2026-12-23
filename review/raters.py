@@ -21,7 +21,12 @@ CHOICES = {
 
 CONFLICT = "Outcome assessor conflict. Recheck who rated each named measure."
 ROLE = r"caregiver|carer|parent|clinician|physician|doctor|patient|participant|nurse|teacher"
-MENTION = re.compile(rf"\b({ROLE}|rater|assessor|investigator|observer)s?\b", re.I)
+# Job titles can identify the person who scored a study outcome. They do not
+# imply a particular clinical qualification or a fixed role for a named scale.
+MENTION = re.compile(
+    rf"\b({ROLE}|rater|assessor|investigator|observer|consultant|adjudicator|evaluator|interviewer)s?\b",
+    re.I,
+)
 CODE = r"(?P<code>[A-Z][A-Z0-9]{1,11}(?:-[A-Z0-9]{1,6})?)"
 # Only use direct, named bindings as an additional reason to hold. A nearby role alone
 # is insufficient. More complex sentences still receive the separate AI decision.
