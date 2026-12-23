@@ -126,6 +126,17 @@ def review(number, pr, latest):
     )
 
 
+def compare_base(base):
+    """Keep branch freshness separate from the recorded checks on a PR head."""
+    try:
+        main = github.request("commits/main")["sha"]
+    except (KeyError, TypeError, *github.NETWORK_ERRORS):
+        main = None
+    if not isinstance(main, str) or not SHA.fullmatch(main):
+        return dict(main_sha=None, base_matches_main=None)
+    return dict(main_sha=main, base_matches_main=base == main)
+
+
 def receipt(number, expected=None):
     require(0 < number < 10**9, "Use a positive PR number.")
     endpoint = f"pulls/{number}"
@@ -135,6 +146,7 @@ def receipt(number, expected=None):
         pr["number"] == number
         and pr["base"]["repo"]["full_name"] == github.REPO
         and pr["base"]["ref"] == "main"
+        and SHA.fullmatch(pr["base"]["sha"])
         and SHA.fullmatch(head),
         "Expected a Noosphere PR targeting main.",
     )
@@ -153,6 +165,8 @@ def receipt(number, expected=None):
         and statuses(head) == latest,
         "The PR or checks changed. Read the receipt again.",
     )
+    if pr["state"] == "open" and not pr["merged"]:
+        result.update(compare_base(pr["base"]["sha"]))
     return dict(
         format="noosphere.receipt.v1",
         pr=number,
@@ -166,7 +180,12 @@ def receipt(number, expected=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="On an open PR, base_matches_main compares the reported base with current main. "
+        "If false, check the branch and update from main before resubmitting. "
+        "A null value means the comparison was unavailable.",
+    )
     parser.add_argument("pr", type=int)
     parser.add_argument("--head", help="require this full commit SHA")
     args = parser.parse_args()
