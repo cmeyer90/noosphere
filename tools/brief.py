@@ -117,18 +117,26 @@ def tasks(data, rows, matches, subject, issue, minutes, exact=None):
 def reading(data, task, registrations, paths):
     field, question = task["field"], task["question"]
     topic = question.split("/")[0]
-    sources = {x["source"]["url"]: x["source"] for x in registrations if x["task"] == task["issue"]}
+    sources = [x["source"] for x in registrations if x["task"] == task["issue"]]
     related = {link["topic"] for link in paths.get(topic, {}).get("related", [])}
-    for key, record in data["findings"].items():
-        if record["question"].startswith(topic + "/"):
-            for item in [record, data["guides"].get(key, {})]:
-                for ref in item.get("sources", []):
-                    sources.setdefault(ref["url"], ref)
+    # Follow task-specific leads with the exact recheck target, then other
+    # findings on this question, before offering leads from nearby questions.
+    findings = [
+        (key, record)
+        for key, record in data["findings"].items()
+        if record["question"].startswith(topic + "/")
+    ]
+    findings.sort(
+        key=lambda item: (item[1]["question"] != question, item[0] != task["responds_to"])
+    )
+    for key, record in findings:
+        sources.extend(record["sources"])
+        sources.extend(data["guides"].get(key, {}).get("sources", []))
     return dict(
         standard=data["fields"][field]["standard"],
         topic_path=f"data/topics/{topic}.json",
         related_topics=sorted(related),
-        starting_sources=list(sources.values()),
+        starting_sources=list(references.distinct_locations(sources)),
     )
 
 
