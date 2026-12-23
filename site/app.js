@@ -3,7 +3,17 @@ import { loadIcons } from './icons.js'
 import { libraryPage, libraryState, bindLibrary, filterLibrary } from './library.js'
 import { topicPage, questionPage, coveragePage, taskPage } from './reader.js'
 import { tasksPage, filterTasks, activityPage, aboutPage, out } from './views.js'
-import { menu, howItWorks, coverage, contributeDialog, search, dismiss, copy, toast } from './dialogs.js'
+import {
+  menu,
+  howItWorks,
+  coverage,
+  contributeDialog,
+  refreshDialog,
+  search,
+  dismiss,
+  copy,
+  toast,
+} from './dialogs.js'
 import { mountSignals } from './signal.js'
 
 const el = (id) => document.getElementById(id)
@@ -337,6 +347,7 @@ async function refreshIssues() {
       return layout()
     if (view.lookup && questionLookup(db, view.lookup)?.task) return layout()
     if (changed) {
+      refreshDialog()
       if (view.topic && view.base !== 'graph') await layout({ refresh: true })
       graph?.refreshTasks(view.question)
       if (view.library) filterLibrary(db, view)
