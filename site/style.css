@@ -1395,6 +1395,78 @@ textarea {
   }
 }
 
+/* Interactive triangular numbers */
+.triangles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 18px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: clamp(14px, 2vw, 22px);
+  margin: 26px 0;
+}
+.triangle-plot {
+  display: grid;
+  min-height: 232px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--soft);
+  padding: 14px;
+}
+.triangle-plot svg {
+  width: 100%;
+  min-width: 0;
+}
+.triangle-controls > span {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: var(--teal);
+  text-transform: uppercase;
+}
+.triangle-controls h2 {
+  font-size: 25px;
+  margin: 4px 0 14px;
+}
+.triangle-controls label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 550;
+  margin-top: 14px;
+}
+.triangle-controls input {
+  display: block;
+  margin: 0;
+  width: 100%;
+  height: 32px;
+  accent-color: var(--teal);
+}
+.triangle-controls strong {
+  display: block;
+  color: var(--green);
+  font-size: 18px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  margin: 8px 0 4px;
+}
+.triangles footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+.triangles footer a {
+  font-weight: 570;
+  line-height: 32px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .signal-box {
   min-height: 445px;
 }
