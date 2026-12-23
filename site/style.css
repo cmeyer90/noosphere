@@ -606,6 +606,7 @@ textarea {
   appearance: none;
   padding-right: 36px;
   min-width: 0;
+  text-overflow: ellipsis;
 }
 .select-wrap svg {
   pointer-events: none;
@@ -1188,7 +1189,7 @@ textarea {
   font: 450 21px/1.55 var(--serif);
   color: #243e34;
 }
-.topic .origin {
+.topic .prose > .origin {
   margin: 14px 0 17px;
   padding-bottom: 0;
   border: 0;
@@ -2604,6 +2605,14 @@ dialog::backdrop {
   color: var(--muted);
   margin-top: 6px;
 }
+.map-intro {
+  display: none;
+}
+.graph-card > small {
+  display: block;
+  color: var(--muted);
+  margin: 8px 0 5px;
+}
 .graph-head .select-wrap select {
   height: 40px;
   width: 240px;
@@ -3074,6 +3083,21 @@ p a {
   font-size: 13px;
 }
 @media (max-width: 800px) {
+  /* Keep the introduction above the question tree on a narrow screen. */
+  .graph-page:has(.map-intro:not(:empty)) .graph-head > div > p,
+  .graph-page:has(.map-intro:not(:empty)) .graph-card > :is(h2, small, p, .text-link) {
+    display: none;
+  }
+  .map-intro:not(:empty) {
+    display: block;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .graph-head .map-intro p {
+    font: 450 17px/1.5 var(--serif);
+    color: var(--ink);
+    margin: 10px 0;
+  }
   .graph-page:has(.in-path),
   .in-path + .graph-card {
     height: auto;

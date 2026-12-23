@@ -15,7 +15,7 @@ import {
 import { values, escape as h, plural } from './catalog.js'
 import { icon } from './icons.js'
 import { fieldIcon, select as dropdown } from './views.js'
-import { fieldName } from './library.js'
+import { fieldName, introLabel } from './library.js'
 import { questionMap } from './question-map.js'
 
 // Readers see a stable arrangement. The order keeps related disciplines near
@@ -174,13 +174,14 @@ function edge({ source: a, target: b }) {
   return `M${a.x} ${a.y}Q${(a.x + b.x) / 2 - dy * bend} ${(a.y + b.y) / 2 + dx * bend} ${b.x} ${b.y}`
 }
 function details(t) {
-  const answer = t.questions.find((q) => q.answer)
+  const answer = t.anchor?.question || t.questions.find((q) => q.answer)
   return `<div class="graph-card-head">${fieldName(t.field)}
   <a class="round" href="#graph" title="Show all topics" aria-label="Close topic">${icon('close', 19)}</a></div>
   <h2>${h(t.title)}</h2>
+  <small>${introLabel(t)}</small>
   <p>${h(t.intro?.text || t.summary)}</p>
   <a class="secondary explore-path" href="#graph/${t.id}/questions">${icon('network', 16)} Explore ${plural(t.questions.length, 'question')}</a>
-  ${answer ? `<h3>From the library</h3><p>${h(answer.answer)}</p>` : ''}
+  ${answer && t.intro?.kind !== 'answer' ? `<h3>From the library</h3><p>${h(answer.answer)}</p>` : ''}
   <a href="#${answer ? 'question/' + answer.id : 'topic/' + t.id}" class="text-link">${answer ? 'Read explanation' : 'Open topic'} ${icon('arrow', 16)}</a>
   <h3>${plural(t.related.length, 'connection')}</h3>
   ${t.related.map((link) => `<a href="#graph/${link.topic.id}" class="graph-related">${fieldIcon(link.topic.field, 17)}<span><b>${h(link.topic.title)} ${icon('arrow', 14)}</b>${h(link.reason)}</span></a>`).join('')}`
@@ -189,7 +190,8 @@ export function createGraph(container, db) {
   const topics = values(db.topics).sort((a, b) => a.title.localeCompare(b.title))
   container.innerHTML = `<div class="graph-page">
  <div class="graph-head"><div><h1>Topic graph</h1>
- <p>${plural(topics.length, 'topic')} · ${plural(db.links.length, 'connection')} · Select a topic to see how it relates to others.</p></div>
+ <p>${plural(topics.length, 'topic')} · ${plural(db.links.length, 'connection')} · Select a topic to see how it relates to others.</p>
+ <div class="map-intro"></div></div>
  <div class="graph-filters">${dropdown('jump-topic', 'Find a topic', [['', 'All topics'], ...topics.map((t) => [t.id, t.title])])}
  <a href="#library/topics" class="secondary">${icon('list', 17)}Topic list</a></div></div>
  <div class="graph-body">
@@ -210,6 +212,7 @@ export function createGraph(container, db) {
   const map = $('.question-map')
   const heading = $('.graph-head h1')
   const caption = $('.graph-head p')
+  const intro = $('.map-intro')
   const overview = caption.textContent
   let graph, focus, fit, width, height, fitView
   const camera = zoom()
@@ -352,8 +355,13 @@ export function createGraph(container, db) {
       caption.textContent = map.hidden
         ? overview
         : 'Follow a branch to read a question or return to the topic.'
+      intro.replaceChildren()
       if (!map.hidden) {
         const next = questionMap(t, branch)
+        if (next.start) {
+          intro.innerHTML = `<h2 class="sr-only">${h(t.title)}</h2><p>${h(t.intro?.text || t.summary)}</p>
+          <a class="text-link" href="#topic/${t.id}">${introLabel(t)} · Read topic ${icon('arrow', 15)}</a>`
+        }
         map.innerHTML = next.tree
         card.innerHTML = next.panel
         const jump = map.querySelector('#jump-question')
