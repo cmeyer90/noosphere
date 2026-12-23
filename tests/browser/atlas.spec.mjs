@@ -570,9 +570,64 @@ test('prompt distinguishes a recheck proposal and local work on a phone', async 
   expect(await page.locator('#dialog').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 })
 
+// Use a small tree for specific transition tests, even when more questions
+// and responses have since been published. Leave all other topics intact.
+async function earlyTopic(page) {
+  const data = await (await page.request.get('./atlas.json')).json()
+  const topic = data.topics.aps
+  const path = data.paths.aps
+  const keep = ['aps/purpose', 'aps/populations', 'aps/comparison']
+  topic.questions = topic.questions.filter((q) => keep.includes(q.id))
+  path.roots = [keep[0]]
+  for (const [id, node] of Object.entries(path.questions)) {
+    if (!keep.includes(id)) {
+      delete path.questions[id]
+      delete data.knowledge[id]
+    } else node.branches = node.branches.filter((q) => keep.includes(q))
+  }
+  // Other topics can point to a newer question, such as the definition.
+  for (const neighbor of Object.values(data.paths)) {
+    for (const node of [neighbor, ...Object.values(neighbor.questions)]) {
+      for (const edge of node.related || [])
+        if (edge.topic === 'aps' && !keep.includes(edge.question)) edge.question = keep[0]
+    }
+  }
+  const { guide, credit, text } = require('../../tools/introductions.json').aps
+  for (const [id, record] of Object.entries(data.findings)) {
+    if (record.question.startsWith('aps/') && id !== guide) delete data.findings[id]
+  }
+  const g = data.guides[guide]
+  const refs = [...data.findings[guide].sources, ...(g.sources || [])]
+  const source = refs.find((s) => s.author === credit)
+  path.introduction = { kind: 'guide', text, source, finding: guide }
+  data.knowledge[keep[0]] = { status: 'answered', lead: guide, answer: g.answer, findings: [guide] }
+  for (const id of keep.slice(1))
+    data.knowledge[id] = { status: 'open', answer: null, lead: null, findings: [] }
+  return data
+}
+
+test('the live topic and question map both follow the exported reading order', async ({ page }) => {
+  const data = await (await page.request.get('./atlas.json')).json()
+  const path = data.paths.aps
+  await open(page, 'topic/aps')
+  await expect(page.locator('.topic-summary')).toHaveText(path.introduction.text)
+  const links = page.locator('.question-tree h2 a')
+  const ordered = (id) => [id, ...path.questions[id].branches.flatMap(ordered)]
+  const expected = path.roots.flatMap(ordered)
+  expect(await links.evaluateAll((els) => els.map((el) => el.hash))).toEqual(expected.map((id) => '#question/' + id))
+  await page.locator('.topic-meta a[href$="/questions"]').click()
+  await expect(page.locator('.graph-card p').first()).toHaveText(path.introduction.text)
+  const first = '#graph/aps/questions/' + expected[0].split('/')[1]
+  await page.locator(`.question-map a[href="${first}"]`).click()
+  await expect(page.locator('.question-map [aria-current]')).toHaveAttribute('href', first)
+  await expect(page.locator('.graph-card a[href="#question/' + expected[0] + '"]')).toBeVisible()
+})
+
 test('APS starts with an attributed introduction and branches into specific research', async ({
   page,
 }) => {
+  const data = await earlyTopic(page)
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
   await open(page, 'topic/aps')
   await expect(page.locator('.topic-summary')).toContainText('autoimmune')
   await expect(page.locator('.origin a').first()).toHaveAttribute('href', /nhlbi\.nih\.gov/)
@@ -611,10 +666,12 @@ test('reading order can start with an open question and still lead to an answer'
 })
 
 test('map a branch, return to its parent and cross to a related problem', async ({ page }) => {
+  const data = await earlyTopic(page)
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
   await open(page, 'topic/aps')
   await page.locator('.topic-meta a[href$="/questions"]').click()
   const card = page.locator('.graph-card')
-  const current = page.locator('.path-nodes [aria-current]')
+  const current = page.locator('.question-map [aria-current]')
   await expect(current).toContainText('Start here')
   await expect(card).toContainText('autoimmune')
   await page.locator('.path-nodes a[href$="/comparison"]').click()
@@ -630,6 +687,8 @@ test('map a branch, return to its parent and cross to a related problem', async 
 })
 
 test('search and direct links give beginners a route back to the topic', async ({ page }) => {
+  const data = await earlyTopic(page)
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
   await open(page)
   const input = page.locator('#library-query')
   await input.fill('APS')
@@ -655,7 +714,7 @@ test('search and direct links give beginners a route back to the topic', async (
 })
 
 async function largeTopic(page) {
-  const data = await (await page.request.get('./atlas.json')).json()
+  const data = await earlyTopic(page)
   const path = data.paths.aps.questions
   const list = data.topics.aps.questions
   let parent = 'aps/purpose'
@@ -738,7 +797,7 @@ test('topic search includes unanswered questions and keeps its mode on reload', 
   await expect(page.locator('[data-tab=topics]')).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('#library-query')).toHaveValue('validate 2023 classification')
   await page.locator('.topic-row .read-link').first().click()
-  await expect(page.locator('.path-nodes [aria-current]')).toContainText('Start here')
+  await expect(page.locator('.question-map [aria-current]')).toContainText('Start here')
 })
 
 test('a question carries its own related problems between map and article', async ({ page }) => {
@@ -793,7 +852,7 @@ test('new branches carry only a screened parent into the prompt', async ({ page 
 })
 
 test('a challenged guide keeps its own links and sources outside the current map', async ({ page }) => {
-  const data = await (await page.request.get('./atlas.json')).json()
+  const data = await earlyTopic(page)
   const id = 'aps-criteria-purpose'
   const qid = 'aps/purpose'
   const path = data.paths.aps
@@ -827,7 +886,7 @@ test('a challenged guide keeps its own links and sources outside the current map
 })
 
 test('a dedicated definition has one answer and a direct evidence path', async ({ page }) => {
-  const data = await (await page.request.get('./atlas.json')).json()
+  const data = await earlyTopic(page)
   const topic = data.topics.aps
   const path = data.paths.aps
   const id = 'aps/definition'
@@ -871,6 +930,8 @@ test('a dedicated definition has one answer and a direct evidence path', async (
 })
 
 test('definition proposals and agent prompts follow the selected branch', async ({ page }) => {
+  const data = await earlyTopic(page)
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
   const example = screenedBranch()
   const invalid = example.body
     .replace('aps/fixture', 'aps/definition')
