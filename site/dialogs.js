@@ -466,14 +466,37 @@ function searchEntries(db) {
       t.topic
     )
   for (const f of values(db.findings)) {
-    for (const source of f.references)
+    const g = f.guide
+    const route = 'finding/' + f.id
+    add(
+      'Finding',
+      f.question.text,
+      f.question.field,
+      route,
+      f.kind + ' · ' + f.id,
+      [
+        f.claim,
+        f.method,
+        f.limits,
+        f.follow_up,
+        g?.answer,
+        g?.background,
+        g?.why,
+        g?.evidence,
+        ...(g?.terms || []).flatMap((term) => [term.term, term.meaning]),
+        ...(g?.sections || []).flatMap((section) => [section.heading, section.text]),
+      ],
+      f.question.topic
+    )
+    // A term in a finding should not match every publication it cites.
+    for (const [index, source] of f.references.entries())
       add(
         'Source',
         source.title,
         f.question.field,
-        'finding/' + f.id,
-        source.author,
-        [source.locator, f.claim, f.guide?.answer, f.guide?.background, f.guide?.why, f.id],
+        route + '/sources/' + (index + 1),
+        source.author + ' · ' + f.id,
+        [source.locator, source.url],
         f.question.topic
       )
   }
@@ -487,6 +510,9 @@ function matchesFor(db, items, text) {
   }
   const direct = questionLookup(db, text)
   if (direct) return [direct]
+  const finding = 'finding/' + text.trim().toLowerCase()
+  const record = items.find((item) => item.route === finding)
+  if (record) return [record]
   const topic = lookupTopic(values(db.topics), text)
   if (topic) return items.filter((item) => item.topic === topic)
   const tokens = q.split(' ')
@@ -506,7 +532,7 @@ export function search(db) {
     'lookup',
     `<div class="search-head">${icon('search', 21)}
     <label id="dialog-title" for="query" class="sr-only">Search the library</label>
-    <input id="query" placeholder="Search fields, topics, questions, sources…" type="search" autocomplete="off" aria-controls="results" autofocus>
+    <input id="query" placeholder="Search topics, questions, findings, sources…" type="search" autocomplete="off" aria-controls="results" autofocus>
     ${closeButton}</div>
     <div class="search-meta" id="result-label" aria-live="polite"></div>
     <div id="results"></div>

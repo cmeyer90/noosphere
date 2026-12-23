@@ -219,3 +219,48 @@ test('laptop layouts use the available width for labels before and after choosin
     await expect(nodes.locator('text:visible')).toHaveCount(count)
   }
 })
+
+test('finding text and guide terms have one result, separate from cited publications', async ({
+  page,
+}) => {
+  await open(page, 'about')
+  await page.keyboard.press('Control+k')
+  const query = page.locator('#query')
+  const route = '#finding/aps-criteria-purpose'
+  for (const text of [
+    'specificity',
+    'individual diagnosis',
+    'fraction a rule',
+    'APS-CRITERIA-PURPOSE',
+  ]) {
+    await query.fill(text)
+    const result = page.locator('.result[href="' + route + '"]')
+    await expect(result).toHaveCount(1)
+    await expect(result.locator('.result-type')).toHaveText('Finding')
+    await expect(page.locator('.result[href^="' + route + '/sources/"]')).toHaveCount(0)
+  }
+  await query.press('Enter')
+  await expect(page).toHaveURL(/#finding\/aps-criteria-purpose$/)
+})
+
+test('a source in search opens at its numbered citation, including sources in a reader guide', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await open(page, 'about')
+  await page.keyboard.press('Control+k')
+  const query = page.locator('#query')
+  await query.fill('GW150914 event record')
+  const sources = page.locator('.result[href*="/sources/"]').filter({ hasText: 'GW150914 event record' })
+  await expect(sources).toHaveCount(2)
+  expect(await sources.nth(0).textContent()).not.toEqual(await sources.nth(1).textContent())
+  await query.fill('National Heart')
+  const result = page.locator('.result.current')
+  await expect(result).toHaveAttribute('href', '#finding/aps-criteria-purpose/sources/2')
+  await expect(result.locator('.result-type')).toBeVisible()
+  await query.press('Enter')
+  const citation = page.locator('#source-aps-criteria-purpose-2')
+  await expect(citation).toBeFocused()
+  await expect(citation).toBeInViewport()
+  await expect(citation).toContainText('National Heart')
+})
