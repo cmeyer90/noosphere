@@ -387,6 +387,8 @@ test('accessibility audit of core views', async ({ page, browserName }) => {
     'library',
     'graph',
     'graph/gravitational-waves',
+    'graph/aps/questions',
+    'graph/aps/questions/comparison',
     'question/gravitational-waves/detectors',
     'coverage',
     'list',
@@ -592,4 +594,23 @@ test('reading order can start with an open question and still lead to an answer'
   await page.locator('.origin button').click()
   await expect(page.locator('#terms')).toBeFocused()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
+
+test('map a branch, return to its parent and cross to a related problem', async ({ page }) => {
+  await open(page, 'topic/aps')
+  await page.locator('.topic-meta a[href$="/questions"]').click()
+  const card = page.locator('.graph-card')
+  const current = page.locator('.path-nodes [aria-current]')
+  await expect(current).toContainText('Start here')
+  await expect(card).toContainText('autoimmune')
+  await page.locator('.path-nodes a[href$="/comparison"]').click()
+  await expect(current).toBeFocused()
+  await expect(card.locator('h2')).toContainText('2006')
+  await page.getByRole('link', { name: 'Parent question' }).click()
+  await expect(current).toHaveAttribute('href', '#graph/aps/questions/purpose')
+  await card.locator('.graph-related[href*="clinical-trials"]').click()
+  await expect(current).toContainText('registered')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.explore-path')).toBeFocused()
+  await expect(page.locator('.node.active')).toHaveAttribute('href', '#graph/clinical-trials')
 })
