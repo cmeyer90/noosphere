@@ -143,6 +143,29 @@ class Reading(unittest.TestCase):
         updated = reading.outlines(data, status)
         self.assertNotIn("related", updated["graph-theory"]["questions"][target])
 
+    def test_topic_suggestions_route_only_existing_links_to_matching_problems(self):
+        data = before_expansion()
+        status = knowledge.index(data)
+        for source, topic, target in [
+            ("light-fronts", "gravitational-waves", "gravitational-waves/arrival"),
+            ("poincare-light", "spectroscopy", "spectroscopy/sodium"),
+        ]:
+            # Isolate the original topic connection from later guides.
+            for key, row in status.items():
+                if key.startswith((source + "/", topic + "/")):
+                    row["lead"] = None
+            link = next(e for e in data["topics"][source]["links"] if e["topic"] == topic)
+            data["topics"][topic]["links"] = []
+            edges = reading.outlines(data, status)[source]["related"]
+            selected = next(e for e in edges if e["topic"] == topic)
+            self.assertEqual(selected["reason"], link["reason"])
+            self.assertEqual(selected["suggestion"], "editorial")
+            self.assertEqual(selected["question"], target)
+            self.assertNotIn("direct", selected)
+            data["topics"][source]["links"].remove(link)
+            edges = reading.outlines(data, status)[source]["related"]
+            self.assertNotIn(topic, [e["topic"] for e in edges])
+
     def test_suggestion_cannot_create_or_overrule_a_guide_link(self):
         data = before_expansion()
         fid = "trial-registration-timing"
