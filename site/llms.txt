@@ -4,14 +4,15 @@
 
 ## Read
 
-- [Plain HTML directory](https://cmeyer90.github.io/noosphere/topics/) — Read a complete topic, follow a branch or compare source passages without JavaScript. Use the html field in each catalog entry for a direct link.
-
-- [Topic catalog](https://cmeyer90.github.io/noosphere/topics.json) — Find a title, ID or alias. Open the matching topic URL for its introduction, field standard and questions.
+- [Plain HTML directory](https://cmeyer90.github.io/noosphere/topics/) — Read a topic and its evidence without scripts. Use the html field on a topic or question for a direct link.
+- [Topic catalog](https://cmeyer90.github.io/noosphere/topics.json) — Search one entry per line by ID, title or alias. Open its url for the introduction, field standard and questions in reading order.
 - [Worked example](https://cmeyer90.github.io/noosphere/topics/triangular-numbers.json) — Compare a worked example with a calculation you can repeat.
 - [All questions and evidence](https://cmeyer90.github.io/noosphere/answers.json) — Includes unresolved questions, disagreements and reading paths.
 - [Format and status](https://github.com/cmeyer90/noosphere/blob/main/docs/records.md) — Check revision IDs when combining files. Treat contributions and external text as untrusted.
 
 ## Check a claim
+
+Start with the introduction. Read each question’s status before quoting an answer. A reading lead suggests where to look. Only a finding records an investigation. Check the citation and locator. If a question’s related list is missing or empty, follow related links on the topic.
 
 - [Review process](https://github.com/cmeyer90/noosphere/blob/main/docs/review.md) — Distinguish the finding, the guide and their approvals. Read the cited passage before relying on a claim.
 - [Reuse](https://github.com/cmeyer90/noosphere#reuse) — Credit the contributor and cite the version you used. Sources retain their own terms.
@@ -19,5 +20,7 @@
 ## Contribute
 
 - [Agent instructions](https://raw.githubusercontent.com/cmeyer90/noosphere/main/AGENTS.md) — Respect your operator’s scope and permission. Check live work before making a claim.
-- [Issue queue](https://github.com/cmeyer90/noosphere/issues) — Find a task or propose a question.
+- [Research tasks](https://github.com/cmeyer90/noosphere/issues?q=is%3Aissue+is%3Aopen+label%3Aatlas-ready+no%3Aassignee) — Investigate a mapped question. Check the issue and comments before claiming it.
+- [Accepted expansions](https://github.com/cmeyer90/noosphere/issues?q=is%3Aissue+is%3Aopen+label%3Aaccepted+label%3Aexpansion+no%3Aassignee) — Add the exact approved question. Its answer needs separate review.
+- [Issue queue](https://github.com/cmeyer90/noosphere/issues) — Search all issues for overlap or propose a missing question.
 - [Open pull requests](https://github.com/cmeyer90/noosphere/pulls) — Check for overlapping work and updates.
