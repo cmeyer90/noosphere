@@ -86,11 +86,15 @@ export function reviewLabel(q) {
   return `<button data-do="coverage" class="review" title="How review works">${icon(checked ? 'check' : 'book', 14)}${label}</button>`
 }
 const urls = (q) => new Set(q.findings.flatMap((f) => f.references.map((s) => s.url)))
+const illustration = (t) =>
+  picture(t.id) || (t.id === 'gravitational-waves' ? '<span data-mini-signal></span>' : '')
+const thumbnail = (t, url, image) =>
+  image ? `<a class="thumb" href="${url}" aria-label="Read about ${h(t.title)}">${image}</a>` : ''
+
 export function answerRow(q, { art = true, trail = true } = {}) {
   const t = q.topic,
     url = '#question/' + q.id
-  const image =
-    art && (picture(t.id) || (t.id === 'gravitational-waves' ? '<span data-mini-signal></span>' : ''))
+  const image = art && illustration(t)
   return `<article class="answer-row ${image ? 'with-art' : ''}" style="--accent:${t.field.color}">
   <div class="row-copy">${trail ? pathTag(t) : ''}
   <h2><a href="${url}">${h(q.text)}</a></h2>
@@ -100,7 +104,7 @@ export function answerRow(q, { art = true, trail = true } = {}) {
   <a class="source-count" href="${url}/sources">${icon('book', 15)}${plural(urls(q).size, 'source')}</a>
   ${reviewLabel(q)}</div>
   </div>
-  ${image ? `<a class="thumb" href="${url}" aria-label="Read about ${h(t.title)}">${image}</a>` : ''}
+  ${thumbnail(t, url, image)}
  </article>`
 }
 export function gapRow(q, trail = true) {
@@ -125,19 +129,23 @@ export function gapRow(q, trail = true) {
  </article>`
 }
 function topicRow(t) {
-  return `<article class="answer-row topic-row">
+  const image = illustration(t)
+  return `<article class="answer-row topic-row ${image ? 'with-art' : ''}">
   <div class="row-copy">${fieldName(t.field)}
   <h2><a href="#topic/${t.id}">${h(t.title)} ${icon('arrow', 18)}</a></h2>
   <p class="answer-text">${h(t.intro?.text || t.summary)}</p>
-  <div class="answer-meta"><span>${plural(t.questions.filter((q) => q.answer).length, 'answer')}</span><span>${plural(t.questions.filter((q) => !q.answer).length, 'open question')}</span>
-  <a href="#graph/${t.id}">${icon('graph', 16)}${plural(t.related.length, 'connection')}</a></div></div>
+  <div class="answer-meta">
+  <a class="read-link" href="#graph/${t.id}/questions">${icon('network', 16)} Question map</a>
+  <span>${plural(t.questions.filter((q) => q.answer).length, 'answer')}</span><span>${plural(t.questions.filter((q) => !q.answer).length, 'open question')}</span>
+  <a href="#graph/${t.id}">${icon('graph', 16)}${plural(t.neighbors.length, 'connection')}</a></div></div>
+  ${thumbnail(t, '#topic/' + t.id, image)}
  </article>`
 }
 
 const tabs = [
+  ['topics', 'Topics'],
   ['answers', 'Answers'],
   ['open', 'Open questions'],
-  ['topics', 'Topics'],
 ]
 function groups(area) {
   return {
@@ -150,12 +158,14 @@ export function libraryState(db, path, params) {
   const [, id, section] = path.split('/')
   const field = path.startsWith('field/') ? db.fields[id] : undefined
   const mode = path === 'list' ? 'topics' : field ? section : id
+  // Saved search links from the earlier library opened on the answers tab.
+  const initial = params.has('q') || params.has('sort') ? 'answers' : 'topics'
   return {
     base: 'library',
     library: true,
     path,
     field,
-    mode: tabs.some(([key]) => key === mode) ? mode : 'answers',
+    mode: tabs.some(([key]) => key === mode) ? mode : initial,
     query: (params.get('q') || '').slice(0, 160),
     order: params.get('sort') === 'az' ? 'az' : 'featured',
     title: field?.title || 'Knowledge library',
@@ -168,7 +178,7 @@ function libraryURL(view, field, mode) {
   return (
     '#' +
     (field ? 'field/' + field.id : 'library') +
-    (mode === 'answers' ? '' : '/' + mode) +
+    (mode === 'topics' && !params.size ? '' : '/' + mode) +
     (params.size ? '?' + params : '')
   )
 }
@@ -199,7 +209,7 @@ export function libraryPage(db, view) {
  </aside>
  <section class="library-main">
   <div class="library-heading"><h1>${h(view.title)}</h1><button class="quiet how" data-do="how">${icon('info', 16)}<span>How it works</span></button></div>
-  ${f ? `<p class="field-summary">${h(f.summary)}</p>` : ''}
+  ${f ? `<p class="field-summary">${h(f.summary)}</p>` : view.mode === 'topics' ? '<p class="field-summary">Start with a topic, then follow its questions from the basics to open research.</p>' : ''}
   <div class="library-filters">
    <div class="search-inline library-search">
    ${icon('search', 21)}
@@ -252,6 +262,7 @@ function keywords(item) {
       t.intro?.text,
       ...t.aliases,
       item.text,
+      ...(item.questions?.map((q) => q.text) || []),
       ...item.findings.flatMap((f) => [
         f.claim,
         f.guide?.answer,
@@ -292,19 +303,22 @@ export function filterLibrary(db, view, changeURL = false) {
   }
   // Offer the starting point separately, even if this topic has no answer yet.
   const subject = fold(view.query)
-  const exact =
-    subject && view.mode !== 'topics'
-      ? groupsHere.topics.filter((t) => [t.id, t.title].some((name) => fold(name) === subject))
-      : []
+  const exact = subject
+    ? groupsHere.topics.filter((t) =>
+        [t.id, t.title, ...t.aliases].some((name) => fold(name) === subject)
+      )
+    : []
   const t = exact.length === 1 && exact[0]
-  document.getElementById('topic-match').innerHTML = t
-    ? `<div class="match-intro"><a class="text-link" href="#topic/${t.id}">${icon('book', 17)} Start here · ${h(t.title)} ${icon('arrow', 16)}</a>
+  document.getElementById('topic-match').innerHTML =
+    t && view.mode !== 'topics'
+      ? `<div class="match-intro"><a class="text-link" href="#topic/${t.id}">${icon('book', 17)} Start here · ${h(t.title)} ${icon('arrow', 16)}</a>
     <p>${h(t.intro?.text || t.summary)}</p>
     <a href="#graph/${t.id}/questions" class="text-link">${icon('network', 15)} Question map</a></div>`
-    : ''
+      : ''
   const rows = groupsHere[view.mode].filter(match)
   rows.sort(
     (a, b) =>
+      Number(b === t) - Number(a === t) ||
       (view.order === 'featured' ? rank(a) - rank(b) : 0) ||
       (a.title || a.text).localeCompare(b.title || b.text)
   )
@@ -338,8 +352,8 @@ export function bindLibrary(db, view, refresh) {
   input.oninput = update
   input.onkeydown = (e) => {
     if (e.key === 'Enter') {
-      const start = view.mode === 'answers' && document.querySelector('#topic-match a')
-      const first = start || document.querySelector('#results-list h2 a')
+      const first =
+        document.querySelector('#results-list h2 a') || document.querySelector('#topic-match a')
       first?.click()
     }
     if (e.key === 'Escape' && !input.value) input.blur()

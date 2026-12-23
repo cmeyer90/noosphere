@@ -80,7 +80,8 @@ export function howItWorks(db) {
     heading('How answers are recorded') +
       `
  <div class="dialog-content">
- <p>Every article starts with one question. A contributor records a claim, how they checked it, what it leaves uncertain and where to read the evidence.</p>
+ <p>Choose a topic for a short introduction. Its question map shows where to begin, which questions build on earlier ones and how to reach a related subject. Open questions remain visible even when they have no answer.</p>
+ <p>An introduction can come from a guide, a reading lead or the topic description. Look for an answer with evidence to check a claim.</p>
  <h3>Read the answer</h3>
  <p>A guide puts the finding in plain language. It explains the terms, why the result matters and how it connects to other topics. <a href="#question/gravitational-waves/detectors">See an example</a>.</p>
  <h3>Check the evidence</h3>

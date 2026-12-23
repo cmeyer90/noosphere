@@ -131,11 +131,19 @@ test('a screened estimate is available without raising the default spending limi
   await expect(page.locator('#prompt')).toHaveValue(/180 minutes.*#701/)
 })
 
-test('home displays the conclusion without opening a source or graph', async ({ page }) => {
+test('home opens with topics and keeps conclusions one tab away', async ({ page }) => {
   const requests = []
   page.on('request', (req) => requests.push(req.url()))
   await open(page)
   const data = await page.evaluate(async () => await (await fetch('./answers.json')).json())
+  await expect(page.locator('[data-tab=topics]')).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('.topic-row')).toHaveCount(Object.keys(data.paths).length)
+  await expect(page.locator('.answer-text').first()).toContainText('carved block')
+  await expect(page.locator('.topic-row .read-link').first()).toHaveAttribute(
+    'href',
+    '#graph/woodblock-prints/questions'
+  )
+  await page.click('[data-tab=answers]')
   const n = data.questions.filter((q) => q.status === 'answered').length
   await expect(page.locator('.answer-row')).toHaveCount(n)
   await expect(page.locator('.answer-text').first()).toContainText('designer')
@@ -152,7 +160,7 @@ test('home displays the conclusion without opening a source or graph', async ({ 
   await expect(page.locator('.topic-row h2 a')).toContainText(['Gravitational waves', 'Rosetta Stone'])
 })
 test('featured search ranks each answer independently of its topic siblings', async ({ page }) => {
-  await open(page)
+  await open(page, 'library/answers')
   const input = page.locator('#library-query')
   const hits = page.locator('#results-list h2 a')
   await input.fill('finite sums')
@@ -168,7 +176,7 @@ test('featured search ranks each answer independently of its topic siblings', as
 test('the detailed article has context, measured signals, citations and linked explanations', async ({
   page,
 }) => {
-  await open(page)
+  await open(page, 'library/answers')
   await page.keyboard.press('/')
   await page.locator('#library-query').fill('GW150914')
   await expect(page.locator('#results-list h2 a').first()).toHaveAttribute(
@@ -385,6 +393,8 @@ test('accessibility audit of core views', async ({ page, browserName }) => {
   let problems = []
   for (const route of [
     'library',
+    'library/answers',
+    'library/open',
     'graph',
     'graph/gravitational-waves',
     'graph/aps/questions',
@@ -619,7 +629,11 @@ test('search and direct links give beginners a route back to the topic', async (
   await open(page)
   const input = page.locator('#library-query')
   await input.fill('APS')
+  await expect(page.locator('.topic-row').first()).toContainText('abnormal blood clots')
+  await page.click('[data-tab=answers]')
   await expect(page.locator('#topic-match')).toContainText('abnormal blood clots')
+  await page.click('[data-tab=topics]')
+  await expect(input).toHaveValue('APS')
   await input.press('Enter')
   await expect(page.locator('h1')).toHaveText('Antiphospholipid syndrome')
   await page.click('.branch h2 a[href="#question/aps/populations"]')
@@ -632,6 +646,20 @@ test('search and direct links give beginners a route back to the topic', async (
   await page.goto('./#library?q=YouTube')
   await expect(page.locator('#topic-match')).toContainText('video recommendation')
   await expect(page.locator('.empty-state')).toHaveCount(0)
+  await input.press('Enter')
+  await expect(page).toHaveURL(/#topic\/youtube$/)
+})
+
+test('topic search includes unanswered questions and keeps its mode on reload', async ({ page }) => {
+  await open(page, 'field/medicine')
+  await expect(page.locator('[data-tab=topics]')).toHaveAttribute('aria-current', 'page')
+  await page.fill('#library-query', 'validate 2023 classification')
+  await expect(page.locator('.topic-row h2').first()).toContainText('Antiphospholipid')
+  await page.reload()
+  await expect(page.locator('[data-tab=topics]')).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('#library-query')).toHaveValue('validate 2023 classification')
+  await page.locator('.topic-row .read-link').first().click()
+  await expect(page.locator('.path-nodes [aria-current]')).toContainText('Start here')
 })
 
 test('new branches carry only a screened parent into the prompt', async ({ page }) => {
