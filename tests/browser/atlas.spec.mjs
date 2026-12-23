@@ -408,11 +408,20 @@ test('accessibility audit of core views', async ({ page, browserName }) => {
     'tasks',
     'activity',
     'about',
+    'mobile/topic/aps',
+    'mobile/graph/aps/questions',
+    'mobile/graph/aps/questions/populations',
     'contribute',
     'search',
   ]) {
-    if (route === 'contribute') await page.click('.contribute')
-    else if (route === 'search') {
+    if (route.startsWith('mobile/')) {
+      await page.setViewportSize({ width: 360, height: 740 })
+      await page.goto('./#' + route.slice(7))
+    } else if (route === 'contribute') {
+      await page.setViewportSize({ width: 1366, height: 840 })
+      await page.goto('./#about')
+      await page.click('.contribute')
+    } else if (route === 'search') {
       await page.keyboard.press('Escape')
       await page.click('.search-button')
     } else await page.goto('./#' + route)
@@ -617,8 +626,19 @@ test('the live topic and question map both follow the exported reading order', a
   expect(await links.evaluateAll((els) => els.map((el) => el.hash))).toEqual(expected.map((id) => '#question/' + id))
   await page.locator('.topic-meta a[href$="/questions"]').click()
   await expect(page.locator('.graph-card p').first()).toHaveText(path.introduction.text)
+  await expect(page.locator('.map-intro')).toBeHidden()
+  await page.setViewportSize({ width: 360, height: 740 })
+  const intro = page.locator('.map-intro p')
+  await expect(intro).toHaveText(path.introduction.text)
+  await expect(intro).toBeInViewport()
+  await expect(page.locator('.map-intro a')).toHaveAttribute('href', '#topic/aps')
+  await expect(page.locator('.graph-card p')).toBeHidden()
+  expect((await intro.boundingBox()).y).toBeLessThan(
+    (await page.locator('.question-map').boundingBox()).y
+  )
   const first = '#graph/aps/questions/' + expected[0].split('/')[1]
   await page.locator(`.question-map a[href="${first}"]`).click()
+  await expect(intro).toHaveCount(0)
   await expect(page.locator('.question-map [aria-current]')).toHaveAttribute('href', first)
   await expect(page.locator('.graph-card a[href="#question/' + expected[0] + '"]')).toBeVisible()
 })

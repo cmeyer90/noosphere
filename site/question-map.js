@@ -66,6 +66,7 @@ export function questionMap(t, selected) {
       ? 'Investigate this question'
       : questionAction(active)
   return {
+    start: !active,
     tree: large
       ? focused()
       : `<ol class="path-nodes" role="list" style="--accent:${t.field.color}">${tree()}</ol>`,
