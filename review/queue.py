@@ -22,6 +22,20 @@ def fingerprint(number, packet, sha):
     return sha256(raw.encode()).hexdigest()
 
 
+def estimate(packet):
+    """Reconstruct only an integer from the time field covered by the digest."""
+    from .proposals import fields
+
+    value = fields(packet["metadata"]["body"]).get("Time budget", "")
+    match = re.fullmatch(
+        r"([1-9][0-9]{0,3})[ \t]*(min(?:ute)?s?|h(?:ours?|rs?)?)", value, re.I | re.ASCII
+    )
+    if match:
+        minutes = int(match[1]) * (60 if match[2].lower().startswith("h") else 1)
+        if minutes <= 1440:
+            return minutes
+
+
 def ticket(number, packet, sha, run):
     """Never copy issue markdown, raw URLs, model text or instructions into the new task."""
     change = packet["submission"]
@@ -56,6 +70,8 @@ def ticket(number, packet, sha, run):
     else:
         labels.append("atlas-ready")
         action = "Investigate"
+        if task["kind"] == "research" and (minutes := estimate(packet)):
+            lines += ["### Time budget", f"{minutes} minute" + ("s" if minutes != 1 else "")]
         if task["prior"]:
             action = "Recheck"
             labels.append("source check")

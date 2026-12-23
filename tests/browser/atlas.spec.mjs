@@ -102,6 +102,35 @@ test('a screened proposal is a live question and task only', async ({ page }) =>
   })
   expect(state).toEqual([1, false, 0, 0])
 })
+test('a screened estimate is available without raising the default spending limit', async ({ page }) => {
+  const task = {
+    ...fixture,
+    user: { login: 'github-actions[bot]', id: 41898282, type: 'Bot' },
+    labels: [{ name: 'accepted' }, { name: 'atlas-ready' }],
+    body: [
+      '<!-- noosphere-proposal-v1 17 ' + 'a'.repeat(64) + ' -->',
+      'Screened from #17 by [automated review](https://github.com/cmeyer90/noosphere/actions/runs/10).',
+      '### Question ID',
+      'the-web/release',
+      '### Field ID',
+      'computing',
+      '### Research question',
+      'Which software did CERN make freely available in 1993?',
+      '### Time budget',
+      '180 minutes',
+    ].join('\n\n'),
+  }
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ json: [task] }))
+  await open(page, 'tasks')
+  await expect(page.locator('.queue-item')).toContainText('180 min')
+  await page.click('.queue-item')
+  await page.click('.task-detail .actions .primary')
+  await expect(page.locator('.prompt-target')).toContainText('Estimated 180 min')
+  await expect(page.locator('#minutes')).toHaveValue('30')
+  await page.selectOption('#minutes', '180')
+  await expect(page.locator('#prompt')).toHaveValue(/180 minutes.*#701/)
+})
+
 test('home displays the conclusion without opening a source or graph', async ({ page }) => {
   const requests = []
   page.on('request', (req) => requests.push(req.url()))
@@ -486,4 +515,43 @@ test('a bot approval links the exact review without crediting a person', async (
   await page.goto('./#coverage')
   await expect(page.locator('.coverage-page')).toContainText('have AI approval')
   await expect(page.locator('.coverage-page')).toContainText('have human approval')
+})
+
+test('outside PR links prompt an overlap check without reserving the issue', async ({ page }) => {
+  const pr = {
+    number: 730,
+    state: 'open',
+    user: { login: 'outside' },
+    pull_request: {},
+    title: 'Outside text',
+    body: 'Closes #701\r\nRefs #701\nOutside text',
+  }
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({ json: [fixture, pr, { ...pr, number: 731, state: 'closed' }] })
+  )
+  await open(page, 'tasks')
+  await expect(page.locator('.queue-item')).toContainText('1 linked PR')
+  await page.click('.queue-item')
+  await expect(page.getByText('PR #730')).toHaveAttribute('href', /pull\/730$/)
+  await expect(page.locator('#page')).not.toContainText('Outside text')
+  await page.click('.task-detail .actions .primary')
+  await expect(page.locator('#prompt')).toHaveValue(/overlap in #730.*one PR/)
+  await page.selectOption('#access', 'local')
+  await expect(page.locator('#prompt')).toHaveValue(
+    /Do not claim.*#730.*validated patch.*Avoid clinical advice/
+  )
+  await expect(page.locator('#prompt')).not.toHaveValue(/Outside text|submit|#731/)
+})
+
+test('prompt distinguishes a recheck proposal and local work on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await open(page, 'question/graph-theory/bridges')
+  await page.click('.contribute')
+  await expect(page.locator('#prompt')).toHaveValue(
+    /propose a recheck of konigsberg-round-trip and stop/
+  )
+  await page.selectOption('#access', 'local')
+  await page.selectOption('#minutes', '15')
+  await expect(page.locator('#prompt')).toHaveValue(/15 minutes.*graph-theory\/bridges.*draft proposal/)
+  expect(await page.locator('#dialog').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 })
