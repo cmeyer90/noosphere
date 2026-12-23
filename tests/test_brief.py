@@ -41,6 +41,11 @@ class Brief(unittest.TestCase):
         self.assertEqual([t["pull_requests"] for t in result["tasks"]], [[77]])
         self.assertNotIn("secret", json.dumps(result))
 
+        hint = brief(self.data, [other | dict(body=self.row["body"])])
+        self.assertEqual(
+            (hint["next"], hint["issues"], hint["tasks"]), ("inspect_issues", [41], [])
+        )
+
     def test_no_claim(self):
         for edit in [
             dict(locked=True),

@@ -1,4 +1,4 @@
-"""Find a research task and its reading material. Read-only, with JSON on stdout."""
+"""Find tasks and sources in read-only JSON."""
 
 import argparse
 import json
@@ -24,12 +24,12 @@ def section(body, title):
 def tasks(data, rows, matches, term, issue, minutes):
     pulls = {}
     for row in rows:
-        if "pull_request" in row and row["state"] == "open":
+        if "pull_request" in row:
             for number in set(LINK.findall(row.get("body") or "")):
                 pulls.setdefault(int(number), []).append(row["number"])
     for item in rows:
         n = item["number"]
-        if "pull_request" in item or item["state"] != "open" or (issue and n != issue):
+        if "pull_request" in item or (issue and n != issue):
             continue
         origin = github.screened(item)
         labels = {x["name"] for x in item["labels"]}
@@ -126,7 +126,8 @@ def reading(data, task, registrations):
 def brief(data, rows, subject="", issue=None, minutes=None, registrations=()):
     records.require(not subject or search_key(subject), "Use a word or ID")
     matches = dict(questions(data, subject))
-    candidates = list(tasks(data, rows or [], matches, search_key(subject), issue, minutes))
+    active = [r for r in rows or [] if r["state"] == "open"]
+    candidates = list(tasks(data, active, matches, search_key(subject), issue, minutes))
     candidates.sort(key=lambda t: (bool(t["flags"]), bool(t["comments"]), t["issue"]))
     status = knowledge.index(data)
     selected = {t["question"] for t in candidates}
@@ -144,6 +145,14 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=()):
     else:
         action = "propose_task" if mapped else "propose_area"
     result = dict(format="noosphere.brief.v1", next=action, tasks=candidates, questions=mapped)
+    if action == "propose_task":
+        related = [
+            r["number"]
+            for r in active
+            if "pull_request" not in r and github.question_id(r.get("body")) in matches
+        ]
+        if related:
+            result.update(next="inspect_issues", issues=related)
     if len(candidates) == 1:
         result["reading"] = reading(data, candidates[0], registrations)
     return result
@@ -173,14 +182,13 @@ def main():
         registrations = []
         if not args.offline:
             rows = list(github.pages("issues?state=open&per_page=100"))
-            # Never advertise an unmerged citation from a local draft.
             raw = changes.git("archive", "--format=zip", rev, "sources")
             with ZipFile(BytesIO(raw)) as sources:
-                for name in sources.namelist():
-                    if references.SOURCE.fullmatch(name):
-                        registrations.append(
-                            references.registration(records.parse(sources.read(name)))
-                        )
+                registrations = [
+                    references.registration(records.parse(sources.read(name)))
+                    for name in sources.namelist()
+                    if references.SOURCE.fullmatch(name)
+                ]
         result = brief(data, rows, args.subject, args.issue, args.minutes, registrations)
         print(json.dumps(dict(revision=rev, **result), indent=2))
     except subprocess.CalledProcessError:
@@ -188,7 +196,7 @@ def main():
     except records.Invalid as error:
         parser.error(str(error))
     except github.NETWORK_ERRORS:
-        parser.error("Could not read the atlas or GitHub queue. Check upstream or try --offline.")
+        parser.error("Cannot read atlas or queue. Try --offline.")
 
 
 if __name__ == "__main__":
