@@ -1,0 +1,42 @@
+{
+  "id": "aps-validation-cohorts",
+  "question": "aps/populations",
+  "issue": 5,
+  "kind": "summary",
+  "claim": "Barbhaiya and colleagues report two validation cohorts of suspected antiphospholipid syndrome (APS) cases. Each started with 284 cases. Six exclusions left 278 cases in cohort 1. Nine exclusions left 275 in cohort 2. Table 4 describes the 553 cases analyzed.",
+  "method": "Separate Phase III derivation from Phase IV validation. The Phase IV overview describes a request for equal numbers of likely and unlikely APS cases, followed by random assignment to two cohorts. Compare the Phase IV results with Table 4. For cohort 1, subtract five cases with incomplete data and one unresolved disagreement from 284. For cohort 2, subtract nine cases with incomplete data from 284. Check each total by adding the APS and No APS counts under that cohort in Table 4. The classifications reflect the consensus of three independent adjudicators.",
+  "limits": "The counts apply to the selected cases in this study. Table 4 describes adults in both cohorts. These data cannot establish how well the criteria perform in children. Qualified specialist review is needed.",
+  "sources": [
+    {
+      "author": "Barbhaiya et al. · ACR/EULAR",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=4",
+      "locator": "Methods, p. 1690, Phase IV (validation) overview. See the case selection request, the words “randomly assigned” and the description of the three independent adjudicators."
+    },
+    {
+      "author": "Barbhaiya et al. · ACR/EULAR",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=7",
+      "locator": "Results, p. 1693, bottom right, Phase III-C, real-world case collection and analysis. The derivation cohort included 314 cases collected from 17 sites."
+    },
+    {
+      "author": "Barbhaiya et al. · ACR/EULAR",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=8",
+      "locator": "Results, p. 1694, Phase IV (validation), right column. The first paragraph reports 568 cases from 29 sites. Compare the exclusions in the next two paragraphs, “Six cases” in the first cohort and “9 subjects” in the second."
+    },
+    {
+      "author": "Barbhaiya et al. · ACR/EULAR",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=11",
+      "locator": "Table 4, p. 1697. Read the caption, validation cohort headings and APS and No APS counts by independent adjudicators’ consensus. Check the Age range row."
+    },
+    {
+      "author": "Barbhaiya et al. · ACR/EULAR",
+      "title": "The 2023 ACR/EULAR Antiphospholipid Syndrome Classification Criteria",
+      "url": "https://rheumatology.org/api/asset/blt0be481ccff13699a#page=13",
+      "locator": "Discussion, p. 1699, right column, paragraph beginning “As a limitation” on external validity in pediatrics and the need for population studies."
+    }
+  ],
+  "follow_up": "How closely do the 2023 criteria agree with independent adjudicators in a separate study of children evaluated for suspected APS?"
+}
