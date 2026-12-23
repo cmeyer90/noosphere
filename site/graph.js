@@ -66,32 +66,42 @@ function labels(text) {
   }
   return lines.map((l) => (l.length > 17 ? l.slice(0, 15) + '…' : l))
 }
-function layout(db, w, h) {
+const fieldWidth = 314
+const labelScale = 0.59
+const fitScale = (w, h, width, height) => Math.min((w - 12) / width, (h - 55) / height)
+// Measure each arrangement before running the simulation. Stop once adding
+// another column would make the labels smaller even with unlimited height.
+function arrange(fields, w, h) {
+  let best
+  for (let columns = 1; columns <= Math.max(1, fields.length); columns++) {
+    const width = fieldWidth * columns
+    if (best && (w - 12) / width <= best.scale) break
+    const count = Math.ceil(fields.length / columns)
+    const rows = []
+    let height = 0,
+      from = 0
+    for (let row = 1; row <= count; row++) {
+      const end = Math.round((fields.length * row) / count)
+      const chunk = fields.slice(from, end)
+      const dy = Math.max(238, ...chunk.map((f) => Math.ceil(f.topics.length / 2) * 70 + 85))
+      rows.push({ chunk, cy: height + dy / 2 })
+      height += dy
+      from = end
+    }
+    const scale = fitScale(w, h, width, height)
+    if (!best || scale > best.scale) best = { width, height, rows, scale }
+  }
+  return best
+}
+function layout(db, w, h, focus) {
   const fields = values(db.fields).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  const { width, height, rows, scale } = arrange(fields, w, h)
+  if (focus && scale < labelScale) return neighborhood(focus)
   const points = [],
     areas = []
-  const landscape = w / h > 1.12
-  const columns = clamp(
-    2,
-    Math.max(4, Math.round(Math.sqrt(fields.length * 1.5))),
-    w < 550 ? 2 : landscape ? Math.max(4, Math.round(Math.sqrt(((fields.length * w) / h) * 0.7))) : 3
-  )
-  const rows = Math.ceil(fields.length / columns)
-  const dx = 322,
-    dy = 238
-  let y = 0,
-    offset = 0
-  for (let r = 0; r < rows; r++) {
-    // Put the wider rows in the middle on desktop.
-    const n =
-      rows === 3 && fields.length === 10
-        ? [3, 4, 3][r]
-        : Math.ceil((fields.length - offset) / (rows - r))
-    const chunk = fields.slice(offset, offset + n)
-    const areaHeight = Math.max(dy, ...chunk.map((f) => Math.ceil(f.topics.length / 2) * 70 + 85))
+  for (const { chunk, cy } of rows) {
     for (const [i, f] of chunk.entries()) {
-      const cx = (i + 0.5 + (columns - n) / 2) * dx,
-        cy = y + areaHeight / 2
+      const cx = width / 2 + (i + 0.5 - chunk.length / 2) * fieldWidth
       const rowsHere = Math.ceil(f.topics.length / 2)
       const nodes = f.topics.map((t, j) => {
         const row = Math.floor(j / 2)
@@ -103,8 +113,6 @@ function layout(db, w, h) {
       areas.push({ field: f, cx, cy, nodes, top: cy - rowsHere * 34.5 - 12 })
       points.push(...nodes)
     }
-    y += areaHeight
-    offset += n
   }
   const links = db.links.map(([a, b, reason]) => ({ source: a.id, target: b.id, reason }))
   const sim = forceSimulation(points)
@@ -124,7 +132,7 @@ function layout(db, w, h) {
     node.x = clamp(node.tx - 7, node.tx + 7, node.x)
     node.y = clamp(node.ty - 5, node.ty + 5, node.y)
   }
-  return { points, areas, links, width: dx * columns, height: y }
+  return { points, areas, links, width, height }
 }
 // Reserve a row per pair of neighbors on narrow screens.
 const localHeight = (t) => Math.max(136, Math.ceil(t.related.length / 2) * 82 + 36)
@@ -275,7 +283,7 @@ export function createGraph(container, db) {
     .on('zoom', (e) => {
       scale = e.transform.k
       viewport.attr('transform', e.transform)
-      svg.classed('compact-graph', e.transform.k < 0.59)
+      svg.classed('compact-graph', e.transform.k < labelScale)
       const display = Math.round((100 * e.transform.k) / fit) + '%'
       $('#zoom-readout').textContent = display
       $('#zoom-readout').setAttribute('aria-label', display + ' zoom. Fit graph to screen')
@@ -343,8 +351,8 @@ export function createGraph(container, db) {
     width = frame.clientWidth
     height = frame.clientHeight
     if (!width || !height) return
-    graph = local(width) ? neighborhood(focus) : layout(db, width, height)
-    fit = Math.min((width - 12) / graph.width, (height - 55) / graph.height)
+    graph = local(width) ? neighborhood(focus) : layout(db, width, height, focus)
+    fit = fitScale(width, height, graph.width, graph.height)
     camera.scaleExtent([fit * 0.76, Math.max(4, fit * 4)]).translateExtent([
       [-graph.width * 0.38, -graph.height * 0.4],
       [graph.width * 1.38, graph.height * 1.43],
@@ -477,7 +485,7 @@ export function createGraph(container, db) {
       card.innerHTML = t ? details(t) : ''
       if (t) frame.style.setProperty('--local-height', localHeight(t) + 'px')
       if (
-        !graph ||
+        !graph?.areas.length ||
         compact.matches ||
         frame.clientWidth < 690 ||
         frame.clientWidth !== width ||

@@ -193,3 +193,29 @@ test('small screens show nearby labels and scroll from the definition to every c
   await expect(questions).toBeFocused()
   await expect(questions).toBeInViewport({ ratio: 0.99 })
 })
+
+test('laptop layouts use the available width for labels before and after choosing a topic', async ({
+  page,
+}) => {
+  const data = await (await page.request.get('./atlas.json')).json()
+  const count = Object.keys(data.topics).length
+  await open(page, 'graph')
+  const nodes = page.locator('.network a.node')
+  for (const [width, height] of [
+    [1024, 768],
+    [1280, 720],
+    [1366, 768],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await expect(nodes.locator('text:visible')).toHaveCount(count)
+    await page.locator('.node[href="#graph/aps"]').click()
+    await expect(page.locator('.node.active text')).toBeVisible()
+    const first = page.locator('.graph-related').first()
+    const target = await first.getAttribute('href')
+    await first.click()
+    await expect(page.locator('.node.active')).toHaveAttribute('href', target)
+    await expect(page.locator('.node.active text')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(nodes.locator('text:visible')).toHaveCount(count)
+  }
+})
