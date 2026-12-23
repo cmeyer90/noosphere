@@ -1179,6 +1179,144 @@ textarea {
   padding-bottom: 9px;
   border-bottom: 1px solid var(--line);
 }
+
+/* The definition leads into an ordered tree, independent of answer status. */
+.reader.narrow-topic {
+  max-width: 840px;
+}
+.topic .topic-summary {
+  font: 450 21px/1.55 var(--serif);
+  color: #243e34;
+}
+.topic .origin {
+  margin: 14px 0 17px;
+  padding-bottom: 0;
+  border: 0;
+}
+.medical-scope {
+  color: var(--muted);
+  font-size: 14px;
+}
+.primer {
+  margin-top: 18px;
+  background: var(--soft);
+  padding: 14px 18px;
+  border-radius: 8px;
+}
+.primer + .primer {
+  margin-top: 5px;
+}
+.primer summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  font-weight: 560;
+  color: var(--green);
+}
+.primer summary::-webkit-details-marker {
+  display: none;
+}
+.primer[open] summary svg {
+  transform: rotate(180deg);
+}
+.primer p {
+  margin: 12px 0;
+  line-height: 1.7;
+}
+.question-tree {
+  margin: 38px 0 18px;
+}
+.question-tree > h2 {
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line);
+}
+.branches {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.branch {
+  position: relative;
+  padding-left: 31px;
+}
+.branch::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  left: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid var(--accent);
+  z-index: 1;
+}
+.branch.has-answer::before {
+  background: var(--accent);
+}
+.branch:has(> .branches:not(.compact)) > .answer-row::before,
+.branches .branches > .branch:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 34px;
+  bottom: 0;
+  left: -25px;
+  border-left: 2px solid var(--line);
+}
+.branches .branches > .branch:not(:last-child)::after {
+  top: 0;
+}
+.branch .answer-row {
+  border: none;
+}
+.branches .branches .answer-row {
+  border-top: 1px solid var(--line);
+}
+.branches .branches:not(.compact) > .branch > .answer-row::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -56px;
+  width: 31px;
+  height: 35px;
+  border-left: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
+  border-radius: 0 0 0 12px;
+}
+.branches.compact .branch {
+  padding-left: 0;
+}
+.branches.compact .branch::after,
+.branches.compact .branch::before {
+  display: none;
+}
+.neighbor {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 18px;
+}
+.neighbor .related-item {
+  border: 0;
+  padding-bottom: 7px;
+}
+.neighbor .text-link {
+  margin-left: 47px;
+  line-height: 1.5;
+}
+@media (max-width: 620px) {
+  .topic .topic-summary {
+    font-size: 19px;
+  }
+  .neighbor .text-link {
+    margin-left: 39px;
+  }
+  .topic .branch .answer-row h2 {
+    margin-top: 3px;
+  }
+}
+
 .signal-box {
   min-height: 445px;
 }

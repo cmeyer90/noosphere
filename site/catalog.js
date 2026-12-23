@@ -125,14 +125,26 @@ export function catalog(data) {
     q.field.findings.push(item)
   }
   for (const topic of values(topics)) {
+    topic.path = data.paths?.[topic.id]
+    topic.intro = topic.path?.introduction
     for (const link of topic.links) connect(topic, link)
     for (const q of topic.questions) {
+      const node = topic.path?.questions[q.id]
+      q.parent = questions[node?.builds_on]
+      q.branches = (node?.branches || []).map((id) => questions[id])
       const entry = data.knowledge?.[q.id]
       q.state =
         entry?.status || (q.findings.length === 1 ? 'answered' : q.findings.length ? 'multiple' : 'open')
       q.lead = entry ? findings[entry.lead] : q.findings[0]
       q.answer = entry ? entry.answer : q.lead?.claim
     }
+    topic.roots = topic.path?.roots.map((id) => questions[id]) || topic.questions
+    topic.anchor = findings[topic.intro?.finding]
+    topic.neighbors = (topic.path?.related || []).map((edge) => ({
+      topic: topics[edge.topic],
+      question: questions[edge.question],
+      reason: edge.reason,
+    }))
   }
   for (const item of [...values(fields), ...values(topics)]) {
     item.covered = item.questions.filter((q) => q.findings.length).length

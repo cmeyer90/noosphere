@@ -213,20 +213,78 @@ export function questionPage(view) {
   </article>${rail(q, f)}</div>
  </div>`
 }
+function opening(t) {
+  const intro = t.intro
+  const source = intro?.source
+  const label = intro?.kind === 'lead' ? 'Reading lead' : 'Source'
+  const credit = source
+    ? out(source.url, icon('book', 15) + label + ' · ' + h(source.author))
+    : t.anchor
+      ? `<a class="text-link" href="#finding/${t.anchor.id}/sources">${icon('book', 15)} Background and sources</a>`
+      : '<span>Research scope</span>'
+  const guide = t.anchor?.guide
+  const primer = (guide?.sections || [])
+    .map(
+      (s) =>
+        `<details class="primer"><summary>${h(s.heading)} ${icon('down', 17)}</summary>
+      <p>${h(s.text)}</p>
+      <a class="text-link" href="#finding/${t.anchor.id}/sources">Check ${s.cite.length === 1 ? 'source' : 'sources'} ${s.cite.join(', ')} ${icon('arrow', 15)}</a></details>`
+    )
+    .join('')
+  return `<p class="topic-summary">${h(intro?.text || t.summary)}</p>
+    <div class="answer-meta origin">${credit}
+    ${guide?.terms?.length ? jump('terms', 'Key terms', 'text-link term-jump') : ''}</div>
+    ${t.field.id === 'medicine' ? '<p class="medical-scope">For reading research. These studies cannot determine a personal diagnosis or treatment.</p>' : ''}
+    ${primer}`
+}
+
+function branchList(items, level = 1) {
+  if (!items.length) return ''
+  return `<ol class="branches ${level > 3 ? 'compact' : ''}" role="list">
+   ${items
+     .map(
+       (q) => `<li class="branch ${q.answer ? 'has-answer' : ''}">
+    ${q.findings.length ? answerRow(q, { art: false, trail: false }) : gapRow(q, false)}
+    ${branchList(q.branches, level + 1)}
+   </li>`
+     )
+     .join('')}</ol>`
+}
+
+function neighbors(t) {
+  if (!t.neighbors.length) return connected(t)
+  return section(
+    'Related problems',
+    t.neighbors
+      .map(
+        ({ topic, question, reason }) =>
+          `<div class="neighbor">${relatedItem({ topic, reason })}
+      <a class="text-link" href="#question/${question.id}">${h(question.text)} ${icon('arrow', 15)}</a></div>`
+      )
+      .join(''),
+    'connections'
+  )
+}
+
 export function topicPage(view) {
   const t = view.topic
-  const answered = t.questions.filter((q) => q.answer)
-  const gaps = t.questions.filter((q) => !q.answer)
-  return `<div class="content topic">
-  ${readerHead(view.from || '#field/' + t.field.id, view.fromText || t.field.title)}
+  const guide = t.anchor?.guide
+  const sidebar = picture(t.id, true) + terms(guide)
+  return `<div class="reader topic ${sidebar ? '' : 'narrow-topic'}" style="--accent:${t.field.color}">
+  ${readerHead(view.from || '#field/' + t.field.id, view.fromText || 'Back to ' + t.field.title)}
+  <div class="${sidebar ? 'reader-layout' : ''}">
+  <article class="prose">
   <div class="topic-meta">${fieldName(t.field)}
   <a href="#graph/${t.id}">${icon('graph', 16)} View in graph</a></div>
-  <h1>${h(t.title)}</h1><p class="topic-summary">${h(t.summary)}</p>
+  <h1>${h(t.title)}</h1>
+  ${opening(t)}
+  <section class="question-tree"><h2>Explore the questions</h2>
+    ${branchList(t.roots)}</section>
   <div class="actions">${contribute('Contribute to this topic', 'secondary')}${out(proposal, 'Add a question')}</div>
-  ${answered.length ? section('Answers', answered.map((q) => answerRow(q, { art: false, trail: false })).join('')) : ''}
-  ${gaps.length ? section('Open questions', gaps.map((q) => (q.findings.length ? answerRow(q, { art: false, trail: false }) : gapRow(q, false))).join('')) : ''}
-  ${connected(t)}
-  ${out(sourcePath('data/topics/' + t.id + '.json'), 'Topic record on GitHub')}</div>`
+  ${neighbors(t)}
+  ${out(sourcePath('data/topics/' + t.id + '.json'), 'Topic record on GitHub')}</article>
+  ${sidebar ? `<aside class="reader-aside" aria-label="Topic reference">${sidebar}</aside>` : ''}
+  </div></div>`
 }
 export function taskPage(task) {
   return `<article class="content task-detail" style="--accent:${task.field.color}">
