@@ -75,14 +75,22 @@ def tasks(data, rows, matches, subject, issue, minutes, exact=None):
         else:
             continue
         prior = github.finding_id(body)
+        # Accept the same explicit budgets as the screened queue and site.
         estimate = re.fullmatch(
-            r"([1-9][0-9]{0,3}) min(?:utes?)?", section(body, "Time budget"), re.I
+            r"([1-9][0-9]{0,3})[ \t]*(min(?:ute)?s?|h(?:ours?|rs?)?)",
+            section(body, "Time budget"),
+            re.I | re.ASCII,
         )
-        duration = int(estimate[1]) if estimate else None
+        duration = None
+        if estimate:
+            amount = int(estimate[1]) * (60 if estimate[2].lower().startswith("h") else 1)
+            if amount <= 1440:
+                duration = amount
         flags = []
-        if item["locked"] or item["assignees"] or "in-progress" in labels:
+        folded = {label.casefold() for label in labels}
+        if item["locked"] or item["assignees"] or "in-progress" in folded:
             flags.append("unavailable")
-        if HOLDS.intersection(label.casefold() for label in labels):
+        if HOLDS & folded:
             flags.append("hold")
         if (
             origin
@@ -107,7 +115,7 @@ def tasks(data, rows, matches, subject, issue, minutes, exact=None):
             builds_on=parent,
             proposal=origin,
             comments=item["comments"],
-            specialist="specialist review" in labels or field == "medicine",
+            specialist="specialist review" in folded or field == "medicine",
             minutes=duration,
             pull_requests=sorted(pulls.get(n, [])),
             flags=flags,

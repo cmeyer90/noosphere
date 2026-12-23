@@ -4,7 +4,7 @@ from io import StringIO
 from unittest.mock import patch
 
 import atlas
-from review.queue import ticket
+from review.queue import estimate, ticket
 from tests.reading_examples import before_expansion
 from tools import github
 
@@ -36,6 +36,31 @@ class WorkQueue(unittest.TestCase):
         self.assertIn("#78", text)
         self.assertNotIn("#81", text)
         self.assertNotIn("Outside text", text)
+
+    def test_budget_matches_queue_and_respects_the_operator_limit(self):
+        data = before_expansion()
+        cases = [
+            ("30mins", 30, []),
+            ("1 HR", 60, ["over_budget"]),
+            ("24hours", 1440, ["over_budget"]),
+            ("25h", None, ["unknown_duration"]),
+            ("1441 min", None, ["unknown_duration"]),
+            ("30-60 min", None, ["unknown_duration"]),
+        ]
+        for value, expected, flags in cases:
+            with self.subTest(value=value):
+                body = self.issue["body"].replace("30 minutes", value)
+                row = self.issue | dict(body=body)
+                task = atlas.brief(data, [row], minutes=30)["tasks"][0]
+                self.assertEqual(task["minutes"], expected)
+                self.assertEqual(estimate(dict(metadata=dict(body=body))), expected)
+                self.assertEqual(task["flags"], flags)
+
+    def test_mixed_case_reservation_stays_unavailable(self):
+        labels = self.issue["labels"] + [dict(name="In-Progress")]
+        row = self.issue | dict(labels=labels)
+        self.assertNotIn("#35  aps/populations", self.show(row))
+        self.assertIn("unavailable", atlas.brief(before_expansion(), [row])["tasks"][0]["flags"])
 
     def test_only_the_screened_expansion_enters_the_queue(self):
         task = dict(
