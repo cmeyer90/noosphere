@@ -86,6 +86,8 @@ class Content(unittest.TestCase):
         self.assertLess(text.index("infinity/fractions"), text.index("infinity/sizes"))
         task = dict(
             title="Read this example",
+            state="open",
+            user={"login": github.OWNER},
             locked=False,
             assignees=[],
             comments=0,
@@ -96,7 +98,7 @@ class Content(unittest.TestCase):
         held = dict(child, number=3, labels=[*task["labels"], dict(name="Hold")])
         output = StringIO()
         with (
-            patch("tools.github.tasks", return_value=[child, held, parent]),
+            patch("tools.github.pages", return_value=[child, held, parent]),
             redirect_stdout(output),
         ):
             atlas.work(self.base, "aps", False)

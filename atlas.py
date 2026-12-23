@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -13,6 +12,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from tools import changes, github, knowledge, reading, references
+from tools.brief import brief, section
 from tools.discovery import questions, requested_id, search_key
 from tools.records import ROOT, load, require, slug, summary
 
@@ -25,24 +25,17 @@ def printable(text):
 
 
 def work(content, phrase, offline):
-    targets = dict(questions(content, phrase))
-    index = knowledge.index(content)
-    paths = reading.outlines(content, index)
-    ordered = {
-        qid: node
-        for path in paths.values()
-        for qid, node in path["questions"].items()
-        if qid in targets
-    }
+    rows = None if offline else list(github.pages("issues?state=open&per_page=100"))
+    result = brief(content, rows, phrase, include_topics=True)
     shown = set()
 
     def introduce(qid):
         key = qid.split("/")[0]
-        if key in shown:
+        if key in shown or key not in result["topics"]:
             return
         shown.add(key)
-        subject = content["topics"][key]
-        intro = paths[key]["introduction"]
+        subject = result["topics"][key]
+        intro = subject["introduction"]
         label = {
             "guide": "editorial introduction",
             "lead": "reading lead",
@@ -58,54 +51,55 @@ def work(content, phrase, offline):
         if subject["field"] == "medicine":
             print("  For research only. A personal medical assessment requires a clinician.")
 
-    if not offline:
-        ready = []
-        for task in github.tasks():
-            qid = github.question_id(task["body"])
-            labels = {x["name"].casefold() for x in task["labels"]}
-            if (
-                qid not in ordered
-                or task["locked"]
-                or task["assignees"]
-                or labels & {"in-progress", "hold", "do not merge", "do-not-merge", "security"}
-            ):
-                continue
-            ready.append((qid, task, labels))
-        order = {qid: i for i, qid in enumerate(ordered)}
-        for qid, task, labels in sorted(ready, key=lambda row: (order[row[0]], row[1]["number"])):
+    if rows is not None:
+        # Only display issue text for trusted tasks selected by the brief.
+        # A PR reference warrants a check, but cannot reserve another task.
+        issues = {row["number"]: row for row in rows if "pull_request" not in row}
+        ready = [t for t in result["tasks"] if not set(t["flags"]) - {"check_pull_requests"}]
+        for task in ready:
+            qid, number = task["question"], task["issue"]
+            issue = issues[number]
             introduce(qid)
-            scope = re.search(r"^### Assignment\s+(.+)", task["body"], re.MULTILINE)
-            print(f"#{task['number']}  {qid}  {printable(task['title'])}")
-            if parent := ordered[qid]["builds_on"]:
-                print(f"  Builds on {parent} [{index[parent]['status']}]")
-            if scope:
-                print("  " + printable(scope[1]))
-            prior = github.finding_id(task["body"])
-            if prior:
+            print(f"#{number}  {qid}  {printable(issue['title'])}")
+            if pulls := task["pull_requests"]:
+                print(
+                    "  Check for overlapping work in open PRs " + ", ".join(f"#{n}" for n in pulls)
+                )
+            if parent := task["builds_on"]:
+                print(f"  Builds on {parent} [{task['read_first'][-1]['status']}]")
+            if task["type"] == "expansion":
+                print(f"  Screened question · {task['field']} · {printable(task['text'])}")
+                print(
+                    f"  Map only this question in data/topics/{qid.split('/')[0]}.json. Leave it unanswered."
+                )
+            elif scope := section(issue["body"], "Assignment"):
+                print("  " + printable(scope))
+            if prior := task["responds_to"]:
                 print(f"  Follow-up to {prior}. Add --responds-to {prior} when drafting.")
-            if (
-                "specialist review" in labels
-                or content["topics"][qid.split("/")[0]]["field"] == "medicine"
-            ):
+            if task["specialist"]:
                 print("  Specialist review required.")
-            print(
-                f"  https://github.com/{github.REPO}/issues/{task['number']}  ·  "
-                f"{task['comments']} comments"
-            )
+            if duration := task["minutes"]:
+                print(f"  Estimated time · {duration} min")
+            n = task["comments"]
+            print(f"  {task['url']}  ·  {n} comment{'s' if n != 1 else ''}")
         if ready:
             print("Read the full issue, comments and linked PRs before claiming work.")
             return
         print("No matching unassigned ready issue. Check current work on GitHub.")
+        if hints := result.get("issues"):
+            print("Matching issue numbers to inspect · " + ", ".join(f"#{n}" for n in hints))
     print("Local questions (no claim or issue status implied)")
-    for qid, node in ordered.items():
+    targets = {q["id"]: q for q in result["questions"]}
+    index = knowledge.index(content)
+    for qid, node in targets.items():
         introduce(qid)
         parent = node["builds_on"]
         if parent and parent not in targets:
             print(f"  Builds on {parent} [{index[parent]['status']}]")
         indent = "  " * min(node["depth"], 5)
-        print(f"{indent}{qid}  [{index[qid]['status']}]  {printable(targets[qid]['text'])}")
+        print(f"{indent}{qid}  [{node['status']}]  {printable(node['text'])}")
     if not targets:
-        if exact := requested_id(phrase, paths):
+        if exact := requested_id(phrase, content["topics"]):
             introduce(exact)
             print(f"No mapped question with ID {exact}. Check other IDs and proposals first.")
             return

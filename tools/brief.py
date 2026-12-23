@@ -163,7 +163,17 @@ def route(paths, questions, status, question, parent):
     ]
 
 
-def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), read=local_file):
+def brief(
+    data,
+    rows,
+    subject="",
+    issue=None,
+    minutes=None,
+    registrations=(),
+    read=local_file,
+    *,
+    include_topics=False,
+):
     records.require(not subject or search_key(subject), "Use a word or ID")
     matches = dict(questions(data, subject))
     active = [r for r in rows or [] if r["state"] == "open"]
@@ -221,7 +231,7 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), re
     for row in active:
         if "pull_request" not in row and (key := github.question_id(row.get("body"))):
             hints.setdefault(key, []).append(row["number"])
-    if subject or issue:
+    if subject or issue or include_topics:
         topics = {k.partition("/")[0] for k in selected | {q["id"] for q in mapped}}
         if exact and not issue:
             topics.add(exact.partition("/")[0])
