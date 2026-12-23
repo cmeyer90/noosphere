@@ -76,6 +76,39 @@ class Contribution(unittest.TestCase):
                 g={**guide_sample(), "answer": "100 triangles contain 50,500 dots in total."}
             )
 
+    def test_check_a_suspected_link_to_a_neighbor_separately(self):
+        from review import feedback
+
+        guide = guide_sample()
+        edge = dict(
+            topic="clinical-trials",
+            question="clinical-trials/outcomes",
+            reason="Check when the trial was registered to find the original plan.",
+        )
+        guide["connections"] = [edge]
+        evidence = [dict(reference=1, passages=["Equation 1 counts the rows."])]
+        packet = self.check(g=guide)
+        choices = [q for q in judge.questions(packet, evidence) if q[0] == "Link destination"]
+        self.assertEqual(len(choices), 1)
+        _, _, _, payload = choices[0]
+        self.assertIn("primary outcome", payload["destination"])
+        self.assertIn("registered", payload["other_questions"][0])
+        self.assertEqual(payload["reason"], edge["reason"])
+        for label in judge.LINK:
+
+            def decide(_, opts, __, label=label):
+                return label if opts is judge.LINK else next(iter(opts))
+
+            ok, report = judge.review(packet, evidence, decide)
+            self.assertEqual(ok, label == "DIRECT")
+            self.assertEqual(bool(list(feedback.codes(report))), not ok)
+            self.assertNotIn(edge["reason"], report)
+        edge["question"] = "clinical-trials/timing"
+        stages = [q[0] for q in judge.questions(self.check(g=guide), evidence)]
+        self.assertNotIn("Link destination", stages)
+        self.assertIn("Quality and connections", stages)
+        self.assertIn("Evidence and attribution", stages)
+
     def test_policy_rejects_code_mixing_even_for_owner(self):
         with self.assertRaisesRegex(policy.Hold, "separate"):
             policy.package(

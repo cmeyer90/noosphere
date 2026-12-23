@@ -29,6 +29,7 @@ CHECKS = {
     "Topic connections": judge.TOPIC_QUALITY,
     "Open question only": judge.TOPIC_SCOPE,
     "Quality and connections": judge.QUALITY,
+    "Link destination": judge.LINK,
     "Reference integrity": judge.SCOPE,
     "Relevance to the task": judge.QUALITY,
     "Reading location": registration.PRECISION,

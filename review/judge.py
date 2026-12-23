@@ -96,6 +96,17 @@ QUALITY = {
     "UNCLEAR": "Explain the answer, method, significance and connection in accessible language.",
     "UNSURE": "Ask a subject reviewer to check relevance, scope and the contribution to the atlas.",
 }
+DESTINATION = """Review a proposed reading link. Decide whether the reason helps readers explore
+the exact question marked as the destination. Nearby questions provide context to tell
+closely related subjects apart. Use DIRECT when the reason addresses the destination
+itself, even by a useful example or comparison. Use DIFFERENT if the reason refers to
+another question instead, is generic, or gives no concrete reason to explore the
+destination. Use UNSURE for an unresolved choice."""
+LINK = {
+    "DIRECT": "The explanation appears to fit the linked question.",
+    "DIFFERENT": "Check each connection’s question ID. Its reason may describe a different question in that topic.",
+    "UNSURE": "Clarify why this specific linked question helps the reader investigate the problem.",
+}
 SCOPE = {
     "CONSISTENT": "The change appears consistent with its stated scope. Inspect the diff manually.",
     "RISKY": "Investigate changes to trust boundaries, publication, permissions and dependencies.",
@@ -291,6 +302,25 @@ def questions(packet, evidence):
                 "error. A resolution must address all competing claims. Hold unsupported responses."
             )
         yield "Evidence and attribution", instruction, EVIDENCE, support
+        if named:
+            targets = {
+                item["question"]["id"]: item
+                for item in change["related_topics"]
+                if "question" in item
+            }
+            for edge in named:
+                target = targets[edge["question"]]
+                if other := target.get("compare_with"):
+                    yield (
+                        "Link destination",
+                        DESTINATION,
+                        LINK,
+                        {
+                            "reason": edge["reason"],
+                            "destination": target["question"]["text"],
+                            "other_questions": [other["text"]],
+                        },
+                    )
         f = change["finding"]
         bounds = {
             "question": change["question"]["text"],

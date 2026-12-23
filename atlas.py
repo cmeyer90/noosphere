@@ -209,7 +209,13 @@ def preflight(current, base):
                 "owner_branch": False,
                 "description": f"Refs #{new[0]['issue']}" if new else "",
             }
-            policy.package(before, {p: (ROOT / p).read_bytes() for p in paths}, info)
+            packet = policy.package(before, {p: (ROOT / p).read_bytes() for p in paths}, info)
+            for item in packet["submission"].get("related_topics", []):
+                if other := item.get("compare_with"):
+                    print(
+                        f"Check the link to {item['question']['id']}. "
+                        f"Its explanation also points to {other['id']}."
+                    )
             print("Passed the local text, graph and source registration checks.")
     elif any(references.SOURCE.fullmatch(p) for p in paths):
         require(
