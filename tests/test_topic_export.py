@@ -184,5 +184,44 @@ class TopicExport(unittest.TestCase):
         page = (self.site / "topics/aps/index.html").read_text(encoding="utf-8")
         self.assertIn("Contested", page)
         self.assertNotIn(escape(self.data["guides"][f["id"]]["answer"]), page)
+        self.assertNotIn("Current answer ·", page)
+        self.assertIn('Responds to <a href="#finding-aps-criteria-purpose">', page)
         self.assertIn('id="finding-response"', page)
         self.assertIn('id="finding-aps-criteria-purpose"', page)
+
+    def test_lead_and_resolution_are_separate_from_original_work(self):
+        records = self.data["findings"]
+        original = records["ten-rows"]
+        records["updated"] = dict(
+            original, id="updated", kind="correction", responds_to=original["id"]
+        )
+        records["recheck"] = dict(
+            original,
+            id="recheck",
+            kind="verification",
+            responds_to="updated",
+            resolves=[original["id"], "updated"],
+        )
+        self.build()
+        page = (self.site / "topics/triangular-numbers/index.html").read_text(encoding="utf-8")
+        self.assertIn("Current answer · correction", page)
+        self.assertIn("Finding · calculation", page)
+        self.assertIn("Finding · verification", page)
+        self.assertIn('Responds to <a href="#finding-updated">', page)
+        self.assertIn('href="#finding-ten-rows">ten-rows</a>, <a href="#finding-updated"', page)
+        self.assertNotIn("A proof you can draw", page)
+
+    def test_each_current_section_cites_the_original_source_locations(self):
+        self.build()
+        for entry in self.read("topics")["topics"]:
+            key = entry["id"]
+            page = (self.site / "topics" / key / "index.html").read_text(encoding="utf-8")
+            for q in self.read("topics/" + key)["questions"]:
+                lead = q["lead"]
+                guide = self.data["guides"].get(lead, {})
+                for section in guide.get("sections", []):
+                    self.assertIn(escape(section["heading"]), page)
+                    self.assertIn(escape(section["text"]), page)
+                    for number in section["cite"]:
+                        self.assertIn(f'href="#source-{lead}-{number}"', page)
+                        self.assertIn(f'id="source-{lead}-{number}"', page)

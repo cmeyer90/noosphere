@@ -165,6 +165,10 @@ section:target {
 .question ol {
   font-size: 0.95rem;
 }
+.question li:target {
+  background: #e9f3ef;
+  outline: 0.4rem solid #e9f3ef;
+}
 details {
   margin-block: 1.25rem;
 }
