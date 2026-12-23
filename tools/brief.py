@@ -7,8 +7,8 @@ import subprocess
 from io import BytesIO
 from zipfile import ZipFile
 
-from atlas import questions, requested_id, search_key
 from tools import changes, github, knowledge, records, references
+from tools.discovery import questions, requested_id, search_key
 from tools.reading import local_file, outlines
 
 BASE = f"https://github.com/{github.REPO}"
