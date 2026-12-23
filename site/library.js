@@ -1,5 +1,14 @@
 import { icon } from './icons.js'
-import { values, escape as h, plural, fold, proposal, repo, questionLookup } from './catalog.js'
+import {
+  values,
+  escape as h,
+  plural,
+  fold,
+  proposal,
+  repo,
+  questionLookup,
+  topicMatch,
+} from './catalog.js'
 import { out, fieldIcon, select, contribute, statusNames } from './views.js'
 
 // A reading order, never a ranking of evidence quality.
@@ -338,13 +347,7 @@ export function filterLibrary(db, view, changeURL = false) {
     link.querySelector('.field-count').textContent = groups(f || db)[view.mode].filter(match).length
   }
   // Offer the starting point separately, even if this topic has no answer yet.
-  const subject = fold(view.query)
-  const exact = subject
-    ? groupsHere.topics.filter((t) =>
-        [t.id, t.title, ...t.aliases].some((name) => fold(name) === subject)
-      )
-    : []
-  const t = exact.length === 1 && exact[0]
+  const t = topicMatch(groupsHere.topics, view.query)
   document.getElementById('topic-match').innerHTML =
     t && view.mode !== 'topics'
       ? `<div class="match-intro"><a class="text-link" href="#topic/${t.id}">${icon('book', 17)} Start here · ${h(t.title)} ${icon('arrow', 16)}</a>

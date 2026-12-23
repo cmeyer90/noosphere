@@ -18,6 +18,13 @@ export const fold = (s) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 
+export function topicMatch(topics, text) {
+  const name = fold(text)
+  if (!name) return
+  const exact = topics.filter((t) => [t.id, t.title, ...t.aliases].some((s) => fold(s) === name))
+  if (exact.length === 1) return exact[0]
+}
+
 export function questionLookup(db, text) {
   const id = text.trim().toLowerCase()
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id)) return
