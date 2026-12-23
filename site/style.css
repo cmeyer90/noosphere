@@ -559,7 +559,7 @@ kbd {
 }
 .search-inline,
 .select-wrap select,
-.prompt-fields input,
+#subject,
 textarea {
   width: 100%;
   border: 1px solid #d2dcd5;
@@ -2253,8 +2253,11 @@ dialog::backdrop {
   .prompt-fields {
     flex-wrap: wrap;
   }
+  .prompt-fields label {
+    flex: 1 1 190px;
+  }
   .prompt-fields label + label {
-    flex-basis: 130px;
+    flex: 1 1 145px;
   }
   .mode-tabs button {
     font-size: 13px;
