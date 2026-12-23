@@ -176,9 +176,11 @@ def build(content, live=False):
     (SITE / "atlas.json").write_text(
         json.dumps(content, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
     )
+    answers = knowledge.export(content)
     (SITE / "answers.json").write_text(
-        json.dumps(knowledge.export(content), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(answers, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
+    knowledge.write_topics(SITE, content, answers)
     print(f"Built {SITE.name} with {len(content['github']['tasks'])} issue and PR records.")
 
 
