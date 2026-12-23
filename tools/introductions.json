@@ -13,7 +13,7 @@
     "text": "Arabic calligraphy is the art of shaping Arabic letters by hand. A writer can change the width of a stroke by turning the tip of a pen called a qalam."
   },
   "beal-conjecture": {
-    "text": "Beal’s conjecture asks about two powers that add up to a third. If all three bases are positive whole numbers and all three exponents are integers greater than two, must one prime divide every base?"
+    "text": "A power such as 2³ means 2 × 2 × 2. The base is 2 and the exponent is 3. Beal’s conjecture asks what happens when two powers add up to a third. If the bases are positive whole numbers and the exponents are integers greater than two, must one prime number divide all three bases?"
   },
   "biodiversity": {
     "guide": "cbd-levels",
@@ -21,7 +21,7 @@
   },
   "clinical-trials": {
     "guide": "trial-registration-timing",
-    "text": "A clinical trial tests a planned intervention. Registering the trial creates a public record of what the researchers plan to study and measure."
+    "text": "A clinical trial studies how a planned action, such as a change in care, affects people’s health. Registering the trial makes the plan public so a reader can later compare it with the report."
   },
   "commons": {
     "guide": "ostrom-monitoring",
@@ -29,7 +29,7 @@
   },
   "dataset-documentation": {
     "guide": "datasheets-scope",
-    "text": "A dataset is a collection of examples or measurements. A datasheet explains where they came from and what someone using them should know."
+    "text": "A machine learning dataset is a collection of examples a computer can learn from or be tested on. For a collection of photographs, a datasheet can tell you where the pictures came from and which places they leave out."
   },
   "evolution": {
     "guide": "selection-giraffes",
@@ -65,14 +65,15 @@
   },
   "khipu": {
     "guide": "khipu-accounts",
-    "text": "A khipu is a record made from cords and knots. Both the arrangement of the cords and the positions of the knots can carry information."
+    "text": "A khipu is an Andean record made from cords and knots. To see how it could record quantities, look at where the knots sit along each cord and how they are grouped."
   },
   "light-fronts": {
-    "text": "A light front marks the places a light signal reaches at the same time. When gravity bends the paths of light, how much later might a signal arrive along one path than another?"
+    "text": "A light front marks the places a light signal reaches at the same time. Gravity can bend the paths of light, an effect called gravitational lensing. How much later might the signal arrive along one path than another?"
   },
   "manas": {
     "guide": "manas-sagynbay",
-    "text": "Manas is an epic in a Kyrgyz tradition of storytelling through performance. A written transcription records the words of a particular telling."
+    "text": "A Kyrgyz epic is a long story told in performance. A singer can tell a story such as Manas, and someone listening can write down the words. That written record of one telling is called a transcription.",
+    "credit": "UNESCO Intangible Cultural Heritage"
   },
   "orbits": {
     "guide": "kepler-areas",
@@ -92,7 +93,7 @@
   },
   "plate-tectonics": {
     "guide": "seafloor-stripes",
-    "text": "Plate tectonics describes how pieces of Earth’s outer shell move. Newly formed ocean floor can preserve evidence of this motion in the magnetism of its rocks."
+    "text": "Earth’s outer shell is divided into moving pieces called plates. Plate tectonics describes how they move. One clue to their past motion is the pattern of magnetism in rocks on the ocean floor."
   },
   "poincare-light": {
     "text": "A hypothesis is an idea that can be tested. The proposed light model is speculative. The first problem is whether it predicts a value for the mass of an electron that can be compared with measurements."
@@ -111,19 +112,20 @@
   },
   "rosetta-stone": {
     "guide": "rosetta-scripts",
-    "text": "The Rosetta Stone bears a decree written in three scripts. A script is a set of written signs. A language is what the signs represent."
+    "text": "The Rosetta Stone is a slab of stone bearing an official announcement in three scripts. A script is a set of written signs. Different scripts can be used to write the same language."
   },
   "sea-level": {
     "guide": "satellite-sea-level",
-    "text": "Sea level is the height of the ocean surface relative to a reference. A measurement at one shore and an average across the world’s oceans describe different places."
+    "text": "Sea level is the height of the ocean surface measured from a reference point. A tide gauge tracks the water in one place along the coast. Satellite measurements can help us work out an average across the oceans."
   },
   "smallpox-history": {
     "guide": "smallpox-1977",
-    "text": "Eradication of smallpox means the end of natural transmission worldwide. A final case and a formal declaration of eradication mark different events."
+    "text": "Smallpox eradication means that the disease no longer spreads naturally anywhere in the world. To trace how that happened, look for two dates. When did the last natural case occur? When did officials declare the disease eradicated?",
+    "credit": "World Health Organization"
   },
   "spectroscopy": {
     "guide": "absorption-lines",
-    "text": "Spectroscopy studies light by separating it into wavelengths. The resulting pattern, called a spectrum, can reveal how matter along the way interacted with the light."
+    "text": "Spectroscopy studies light by separating it into a pattern called a spectrum. Picture a continuous band of colors arranged by wavelength, the distance from one wave crest to the next. Look for narrow gaps where a gas has absorbed some of the light."
   },
   "testimony": {
     "guide": "testimony-reasons",
@@ -143,11 +145,13 @@
   },
   "unicode": {
     "guide": "cedilla-sequences",
-    "text": "Unicode gives characters numerical identifiers called code points. A single letter on the screen can be made up of several code points."
+    "text": "Unicode gives written characters numbers called code points. The letter Ç can be stored as one code point or as two, one for C and one for the small mark below it. How can a computer tell that the two sequences represent the same letter?",
+    "credit": "Unicode Consortium"
   },
   "urbanization": {
     "guide": "urban-definitions",
-    "text": "An urban population consists of people living in places classified as urban. To compare two counts, first check where each country draws the boundary."
+    "text": "An urban population count depends on which places qualify as towns or cities. One country might use a minimum number of residents. Another might use an official boundary. Compare those rules before comparing the totals.",
+    "credit": "World Bank"
   },
   "voting": {
     "guide": "condorcet-winner",
@@ -161,6 +165,6 @@
     "text": "A woodblock print transfers a design from a carved block to paper with ink. Japanese ukiyo-e prints offer a way to trace the different people involved in making one image."
   },
   "youtube": {
-    "text": "A video recommendation system picks videos to suggest to a viewer. Ranking is the step that puts candidates in order. What would make one video come before another?"
+    "text": "A video recommendation system chooses videos to suggest to a viewer. On YouTube, which of those videos appears first? Putting the suggestions in order is called ranking."
   }
 }
