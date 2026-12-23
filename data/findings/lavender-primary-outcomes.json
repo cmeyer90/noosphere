@@ -1,0 +1,24 @@
+{
+  "id": "lavender-primary-outcomes",
+  "question": "rett-syndrome/lavender-outcomes",
+  "issue": 49,
+  "kind": "summary",
+  "claim": "LAVENDER enrolled 187 girls and women aged 5 to 20 with Rett syndrome in a randomized, blinded phase 3 trial comparing trofinetide with placebo. The registry and published methods specify the same two primary outcomes. The first was the change from baseline to week 12 in the caregiver-rated Rett Syndrome Behaviour Questionnaire (RSBQ) total, a measure of symptom frequency and severity. The second was the clinician’s rating of overall change relative to baseline on the seven-point Clinical Global Impression-Improvement scale (CGI-I) at week 12. These outcomes cannot establish a cure for Rett syndrome.",
+  "method": "Match the trial identifier NCT04181723 in the registry and the paper by Neul and colleagues. Compare the two Primary Outcome Measures rows with Assessments and Efficacy endpoints in the paper. Record who rated each measure, how it used baseline and when the comparison was planned. The registry identifies the caregiver as the RSBQ rater. The paper identifies the clinician as the CGI-I rater and explicitly excludes the CGI-I from baseline assessments. It lists visits at weeks 2 and 6 and at week 12 or end of treatment. Both primary outcomes specify week 12.",
+  "limits": "This comparison of public records concerns the design of one trial. The enrollment count alone cannot tell us how many participants provided week 12 data. The study population was limited by age and sex. These outcome definitions give no estimate of benefit or harm for any individual. A relative improvement can coexist with ongoing symptoms, and neither primary outcome tests whether any change persists after treatment ends. Clinical significance and durability remain outside this comparison and require qualified specialist review.",
+  "sources": [
+    {
+      "author": "ACADIA Pharmaceuticals Inc.",
+      "title": "Study of Trofinetide for the Treatment of Girls and Women With Rett Syndrome (LAVENDER™)",
+      "url": "https://clinicaltrials.gov/study/NCT04181723",
+      "locator": "NCT04181723, update posted 2024-04-08. See Study Design, Enrollment, Eligibility Criteria and Primary Outcome Measures, rows 1 and 2, especially the descriptions and time frames for RSBQ and CGI-I."
+    },
+    {
+      "author": "Jeffrey L. Neul et al.",
+      "title": "Trofinetide for the treatment of Rett syndrome: a randomized phase 3 study",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10287558/",
+      "locator": "Nature Medicine (2023), abstract for the trial identifier. In Methods see Study design, Study population and Intervention. Read “Assessments”, first four sentences, for the visit schedule, caregiver RSBQ and clinician CGI-I ratings. Compare Efficacy endpoints, first sentence."
+    }
+  ],
+  "follow_up": "Do controlled studies report repeated RSBQ and CGI-I assessments after treatment ended, with the follow-up interval and number assessed in each group at each visit?"
+}
