@@ -254,7 +254,10 @@ function searchEntries(db) {
   for (const f of values(db.fields))
     add('Field', f.title, f, 'field/' + f.id, f.topics.length + ' topics', [f.summary])
   for (const t of values(db.topics))
-    add('Topic', t.title, t.field, 'topic/' + t.id, t.field.title, [...t.aliases, t.summary])
+    add('Topic', t.title, t.field, 'topic/' + t.id, t.field.title, [
+      ...t.aliases,
+      [t.summary, t.intro?.text].join(' '),
+    ])
   for (const t of db.tasks)
     add('Task', t.title, t.field, 'task/' + t.number, '#' + t.number + ' · ' + t.topic.title, [
       t.body,

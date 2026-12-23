@@ -128,7 +128,7 @@ function topicRow(t) {
   return `<article class="answer-row topic-row">
   <div class="row-copy">${fieldName(t.field)}
   <h2><a href="#topic/${t.id}">${h(t.title)} ${icon('arrow', 18)}</a></h2>
-  <p class="answer-text">${h(t.summary)}</p>
+  <p class="answer-text">${h(t.intro?.text || t.summary)}</p>
   <div class="answer-meta"><span>${plural(t.questions.filter((q) => q.answer).length, 'answer')}</span><span>${plural(t.questions.filter((q) => !q.answer).length, 'open question')}</span>
   <a href="#graph/${t.id}">${icon('graph', 16)}${plural(t.related.length, 'connection')}</a></div></div>
  </article>`
@@ -224,6 +224,7 @@ export function libraryPage(db, view) {
    )}</div>
   </div>
   <div id="result-status" class="sr-only" role="status"></div>
+  <div id="topic-match"></div>
   <div id="results-list"></div>
   <div class="library-end"><a href="#coverage" class="text-link">See coverage ${icon('arrow', 15)}</a>${out(proposal, 'Propose a new area')}</div>
  </section>
@@ -248,6 +249,7 @@ function keywords(item) {
       t.title,
       t.field.title,
       t.summary,
+      t.intro?.text,
       ...t.aliases,
       item.text,
       ...item.findings.flatMap((f) => [
@@ -288,6 +290,18 @@ export function filterLibrary(db, view, changeURL = false) {
     link.href = libraryURL(view, f, view.mode)
     link.querySelector('.field-count').textContent = groups(f || db)[view.mode].filter(match).length
   }
+  // Offer the starting point separately, even if this topic has no answer yet.
+  const subject = fold(view.query)
+  const exact =
+    subject && view.mode !== 'topics'
+      ? groupsHere.topics.filter((t) => [t.id, t.title].some((name) => fold(name) === subject))
+      : []
+  const t = exact.length === 1 && exact[0]
+  document.getElementById('topic-match').innerHTML = t
+    ? `<div class="match-intro"><a class="text-link" href="#topic/${t.id}">${icon('book', 17)} Start here · ${h(t.title)} ${icon('arrow', 16)}</a>
+    <p>${h(t.intro?.text || t.summary)}</p>
+    <a href="#graph/${t.id}/questions" class="text-link">${icon('network', 15)} Question map</a></div>`
+    : ''
   const rows = groupsHere[view.mode].filter(match)
   rows.sort(
     (a, b) =>
@@ -309,6 +323,9 @@ export function filterLibrary(db, view, changeURL = false) {
     .join('')
   document.getElementById('results-list').innerHTML =
     html ||
+    (t
+      ? `<p class="no-answers">No ${label} in this topic yet. <a class="text-link" href="#topic/${t.id}">Explore the topic</a></p>`
+      : '') ||
     `<div class="empty-state"><h2>No matching ${label}</h2><p>Try a broader term or look in another field.</p><div class="actions">
  <button class="secondary" data-do="clear-library">Show all fields</button>${out(proposal, 'Propose a new area')}</div></div>`
 }
@@ -320,7 +337,11 @@ export function bindLibrary(db, view, refresh) {
   }
   input.oninput = update
   input.onkeydown = (e) => {
-    if (e.key === 'Enter') document.querySelector('#results-list h2 a')?.click()
+    if (e.key === 'Enter') {
+      const start = view.mode === 'answers' && document.querySelector('#topic-match a')
+      const first = start || document.querySelector('#results-list h2 a')
+      first?.click()
+    }
     if (e.key === 'Escape' && !input.value) input.blur()
   }
   document.getElementById('sort-library').onchange = update

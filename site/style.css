@@ -2976,3 +2976,28 @@ p a {
     height: 14px;
   }
 }
+.match-intro {
+  border-left: 3px solid var(--teal);
+  padding: 15px 20px;
+  background: var(--soft);
+  margin-top: 20px;
+}
+.match-intro p {
+  margin: 7px 0 10px;
+  font: 440 19px/1.5 var(--serif);
+}
+.match-intro a:last-child {
+  font-size: 14px;
+}
+.no-answers {
+  margin-top: 24px;
+}
+.context {
+  margin: 18px 0 26px;
+}
+.context .next-question {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-bottom: 0;
+  border-bottom: none;
+}
