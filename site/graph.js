@@ -356,6 +356,13 @@ export function createGraph(container, db) {
         const next = questionMap(t, branch)
         map.innerHTML = next.tree
         card.innerHTML = next.panel
+        const jump = map.querySelector('#jump-question')
+        if (jump) {
+          map.scrollTop = 0
+          jump.onchange = () => {
+            if (jump.value) location.hash = jump.value
+          }
+        }
         const selected = map.querySelector('[aria-current]')
         selected.focus({ preventScroll: true })
         selected.scrollIntoView({ block: 'nearest', inline: 'center' })

@@ -650,6 +650,51 @@ test('search and direct links give beginners a route back to the topic', async (
   await expect(page).toHaveURL(/#topic\/youtube$/)
 })
 
+test('a large question map keeps a branch in view and allows direct jumps', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  const data = await (await page.request.get('./atlas.json')).json()
+  const path = data.paths.aps.questions
+  const list = data.topics.aps.questions
+  let parent = 'aps/purpose'
+  for (let i = list.length + 1; i <= 64; i++) {
+    const id = 'aps/branch-' + i
+    const text = 'How was comparison group ' + i + ' defined in this study?'
+    list.push({ id, text, builds_on: parent })
+    data.knowledge[id] = { status: 'open', answer: null, findings: [], lead: null }
+    path[parent].branches.push(id)
+    path[id] = { builds_on: parent, branches: [], depth: path[parent].depth + 1 }
+    if (i >= 32) parent = id
+  }
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  await open(page, 'graph/aps/questions')
+  const map = page.locator('.question-map')
+  const active = map.locator('[aria-current]')
+  const checkWidth = async () =>
+    expect(await map.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+  await expect(active).toContainText('Start here')
+  await expect(map.locator('#jump-question option')).toHaveCount(65)
+  await checkWidth()
+  await map.locator('[href$="/purpose"]').press('Enter')
+  await expect(active).toContainText('2023')
+  await expect(map.locator('li')).toHaveCount(31)
+  await checkWidth()
+  await map.locator('select').selectOption('#graph/aps/questions/branch-64')
+  await expect(active).toContainText('group 64')
+  await expect(active).toBeFocused()
+  await expect(active).toBeInViewport()
+  await expect(map.locator('li')).toHaveCount(0)
+  await checkWidth()
+  await map.locator('[href$="/branch-63"]').press('Enter')
+  await expect(active).toContainText('group 63')
+  await expect(map.locator('li')).toContainText('group 64')
+  await page.goBack()
+  await expect(active).toContainText('group 64')
+  await page.setViewportSize({ width: 1320, height: 850 })
+  await checkWidth()
+  await map.getByRole('link', { name: 'Start here' }).click()
+  await expect(active).toContainText('Start here')
+})
+
 test('topic search includes unanswered questions and keeps its mode on reload', async ({ page }) => {
   await open(page, 'field/medicine')
   await expect(page.locator('[data-tab=topics]')).toHaveAttribute('aria-current', 'page')

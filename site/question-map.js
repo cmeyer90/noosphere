@@ -1,7 +1,7 @@
 // Keep every branch addressable. Native links support keyboard and history navigation.
-import { escape as h } from './catalog.js'
+import { escape as h, plural } from './catalog.js'
 import { icon } from './icons.js'
-import { fieldIcon } from './views.js'
+import { fieldIcon, select } from './views.js'
 import { resultText } from './library.js'
 
 const status = (q) =>
@@ -16,6 +16,35 @@ export function questionMap(t, selected) {
   const url = '#graph/' + t.id + '/questions'
   const link = (q) => url + (q ? '/' + q.id.split('/')[1] : '')
   const active = t.questions.find((q) => q.id === t.id + '/' + selected)
+  // Wide trees hide whole branches off screen. Keep one step in focus and
+  // provide a direct way to reach any question in reading order.
+  const large = t.questions.length > 6 || t.questions.filter((q) => !q.branches.length).length > 2
+  function focused() {
+    const children = active ? active.branches : t.roots
+    const ordered = (q) => [q, ...q.branches.flatMap(ordered)]
+    const choices = t.roots.flatMap(ordered).map((q) => [link(q), q.text])
+    const jump = select('jump-question', 'Go to a question', [
+      ['', 'All ' + plural(choices.length, 'question')],
+      ...choices,
+    ])
+    const node = (
+      q,
+      label
+    ) => `<a class="path-step" href="${link(q)}" ${q === active ? 'aria-current="page"' : ''}>
+      <small>${label}</small>${h(q ? q.text : t.title)}</a>`
+    const next = children
+      .map((q) => {
+        const more = q.branches.length
+        return `<li>${node(q, status(q) + (more ? ' · ' + plural(more, 'follow-up') : ''))}</li>`
+      })
+      .join('')
+    return `<div class="path-steps" style="--accent:${t.field.color}">
+      <div class="path-jump">${active ? `<a class="text-link" href="${link()}">${icon('back', 16)} Start here</a>` : ''}${jump}</div>
+      ${active?.parent ? node(active.parent, 'Parent question') : ''}
+      ${node(active, active ? status(active) : 'Start here')}
+      ${next ? `<ol role="list" aria-label="Next questions">${next}</ol>` : ''}
+    </div>`
+  }
   function tree(q) {
     const children = q ? q.branches : t.roots
     return `<li>
@@ -36,7 +65,9 @@ export function questionMap(t, selected) {
     : ''
   const target = active ? 'question/' + active.id : 'topic/' + t.id
   return {
-    tree: `<ol class="path-nodes" role="list" style="--accent:${t.field.color}">${tree()}</ol>`,
+    tree: large
+      ? focused()
+      : `<ol class="path-nodes" role="list" style="--accent:${t.field.color}">${tree()}</ol>`,
     panel: `<div class="graph-card-head"><a href="#graph/${t.id}" class="quiet">${icon('graph', 16)} Topic graph</a>${back}</div>
       <h2>${h(active?.text || t.title)}</h2>
       <p>${active ? resultText(active) : h(t.intro?.text || t.summary)}</p>
