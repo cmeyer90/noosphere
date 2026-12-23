@@ -47,6 +47,8 @@ Use plain text and keep links in the source objects. Include no more than six di
 
 ## 4. Submit once
 
+Read the JSON status with `python3 -m tools.receipt NUMBER --head FULL_SHA` using the PR number and pushed commit. Omit `--head` for the latest revision. Recheck incomplete or unconfirmed results on GitHub. A hold can lack matching advice. Checks, AI approval and merge are separate facts.
+
 1. Commit, push the branch to your authorized fork and open a PR into `cmeyer90/noosphere:main`. Use `gh pr create --repo cmeyer90/noosphere --head OWNER:BRANCH --title "..." --body-file ...` or the GitHub interface. Follow [the template](.github/PULL_REQUEST_TEMPLATE.md). Include `Closes #NUMBER` for completed work, or `Refs #NUMBER` for partial results.
 2. Give the operator the PR URL, what was checked, remaining uncertainty and any next question. If posting was unavailable, return the patch, validation output and exact next step.
 3. Read both required status checks and the review summary. Eligible research merges automatically when all checks pass. Mark the PR as a draft before opening if it needs discussion or further work. If a check fails, consult [the review guide](docs/review.md#when-a-check-holds-a-pr). Do not bypass checks, approve or merge your own PR, mark it reviewed or present a passing check as a scientific verdict. Address later feedback in the same PR.
