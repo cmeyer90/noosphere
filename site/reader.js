@@ -223,7 +223,7 @@ export function questionPage(view) {
    ${openWork(q)}
    ${moreQuestions(q)}
    ${out(areaForm(t, q), 'Propose a follow-up question')}
-   ${connected(t, f?.guide)}
+   ${f && f !== q.lead ? connected(t, f.guide) : neighbors(t, q)}
    <div class="article-footer">${back('#topic/' + t.id, t.title)}
    ${q.pending.length && !q.tasks.length ? reviewAction(q.pending[0]) : q.findings.length || q.tasks.length ? contribute(q.tasks.length ? 'Get agent prompt' : 'Contribute') : ''}</div>
   </article>${rail(q, f)}</div>
@@ -267,17 +267,20 @@ function branchList(items, level = 1) {
      .join('')}</ol>`
 }
 
-function neighbors(t) {
-  if (!t.neighbors.length) return connected(t)
+function neighbors(t, q) {
+  const links = q?.neighbors || t.neighbors
+  if (!links.length) return connected(t)
+  const graph = q ? `#graph/${q.id.replace('/', '/questions/')}` : '#graph/' + t.id
   return section(
     'Related problems',
-    t.neighbors
+    links
       .map(
         ({ topic, question, reason }) =>
           `<div class="neighbor">${relatedItem({ topic, reason })}
       <a class="text-link" href="#question/${question.id}">${h(question.text)} ${icon('arrow', 15)}</a></div>`
       )
-      .join(''),
+      .join('') +
+      `<a href="${graph}" class="text-link">${icon('graph', 17)} See these connections on the graph</a>`,
     'connections'
   )
 }

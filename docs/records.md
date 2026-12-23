@@ -88,6 +88,10 @@ Each path has an `introduction`. The short editorial explanations in [introducti
 
 A topic can have an introduction even if every research question is still open. The `kind` field distinguishes these cases for software using the export.
 
+### Related problems
+
+Look for `related` on the selected question in a path. If it has no current guide, use the topic’s `related` links. An edge gives the neighboring topic, a suggested question there and the original explanation of the connection. The optional `finding` identifies the guide that supplied the explanation. A guide points to a topic, so the destination question is a reading suggestion. The first current guide that links back is preferred. Otherwise the route starts at the neighboring topic’s first question. Always check the evidence for that question separately.
+
 ### Add a branch
 
 An expansion can add a follow-up question under an existing question in the same topic. Put the earlier question ID in **Builds on** in the area proposal. Explain what becomes possible after studying the parent. Give two reading leads and a check someone else can repeat. Keep the result open.

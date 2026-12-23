@@ -707,6 +707,21 @@ test('topic search includes unanswered questions and keeps its mode on reload', 
   await expect(page.locator('.path-nodes [aria-current]')).toContainText('Start here')
 })
 
+test('a question carries its own related problems between map and article', async ({ page }) => {
+  await open(page, 'graph/timbuktu/questions/astronomy')
+  const card = page.locator('.graph-card')
+  await expect(card.locator('[href="#graph/orbits/questions/areas"]')).toBeVisible()
+  await expect(card.locator('[href*="testimony"]')).toHaveCount(0)
+  await page.locator('.question-map [href$="/commerce"]').click()
+  await expect(card.locator('[href*="orbits"]')).toHaveCount(0)
+  await expect(card.locator('[href*="testimony"]')).toHaveCount(1)
+  await card.locator('[href="#question/timbuktu/commerce"]').click()
+  const links = page.locator('#connections')
+  await expect(links.locator('[href*="orbits"]')).toHaveCount(0)
+  await links.locator('[href="#question/testimony/reductionism"]').click()
+  await expect(page).toHaveURL(/#question\/testimony\/reductionism$/)
+})
+
 test('new branches carry only a screened parent into the prompt', async ({ page }) => {
   const task = {
     ...fixture,

@@ -119,11 +119,17 @@ export function catalog(data) {
       ...source,
       copy: data.reading_copies?.[source.url.split('#')[0]],
     }))
-    for (const link of item.guide?.connections || []) connect(q.topic, link)
+    if (!data.knowledge || data.knowledge[q.id]?.lead === item.id)
+      for (const link of item.guide?.connections || []) connect(q.topic, link)
     q.findings.push(item)
     q.topic.findings.push(item)
     q.field.findings.push(item)
   }
+  const neighbor = (edge) => ({
+    topic: topics[edge.topic],
+    question: questions[edge.question],
+    reason: edge.reason,
+  })
   for (const topic of values(topics)) {
     topic.path = data.paths?.[topic.id]
     topic.intro = topic.path?.introduction
@@ -132,6 +138,7 @@ export function catalog(data) {
       const node = topic.path?.questions[q.id]
       q.parent = questions[node?.builds_on]
       q.branches = (node?.branches || []).map((id) => questions[id])
+      q.neighbors = node?.related?.map(neighbor)
       const entry = data.knowledge?.[q.id]
       q.state =
         entry?.status || (q.findings.length === 1 ? 'answered' : q.findings.length ? 'multiple' : 'open')
@@ -140,11 +147,7 @@ export function catalog(data) {
     }
     topic.roots = topic.path?.roots.map((id) => questions[id]) || topic.questions
     topic.anchor = findings[topic.intro?.finding]
-    topic.neighbors = (topic.path?.related || []).map((edge) => ({
-      topic: topics[edge.topic],
-      question: questions[edge.question],
-      reason: edge.reason,
-    }))
+    topic.neighbors = (topic.path?.related || []).map(neighbor)
   }
   for (const item of [...values(fields), ...values(topics)]) {
     item.covered = item.questions.filter((q) => q.findings.length).length

@@ -93,3 +93,31 @@ class Reading(unittest.TestCase):
                 self.assertIn(link["question"], paths[target]["questions"])
                 self.assertIn(key, [e["topic"] for e in paths[target]["related"]])
         self.assertIn("clinical-trials/timing", [e["question"] for e in paths["aps"]["related"]])
+
+    def test_question_connections_follow_the_current_guide(self):
+        status = knowledge.index(self.data)
+        paths = reading.outlines(self.data, status)
+        for path in paths.values():
+            for qid, node in path["questions"].items():
+                guide = self.data["guides"].get(status[qid]["lead"])
+                if not guide:
+                    self.assertNotIn("related", node)
+                    continue
+                for link, edge in zip(guide["connections"], node["related"], strict=True):
+                    self.assertEqual(edge["reason"], link["reason"])
+                    self.assertEqual(edge["finding"], guide["id"])
+                    self.assertIn(edge["question"], paths[link["topic"]]["questions"])
+        chain = paths["timbuktu"]["questions"]
+        self.assertNotEqual(
+            chain["timbuktu/astronomy"]["related"], chain["timbuktu/commerce"]["related"]
+        )
+        status["timbuktu/commerce"].update(lead=None, status="contested", answer=None)
+        paths = reading.outlines(self.data, status)
+        self.assertNotIn("related", paths["timbuktu"]["questions"]["timbuktu/commerce"])
+        self.assertFalse(
+            any(
+                edge.get("finding") == "timbuktu-commercial-verse"
+                for path in paths.values()
+                for edge in path["related"]
+            )
+        )
