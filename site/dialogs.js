@@ -42,6 +42,26 @@ export async function copy(text, button) {
     }, 1900)
   } else toast('Link copied')
 }
+export async function copyCitation(text) {
+  const page = location.href
+  try {
+    await navigator.clipboard.writeText(text)
+    toast('Citation copied')
+  } catch {
+    if (page !== location.href || dialog.open) return
+    show(
+      'help-dialog',
+      heading('Copy citation') +
+        `<div class="dialog-content"><label for="citation">Select and copy the citation below.</label>
+          <textarea id="citation" readonly></textarea></div>`
+    )
+    const field = byId('citation')
+    field.value = text
+    field.focus()
+    field.select()
+  }
+}
+
 export function dismiss() {
   if (dialog.open) dialog.close()
 }

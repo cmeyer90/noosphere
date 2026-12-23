@@ -1,7 +1,7 @@
 import { catalog, repo, githubRows, escape as h, questionLookup } from './catalog.js'
 import { loadIcons } from './icons.js'
 import { libraryPage, libraryState, bindLibrary, filterLibrary } from './library.js'
-import { topicPage, questionPage, coveragePage, taskPage } from './reader.js'
+import { topicPage, questionPage, coveragePage, taskPage, citation } from './reader.js'
 import { tasksPage, filterTasks, activityPage, aboutPage, out } from './views.js'
 import {
   menu,
@@ -12,6 +12,7 @@ import {
   search,
   dismiss,
   copy,
+  copyCitation,
   toast,
 } from './dialogs.js'
 import { mountSignals } from './signal.js'
@@ -275,6 +276,13 @@ function act(command) {
   }
 }
 function follow(e) {
+  const cite = e.target.closest('[data-cite]')
+  if (cite) {
+    const f = view.record || view.question?.lead
+    const number = Number(cite.dataset.cite)
+    if (f?.references[number - 1]) copyCitation(citation(f, number))
+    return
+  }
   const button = e.target.closest('[data-do]')
   if (button) act(button.dataset.do)
   const target = e.target.closest('[data-jump]')?.dataset.jump
@@ -290,8 +298,8 @@ function follow(e) {
     return
   }
   if (href === location.hash) {
-    window.scrollTo(0, 0)
-    if (view.library) layout()
+    if (view.library || view.sources) layout()
+    else window.scrollTo(0, 0)
     return
   }
   const here = location.hash || '#library'

@@ -48,11 +48,50 @@ function connected(t, record) {
     'connections'
   )
 }
+function citationLink(f, number) {
+  return '#finding/' + f.id + '/sources/' + number
+}
+
+export function citation(f, number) {
+  const s = f.references[number - 1]
+  const guide = number > f.sources.length
+  const history = (guide && f.history.guide) || f.history
+  const group = guide ? 'guides' : 'findings'
+  const parts = [s.author + ' · ' + s.title, s.locator, s.url]
+  if (!history.local) {
+    const url = new URL(location.href)
+    url.search = ''
+    url.hash = citationLink(f, number)
+    parts.push('', guide ? 'Noosphere reader guide' : 'Noosphere finding', url.href)
+    if (/^[a-f0-9]{40}$/.test(history.sha))
+      parts.push(sourcePath('data/' + group + '/' + f.id + '.json', history.sha))
+  }
+  return parts.join('\n')
+}
+
+function sourceRow(f, s, i) {
+  const number = i + 1
+  const guide = number > f.sources.length
+  const local = ((guide && f.history.guide) || f.history).local
+  const link = local
+    ? ''
+    : `<a class="text-link" href="${citationLink(f, number)}" aria-label="Source link ${number}">${icon('link', 15)} Source link</a>`
+  return `<li id="source-${f.id}-${number}">
+    <span>${number}</span>${sourceCard(s)}
+    <div class="citation-actions">
+      <span>${guide ? 'Reader guide' : 'Finding'}${local ? ' · Local' : ''}</span>
+      <button class="text-link" data-cite="${number}" aria-label="Copy citation for source ${number}">${icon('copy', 15)} Copy citation</button>
+      ${link}
+      ${s.copy ? out(s.copy, 'Read the public copy', 'text-link reading-copy') : ''}
+    </div>
+  </li>`
+}
+
 function sources(f) {
   const refs = f.references
   return section(
     plural(refs.length, 'source'),
-    `<ol class="reader-sources">${refs.map((s, i) => `<li id="source-${f.id}-${i + 1}"><span>${i + 1}</span>${sourceCard(s)}${s.copy ? out(s.copy, 'Read the public copy', 'text-link reading-copy') : ''}</li>`).join('')}</ol>`,
+    `<ol class="reader-sources">${refs.map((s, i) => sourceRow(f, s, i)).join('')}</ol>`,
     'sources-' + f.id
   )
 }
