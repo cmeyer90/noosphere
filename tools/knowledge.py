@@ -119,6 +119,29 @@ def export(data):
 PAGES = "https://cmeyer90.github.io/noosphere/"
 
 
+def reading_leads(qid, path, data):
+    """For a gap, point back to the nearest available evidence or introduction."""
+    intro = path["introduction"]
+    nodes = path["questions"]
+    prior = nodes[qid]["builds_on"]
+    while prior:
+        if key := data["knowledge"][prior]["lead"]:
+            break
+        prior = nodes[prior]["builds_on"]
+    else:
+        if "source" in intro:
+            return [{"from": "introduction", "source": intro["source"]}]
+        key = intro.get("finding")
+        if not key:
+            return []
+    finding = data["findings"][key]
+    guide = data["guides"].get(key, {})
+    return [
+        {"from": prior or "introduction", "finding": key, "source": source}
+        for source in (finding["sources"] + guide.get("sources", []))[:3]
+    ]
+
+
 def write_topics(site, data, answers):
     """Write one navigable slice per topic from the same version as answers.json."""
     folder = site / "topics"
@@ -174,6 +197,7 @@ def write_topics(site, data, answers):
                     **row,
                     **node,
                     "related": neighbors(node),
+                    "reading_leads": reading_leads(qid, path, data) if not row["findings"] else [],
                     "url": PAGES + "#question/" + qid,
                 }
             )

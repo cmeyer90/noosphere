@@ -85,6 +85,8 @@ An empty review list can mean that a lookup was unavailable. Check `provenance.r
 
 If `review_lookup` is `partial`, the listed human approvals are still available. A review with `automation_lookup` set to `unavailable` is missing the result of the automated checks. Check that pull request directly before drawing conclusions about AI approval.
 
+For a question without findings, `reading_leads` in the single-topic download can suggest up to three passages from an earlier answer or the topic introduction. Each entry names its origin in `from` and supplies an exact `source`. Check the passages yourself. Their presence does not establish an answer. An empty list tells you only that the map provided no leads here.
+
 ## Reading order
 
 A topic introduces the subject. Its first questions lead to more specific problems. A branch suggests what to read first. It does not imply that the earlier question is settled or that one conclusion proves another. Neighboring topics keep their separate links and explanations.
