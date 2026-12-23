@@ -12,6 +12,7 @@ from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 from io import BytesIO
+from itertools import islice
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -353,6 +354,37 @@ def download(packet, folder):
         (folder / f"source-{i}").write_bytes(raw)
 
 
+SUITE = re.compile(
+    r"https://www\.unicode\.org/Public/([0-9]+\.[0-9]+\.[0-9]+)/ucd/NormalizationTest\.txt"
+)
+ROW_ERROR = "Check the Unicode test version, cited line, input and both output sequences."
+
+
+def normalization_row(raw, version, locator, recipe):
+    lines = re.findall(r"\bline ([1-9][0-9]{0,5})\b", locator, re.I)
+    check(len(lines) == 1, ROW_ERROR)
+    title = f"# NormalizationTest-{version}.txt"
+    header = raw[:3000].decode(errors="replace").splitlines()
+    columns = "source; NFC; NFD; NFKC; NFKD"
+    check(
+        header and header[0] == title and any(s.strip("# ") == columns for s in header), ROW_ERROR
+    )
+    row = next(islice(BytesIO(raw), int(lines[0]) - 1, None), b"")
+    check(len(row) <= 2048, ROW_ERROR)
+    values = row.partition(b"#")[0].decode(errors="replace").strip().split(";")
+    check(len(values) == 6 and not values[-1], ROW_ERROR)
+    first = [" ".join("U+" + n for n in cell.split()) for cell in values[:3]]
+    check(
+        recipe["input"] in first and first[1:] == [recipe["result"][k] for k in ("NFC", "NFD")],
+        ROW_ERROR,
+    )
+    try:
+        records.normalization(recipe | dict(input=first[0]))
+    except records.Invalid as error:
+        raise Hold(ROW_ERROR) from error
+    return [title, columns, ";".join(values[:3])]
+
+
 def excerpts(packet, folder):
     if (
         packet.get("lane") == "research"
@@ -371,13 +403,20 @@ def excerpts(packet, folder):
         section = readable(raw, ref)
         documents.append(section)
         budget = 6500 // len(packet["references"])
-        if TRIAL.fullmatch(address(reading_copy(ref["url"]))):
+        recipe = packet["submission"].get("finding", {}).get("check", {})
+        suite = SUITE.fullmatch(ref["url"])
+        vector = suite and recipe.get("operation") == "unicode-normalization"
+        if vector:
+            spans = normalization_row(raw, suite[1], ref["locator"], recipe)
+        elif TRIAL.fullmatch(address(reading_copy(ref["url"]))):
             # Keep all primary outcomes and time frames together, or hold the review.
             check(len(section) <= budget, "Registered outcomes exceed the evidence budget.")
             spans = [section]
         else:
             spans = passages(section, packet["submission"], ref, budget)
         item = {"reference": i, "passages": spans}
+        if vector:
+            item["normalization"] = records.normalization(recipe)
         width = min(700, 3000 // len(packet["references"]))
         extra = counterpassage(section, spans, packet["submission"], width)
         if extra:
