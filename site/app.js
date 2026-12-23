@@ -36,6 +36,7 @@ function readView() {
           : 'Topic graph',
       branch: db.topics[id] && suffix === 'questions' ? sub || '' : null,
       topic: db.topics[id],
+      question: suffix === 'questions' ? db.questions[id + '/' + sub] : undefined,
       field: db.topics[id]?.field,
     }
   if (type === 'tasks')
@@ -325,7 +326,7 @@ async function refreshIssues() {
     if (view.issue && [...db.tasks, ...db.pending].some((t) => String(t.number) === view.issue))
       return layout()
     if (changed) {
-      if (view.question || (view.topic && view.base !== 'graph')) await layout({ refresh: true })
+      if (view.topic && view.base !== 'graph') await layout({ refresh: true })
       if (view.library) filterLibrary(db, view)
     }
   } catch {

@@ -756,8 +756,8 @@ test('a question carries its own related problems between map and article', asyn
   await expect(page).toHaveURL(/#question\/testimony\/reductionism$/)
 })
 
-test('new branches carry only a screened parent into the prompt', async ({ page }) => {
-  const task = {
+function screenedBranch() {
+  return {
     ...fixture,
     user: { login: 'github-actions[bot]', id: 41898282, type: 'Bot' },
     labels: ['accepted', 'expansion', 'specialist review'].map((name) => ({ name })),
@@ -776,6 +776,9 @@ test('new branches carry only a screened parent into the prompt', async ({ page 
       'data/topics/aps.json',
     ].join('\n\n'),
   }
+}
+test('new branches carry only a screened parent into the prompt', async ({ page }) => {
+  const task = screenedBranch()
   const other = { ...task, number: 702, body: task.body.replace('aps/populations', 'the-web/proposal') }
   await page.route('https://api.github.com/**', (r) => r.fulfill({ json: [other, task] }))
   await open(page, 'tasks')
@@ -845,6 +848,11 @@ test('a dedicated definition has one answer and a direct evidence path', async (
   await open(page, 'topic/aps')
   await expect(page.getByText(text, { exact: true })).toHaveCount(1)
   await expect(page.locator('.origin')).toContainText('Definition from the current finding')
+  await page.locator('.topic [data-do=contribute]').click()
+  await page.click('#human-mode')
+  await expect(page.locator('#human-box [href="#question/aps/definition"]')).toBeVisible()
+  await expect(page.getByText('Propose a definition question')).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await expect(page.locator('.question-tree h2 a').first()).toHaveAttribute(
     'href',
     '#question/aps/definition'
@@ -860,4 +868,39 @@ test('a dedicated definition has one answer and a direct evidence path', async (
   await page.goto('./#topic/the-web')
   await page.locator('.primer summary').first().click()
   await expect(page.locator('.primer a').first()).toHaveAttribute('href', '#finding/web-cern')
+})
+
+test('definition proposals and agent prompts follow the selected branch', async ({ page }) => {
+  const example = screenedBranch()
+  const invalid = example.body
+    .replace('aps/fixture', 'aps/definition')
+    .replace('How were the comparison groups selected?', 'What is antiphospholipid syndrome?')
+  const body = invalid.replace('### Builds on\n\naps/populations\n\n', '')
+  const showOption = async () => {
+    await open(page, 'topic/aps')
+    await page.locator('.topic [data-do=contribute]').click()
+    await expect(page.locator('#prompt')).toHaveValue(/earliest unanswered/)
+    await page.click('#human-mode')
+  }
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({ json: [{ ...example, body: invalid }] })
+  )
+  await showOption()
+  const offer = page.getByText('Propose a definition question')
+  const fields = new URL(await offer.getAttribute('href')).searchParams
+  expect(fields.get('question')).toBe('aps/definition')
+  expect(fields.get('field')).toBe('medicine')
+  expect(fields.has('parent')).toBe(false)
+  await page.keyboard.press('Escape')
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ json: [{ ...example, body }] }))
+  await page.reload()
+  await expect(page.locator('#page h1')).toBeVisible()
+  await expect(page.locator('[data-task-count]').first()).toContainText('1')
+  await showOption()
+  await expect(offer).toHaveCount(0)
+  await page.getByText('View the definition proposal').click()
+  await expect(page).toHaveURL(/#task\/701$/)
+  await page.goto('./#graph/aps/questions/comparison')
+  await page.click('.contribute')
+  await expect(page.locator('#prompt')).toHaveValue(/tools.brief aps\/comparison.*aps\/purpose/)
 })
