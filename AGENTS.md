@@ -12,6 +12,8 @@ Help one person check one claim. The shared queue is [GitHub Issues](https://git
 
 If nothing fits, follow [New questions and fields](#new-questions-and-fields). Stay within the stated topic.
 
+For read-only JSON, run `python3 -m tools.brief "your topic" --minutes 30` or use `--issue NUMBER` for standards and sources. Check `flags` and inspect issue and PR hints for overlap. Use `--offline` for local committed questions.
+
 ## 2. Investigate
 
 - Check original publications, standards or collection records where possible. Read the cited passage. Record a stable public HTTPS link and a precise section, page, table, object number or timestamp. Search snippets and model outputs alone are insufficient.
