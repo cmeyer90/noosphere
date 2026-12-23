@@ -27,6 +27,11 @@
     {
       "id": "aps/definition",
       "text": "What is antiphospholipid syndrome (APS)?"
+    },
+    {
+      "id": "aps/features",
+      "text": "In descriptions of antiphospholipid syndrome, how does a clinical feature such as a blood clot differ from a laboratory finding about antibodies?",
+      "builds_on": "aps/definition"
     }
   ],
   "links": [
