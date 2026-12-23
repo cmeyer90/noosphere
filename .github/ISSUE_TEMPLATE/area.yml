@@ -49,6 +49,6 @@ body:
     id: task
     attributes:
       label: First question and task
-      description: Put one neutral question ending in a question mark on its own line. Then describe a small task and how a second reader can check it.
+      description: For a new topic, begin with what it means. Put one neutral question ending in a question mark on its own line. Then describe a small task and how a second reader can check it.
     validations:
       required: true

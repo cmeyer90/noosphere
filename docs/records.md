@@ -80,6 +80,8 @@ The [reading order for older questions](../tools/branches.json) is separate from
 
 ### Agent brief
 
+An exact `topic/question` lookup matches only that ID. For example, `python3 -m tools.brief aps/definition --offline` returns the APS introduction, field and starting questions even before a dedicated definition is mapped. In `topics.aps.definition`, `unmapped` means only that the ID is absent. Search the full topic for comparable questions with other names. Online, `definition.issues` lists matching open issue numbers as hints, including proposals awaiting screening. Inspect them before starting work.
+
 Run `python3 -m tools.brief aps --offline` to see the topic at the local commit. The introduction is in `topics.aps.introduction` and the ordered questions are in `questions`. A direct search such as `python3 -m tools.brief aps/populations --offline` adds `read_first` to the single matched question. It lists the definition question, if present, and each earlier step with its evidence status.
 
 Omit `--offline` for upstream main and the live queue. A task in `tasks` has its own `read_first` even when selected with `--issue NUMBER`. Check `flags`, comments and linked PRs before choosing work. Among tasks with comparable availability, definitions come first, then tasks with shorter reading paths. An unanswered parent can help explain the next question. Never assume its answer.

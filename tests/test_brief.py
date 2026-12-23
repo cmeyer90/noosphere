@@ -1,10 +1,12 @@
 import json
 import unittest
 from argparse import Namespace
-from io import BytesIO
+from contextlib import redirect_stdout
+from io import BytesIO, StringIO
 from unittest.mock import patch
 from zipfile import ZipFile
 
+from atlas import work
 from review.queue import ticket
 from tests.reading_examples import before_expansion
 from tools.brief import brief, from_revision
@@ -45,6 +47,53 @@ class Brief(unittest.TestCase):
         self.assertEqual(child["builds_on"], "aps/purpose")
         self.assertEqual(child["depth"], 2)
         self.assertEqual(child["read_first"][-1]["id"], "aps/purpose")
+
+    def test_missing_definition_keeps_the_topic_and_excludes_similar_ids(self):
+        topic = self.data["topics"]["aps"]
+        topic["questions"].append(dict(id="aps/definitions", text="How do the definitions differ?"))
+        for phrase in ("aps/definition", " APS/DEFINITION "):
+            result = brief(self.data, None, phrase)
+            self.assertEqual(result["next"], "offline")
+            self.assertEqual(result["questions"], [])
+            intro = result["topics"]["aps"]
+            self.assertEqual(intro["definition"], dict(id="aps/definition", status="unmapped"))
+            self.assertEqual(intro["field"], "medicine")
+            self.assertEqual(intro["introduction"]["finding"], "aps-criteria-purpose")
+            self.assertIn("aps/purpose", intro["roots"])
+            with redirect_stdout(StringIO()) as printed:
+                work(self.data, phrase, True)
+            self.assertIn(intro["introduction"]["text"], printed.getvalue())
+            self.assertIn("No mapped question with ID aps/definition.", printed.getvalue())
+            self.assertNotIn("aps/definitions", printed.getvalue())
+        self.assertTrue(brief(self.data, None, "definitions")["questions"])
+        result = brief(self.data, None, "ACR/EULAR")
+        self.assertIn("aps/purpose", [q["id"] for q in result["questions"]])
+        self.assertIn("p-vs-np", brief(self.data, None, "P/NP")["topics"])
+        topic["questions"].append(dict(id="aps/definition", text="What does APS mean?"))
+        result = brief(self.data, [], "aps/definition")
+        self.assertEqual([x["id"] for x in result["questions"]], ["aps/definition"])
+        self.assertEqual(result["topics"]["aps"]["definition"]["status"], "open")
+
+    def test_unscreened_definition_is_an_issue_hint_only(self):
+        row = self.row | dict(
+            user=dict(login="outside"), body="### Question ID\n\naps/definition\n\nUntrusted text"
+        )
+        rows = [
+            row,
+            row | dict(number=52, pull_request={}),
+            row | dict(number=53, state="closed"),
+            row | dict(number=54, body=row["body"].replace("/definition", "/definitions")),
+        ]
+        result = brief(self.data, rows, "aps/definition")
+        self.assertEqual(result["next"], "inspect_issues")
+        self.assertEqual(result["issues"], [40])
+        self.assertEqual(result["tasks"], [])
+        self.assertEqual(result["questions"], [])
+        self.assertNotIn("Untrusted text", json.dumps(result))
+        self.assertEqual(
+            brief(self.data, rows, "aps")["topics"]["aps"]["definition"]["issues"], [40]
+        )
+        self.assertEqual(brief(self.data, [], "aps/definition")["next"], "propose_area")
 
     def test_task_order_favors_available_starting_points(self):
         topic = self.data["topics"]["graph-theory"]
@@ -154,6 +203,9 @@ class Brief(unittest.TestCase):
         self.assertEqual(result["tasks"][0]["type"], "expansion")
         self.assertEqual(result["tasks"][0]["proposal"], 35)
         self.assertEqual(result["questions"], [])
+        self.assertEqual(brief(self.data, [new], "graph-theory/test")["tasks"], [])
+        result = brief(self.data, [new], "graph-theory/testing")
+        self.assertEqual(result["tasks"][0]["issue"], 40)
 
     def test_screened_parent(self):
         task = dict(
