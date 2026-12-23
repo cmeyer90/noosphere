@@ -74,17 +74,25 @@ function record(f) {
     '&question=' +
     encodeURIComponent(f.question.id)
   const run = f.history.reviews.find((item) => item.automation)?.automation
-  const receipt = f.reviewed
-    ? out(repo + '/pull/' + f.reviewed.pr, 'Reviewed in PR #' + f.reviewed.pr)
-    : f.aiReviewed
-      ? 'No human approval recorded.'
-      : f.issue
-        ? 'No confirmed approval on this revision.'
-        : 'Part of the initial collection. No independent approval recorded.'
+  const receipt = f.history.local
+    ? 'Local copy. Previous approvals do not cover this change.'
+    : f.reviewed
+      ? out(repo + '/pull/' + f.reviewed.pr, 'Reviewed in PR #' + f.reviewed.pr)
+      : f.aiReviewed
+        ? 'No human approval recorded.'
+        : f.issue
+          ? 'No confirmed approval on this revision.'
+          : 'Part of the initial collection. No independent approval recorded.'
   const bot = f.aiReviewed
     ? out(repo + '/pull/' + f.aiReviewed.pr, 'AI approved in PR #' + f.aiReviewed.pr)
     : ''
   const guide = f.history.guide
+  const file = (path, label, entry) =>
+    entry.local
+      ? path === 'findings'
+        ? 'Local finding'
+        : 'Local reader guide'
+      : out(sourcePath('data/' + path + '/' + f.id + '.json', entry.sha), label)
   const guideReview = guide?.reviews.find((item) => item.automation || item.reviewers?.length)
   const guideLink = guideReview
     ? out(
@@ -100,8 +108,8 @@ function record(f) {
   ${guideLink ? `<dt>Guide revision</dt><dd>${guideLink} for the current explanation.</dd>` : ''}
   <dt>Permanent ID</dt><dd><code>${h(f.id)}</code></dd></dl>
   <div class="more-links">
-  ${out(sourcePath('data/findings/' + f.id + '.json'), 'Original finding')}
-  ${f.guide ? out(sourcePath('data/guides/' + f.id + '.json'), 'Reader guide') : ''}
+  ${file('findings', 'Original finding', f.history)}
+  ${f.guide ? file('guides', 'Reader guide', guide || f.history) : ''}
   ${f.issue ? out(repo + '/issues/' + f.issue, 'Task #' + f.issue) : ''}
   ${f.history.sha ? out(repo + '/commit/' + f.history.sha, 'Publication commit') : ''}</div></details>
   <div class="more-links recheck">${out(verification, 'Recheck this finding')}${out(dispute, 'Challenge finding')}</div>`

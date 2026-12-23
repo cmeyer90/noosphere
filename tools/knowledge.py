@@ -1,5 +1,6 @@
 """Generate a traceable reading index from findings. Never infer consensus."""
 
+import re
 from collections import defaultdict
 
 from .github import REPO
@@ -59,6 +60,13 @@ def index(data):
     return rows
 
 
+def permalink(group, key, history):
+    sha = history.get("sha", "")
+    if not history.get("local") and isinstance(sha, str) and re.fullmatch("[0-9a-f]{40}", sha):
+        return f"https://github.com/{REPO}/blob/{sha}/data/{group}/{key}.json"
+    return None
+
+
 def export(data):
     """A self-contained JSON view for readers and agents, generated with Pages."""
     entries = []
@@ -68,12 +76,18 @@ def export(data):
             records = []
             for key in entry["findings"]:
                 f = data["findings"][key]
+                guide = data["guides"].get(key)
+                history = data["github"]["provenance"].get(key, {})
                 records.append(
                     {
                         **f,
-                        "guide": data["guides"].get(key),
+                        "guide": guide,
                         "provenance": data["github"]["provenance"].get(key),
                         "url": f"https://github.com/{REPO}/blob/main/data/findings/{key}.json",
+                        "permalink": permalink("findings", key, history),
+                        "guide_permalink": permalink("guides", key, history.get("guide", history))
+                        if guide
+                        else None,
                     }
                 )
             entries.append(
@@ -89,6 +103,7 @@ def export(data):
     return {
         "format": "noosphere-answers-1",
         "revision": data["github"]["commits"][0]["sha"],
+        "local_changes": data["github"].get("local_changes", False),
         "about": "AI approval and human reviewers appear separately in each finding’s provenance. Open, contested, inconclusive and multiple-result questions have no single answer.",
         "reading_copies": data.get("reading_copies", {}),
         "paths": data.get("paths", {}),

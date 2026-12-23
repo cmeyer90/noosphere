@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from .changes import git
+from .changes import diff, git
 from .records import SLUG, require
 
 REPO = "cmeyer90/noosphere"
@@ -333,6 +333,27 @@ def provenance(live):
     return results
 
 
+def mark_local(info, paths):
+    """Never present an old commit's approval as covering an unpublished edit."""
+    for path in paths:
+        if not path.startswith(("data/", "sources/", "tools/")):
+            continue
+        info["local_changes"] = True
+        match = re.fullmatch(rf"data/(findings|guides)/({SLUG})\.json", path)
+        if not match:
+            continue
+        kind, key = match.groups()
+        history = info["provenance"].setdefault(key, {"reviews": []})
+        if kind == "guides":
+            history["guide"] = {"local": True, "reviews": []}
+        else:
+            # An unchanged guide can share the original finding's commit.
+            if "guide" not in history and history.get("sha"):
+                history["guide"] = dict(history)
+            history.pop("sha", None)
+            history.update(local=True, reviews=[])
+
+
 def snapshot(live=False):
     commits = git("log", "--first-parent", "-24", "--format=%H%x00%cI%x00%s").decode()
     changes = [
@@ -342,6 +363,7 @@ def snapshot(live=False):
     info = dict(
         repo=REPO, commits=changes, tasks=[], activity=[], fetched=None, provenance=provenance(live)
     )
+    mark_local(info, diff("HEAD"))
     if live:
         info["tasks"] = list(open_work())
         info["activity"] = [trim_issue(x) for x in request(ACTIVITY) if owned(x)]

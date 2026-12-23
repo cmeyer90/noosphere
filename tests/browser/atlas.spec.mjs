@@ -539,6 +539,14 @@ test('a bot approval links the exact review without crediting a person', async (
   await page.locator('.record summary').click()
   await expect(page.locator('.record a[href$="/pull/502"]')).toContainText('AI approved')
   await expect(page.locator('.record a[href$="/pull/503"]')).toContainText('AI approved')
+  await expect(page.locator('.record a[href*="/data/findings/"]')).toHaveAttribute(
+    'href',
+    /\/blob\/a{40}\/data\/findings\/gw150914-detection\.json$/
+  )
+  await expect(page.locator('.record a[href*="/data/guides/"]')).toHaveAttribute(
+    'href',
+    /\/blob\/b{40}\/data\/guides\/gw150914-detection\.json$/
+  )
   await expect(page.locator('.record')).toContainText('No human approval recorded')
   await expect(page.locator('.record')).not.toContainText('Reviewed in PR')
   await page.goto('./#coverage')
