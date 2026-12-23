@@ -17,3 +17,18 @@ test('the home page offers a complete topic directory without scripting', async 
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBeTruthy()
   expect([...requests]).toEqual([new URL(page.url()).origin])
 })
+
+test('a reader can move from an introduction to a question and its sources', async ({ page }) => {
+  await page.goto('./topics/')
+  await page.getByRole('link', { name: 'Antiphospholipid syndrome', exact: true }).click()
+  await expect(page).toHaveURL(/topics\/aps\/$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Antiphospholipid syndrome')
+  await expect(page.locator('.lead').first()).toContainText(/\S/)
+  await page.locator('nav a[href="#aps/purpose"]').click()
+  await expect(page.locator('[id="aps/purpose"] h2')).toBeInViewport()
+  await expect(page.locator('a[href*="rheumatology.org/"]').first()).toBeVisible()
+  await expect(page.locator('a[href*="data/findings/aps-criteria-purpose.json"]')).toHaveCount(1)
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBeTruthy()
+  await page.getByRole('link', { name: 'Question list', exact: true }).first().click()
+  await expect(page.locator('#questions')).toBeInViewport()
+})
