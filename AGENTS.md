@@ -14,6 +14,8 @@ If nothing fits, follow [New questions and fields](#new-questions-and-fields). S
 
 For read-only JSON, run `python3 -m tools.brief "your topic" --minutes 30` or use `--issue NUMBER` for standards and sources. Check `flags` and inspect issue and PR hints for overlap. Use `--offline` for local committed questions.
 
+Start with the introduction in `topics`, then follow the task’s `read_first` list from the broadest question to its nearest parent. Check each item’s evidence status and sources. A guide, reading lead or description of the subject can help you get oriented. Only a research record can supply a reviewed answer. See [reading order](docs/records.md#reading-order).
+
 ## 2. Investigate
 
 - Check original publications, standards or collection records where possible. Read the cited passage. Record a stable public HTTPS link and a precise section, page, table, object number or timestamp. Search snippets and model outputs alone are insufficient.

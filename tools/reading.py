@@ -1,15 +1,17 @@
 """Suggested reading order. A connection never establishes the truth of either answer."""
 
-from pathlib import Path
-
-from .records import keys, parse, require, slug, string
+from .records import ROOT, keys, parse, require, slug, string
 from .references import registration
+
+
+def local_file(path):
+    return (ROOT / path).read_bytes()
 
 
 def paths(topics, branches=None):
     """Place each question once. Preserve sibling order, regardless of evidence status."""
     if branches is None:
-        branches = parse(Path(__file__).with_name("branches.json").read_bytes())
+        branches = parse(local_file("tools/branches.json"))
     entries = {q["id"]: q for topic in topics.values() for q in topic["questions"]}
     require(branches.keys() <= entries.keys(), "reading path refers to a missing question")
     nodes = {}
@@ -52,11 +54,11 @@ def paths(topics, branches=None):
     return result
 
 
-def outlines(data, knowledge):
+def outlines(data, knowledge, read=local_file):
     """Attach an attributed introduction without adding to the evidence count."""
     topics = data["topics"]
-    result = paths(topics)
-    notes = parse(Path(__file__).with_name("introductions.json").read_bytes())
+    result = paths(topics, parse(read("tools/branches.json")))
+    notes = parse(read("tools/introductions.json"))
     require(notes.keys() <= topics.keys(), "introduction has no topic")
     for key, topic in topics.items():
         note = notes.get(key, {"text": topic["summary"]})
@@ -92,8 +94,8 @@ def outlines(data, knowledge):
                 intro = dict(kind="scope", text=topic["summary"])
         elif "registration" in note:
             name = slug(note["registration"])
-            source = Path(__file__).parents[1] / "sources" / (name + ".json")
-            intro.update(kind="lead", source=registration(parse(source.read_bytes()))["source"])
+            source = registration(parse(read(f"sources/{name}.json")))
+            intro.update(kind="lead", source=source["source"])
         result[key]["introduction"] = intro
 
     # A link from a current guide identifies a particular problem at its end.
