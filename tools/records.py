@@ -186,9 +186,14 @@ def guide(item, finding, topics):
         string(term["meaning"], "definition", 10, 450)
     linked = {finding["question"].split("/")[0]}
     for connection in array(item["connections"], "connections", 1, 10):
-        keys(connection, "topic reason")
+        keys(connection, "topic reason", "question")
         topic = slug(connection["topic"], "topic")
         require(topic in topics and topic not in linked, "unknown, self or duplicate connection")
+        if "question" in connection:
+            require(
+                any(q["id"] == connection["question"] for q in topics[topic]["questions"]),
+                "related question must belong to the named topic",
+            )
         string(connection["reason"], "connection", 25, 440)
         linked.add(topic)
 

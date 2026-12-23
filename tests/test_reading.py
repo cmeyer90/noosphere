@@ -118,16 +118,40 @@ class Reading(unittest.TestCase):
                 self.assertIn(key, [e["topic"] for e in paths[target]["related"]])
         self.assertIn("clinical-trials", [e["topic"] for e in paths["aps"]["related"]])
 
+    def test_named_connection_to_an_open_problem_and_back(self):
+        data = before_expansion()
+        fid = "aps-criteria-purpose"
+        target = "graph-theory/open-walk"
+        edge = dict(
+            topic="graph-theory",
+            question=target,
+            reason="An example link to a specific problem in another field.",
+        )
+        data["guides"][fid]["connections"] = [edge]
+        status = knowledge.index(data)
+        paths = reading.outlines(records.validate(data), status)
+        forward = paths["aps"]["questions"]["aps/purpose"]["related"]
+        self.assertIn(dict(edge, direct=True, finding=fid), forward)
+        reverse = paths["graph-theory"]["questions"][target]["related"]
+        self.assertEqual(reverse[0]["question"], "aps/purpose")
+        self.assertTrue(reverse[0]["incoming"])
+        self.assertEqual(reverse[0]["finding"], fid)
+        self.assertIsNone(status[target]["lead"])
+        status["aps/purpose"]["lead"] = None
+        updated = reading.outlines(data, status)
+        self.assertNotIn("related", updated["graph-theory"]["questions"][target])
+
     def test_question_connections_follow_the_current_guide(self):
         status = knowledge.index(self.data)
         paths = reading.outlines(self.data, status)
         for path in paths.values():
             for qid, node in path["questions"].items():
                 guide = self.data["guides"].get(status[qid]["lead"])
+                forward = [e for e in node.get("related", []) if not e.get("incoming")]
                 if not guide:
-                    self.assertNotIn("related", node)
+                    self.assertFalse(forward)
                     continue
-                for link, edge in zip(guide["connections"], node["related"], strict=True):
+                for link, edge in zip(guide["connections"], forward, strict=True):
                     self.assertEqual(edge["reason"], link["reason"])
                     self.assertEqual(edge["finding"], guide["id"])
                     self.assertIn(edge["question"], paths[link["topic"]]["questions"])
@@ -137,7 +161,8 @@ class Reading(unittest.TestCase):
         )
         status["timbuktu/commerce"].update(lead=None, status="contested", answer=None)
         paths = reading.outlines(self.data, status)
-        self.assertNotIn("related", paths["timbuktu"]["questions"]["timbuktu/commerce"])
+        remaining = paths["timbuktu"]["questions"]["timbuktu/commerce"].get("related", [])
+        self.assertTrue(all(e.get("incoming") for e in remaining))
         self.assertFalse(
             any(
                 edge.get("finding") == "timbuktu-commercial-verse"

@@ -103,6 +103,7 @@ def outlines(data, knowledge, read=local_file):
     # explanation on each edge, even when two guides link the same topics.
     incoming = {key: {} for key in topics}
     links = {}
+    backlinks = []
     for key, path in result.items():
         for qid in path["questions"]:
             anchor = knowledge[qid]["lead"]
@@ -111,11 +112,14 @@ def outlines(data, knowledge, read=local_file):
                 continue
             links[qid] = guide["connections"]
             for link in links[qid]:
-                incoming[link["topic"]].setdefault(
-                    key, dict(topic=key, question=qid, reason=link["reason"], finding=anchor)
-                )
+                reverse = dict(topic=key, question=qid, reason=link["reason"], finding=anchor)
+                incoming[link["topic"]].setdefault(key, reverse)
+                if "question" in link:
+                    backlinks.append((link["topic"], link["question"], reverse))
 
     def destination(key, link):
+        if "question" in link:
+            return dict(link, direct=True)
         target = link["topic"]
         reciprocal = incoming[key].get(target)
         question = reciprocal["question"] if reciprocal else result[target]["roots"][0]
@@ -142,4 +146,11 @@ def outlines(data, knowledge, read=local_file):
             edges[link["topic"]].setdefault(key, destination(link["topic"], back))
     for key, neighbors in edges.items():
         result[key]["related"] = list(neighbors.values())
+    # A question may have no guide of its own. A named link to it still has
+    # an identifiable source, even when the reader follows it in reverse.
+    for topic, qid, edge in backlinks:
+        node = result[topic]["questions"][qid]
+        adjacent = node.setdefault("related", [])
+        if not any(e["question"] == edge["question"] for e in adjacent):
+            adjacent.append(dict(edge, direct=True, incoming=True))
     return result

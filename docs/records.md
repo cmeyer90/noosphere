@@ -55,7 +55,7 @@ Every new finding comes with a JSON file of the same name under `data/guides/`. 
 | `background` | What the subject is, including a helpful example or definition |
 | `why` | Why a reader would care and which inference the answer makes possible |
 | `evidence` | How to read the source, reconstruct the reasoning or check the numbers |
-| `connections` | One to ten objects with an existing `topic` ID and a precise `reason`. Name what a reader learns by following each connection |
+| `connections` | One to ten objects with an existing `topic` ID and a precise `reason`. To link to one problem there, add its full `question` ID. Explain what the reader gains by following the link |
 | `sources` | Optional additional sources for new factual context, using the finding format |
 | `terms` | Optional objects with `term` and `meaning` |
 | `sections` | Optional objects with `heading`, `text` and `cite`. Each citation number starts at 1, counting finding sources first and additional guide sources next |
@@ -96,7 +96,19 @@ A topic can have an introduction even if every research question is still open. 
 
 ### Related problems
 
-Look for `related` on the selected question in a path. If it has no current guide, use the topic’s `related` links. An edge gives the neighboring topic, a suggested question there and the original explanation of the connection. The optional `finding` identifies the guide that supplied the explanation. A guide points to a topic, so the destination question is a reading suggestion. The first current guide that links back is preferred. Otherwise the route starts at the neighboring topic’s first question. Always check the evidence for that question separately.
+When you know the specific problem, a guide can link to a question even if it has no answer. For example, a guide about choosing study populations could include this connection.
+
+```json
+{
+  "topic": "clinical-trials",
+  "question": "clinical-trials/timing",
+  "reason": "Check when the trial was registered to see whether readers can look up the planned population before recruitment."
+}
+```
+
+The question must belong to the named topic. Review uses its wording from the atlas. A current guide creates a `direct` link in its question’s path. If the destination has no link back, the map adds a return link marked `incoming`. The destination can be open. The link never supplies evidence for the answer.
+
+Look for `related` on the selected question in a path. If absent, use the topic’s `related` links. Each link includes the neighboring topic, a question and the original explanation. The optional `finding` identifies the guide that supplied the explanation. For links that name only a topic, the question is a reading suggestion. The first current guide that links back is preferred. Otherwise the route starts at the neighboring topic’s first question. Always check the evidence for that question separately.
 
 ### Add a branch
 

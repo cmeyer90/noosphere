@@ -212,6 +212,16 @@ def file_rules(items, trusted=False):
     check(total <= MAX_BYTES, TOO_LARGE)
 
 
+def related_topic(topics, edge):
+    """Resolve the exact wording of a linked question from the atlas."""
+    topic = topics[edge["topic"]]
+    result = dict(title=topic["title"], summary=topic["summary"])
+    if "question" in edge:
+        target = next(q for q in topic["questions"] if q["id"] == edge["question"])
+        result["question"] = dict(id=target["id"], text=target["text"])
+    return result
+
+
 def source_record(before, after, which, category):
     finding = after["findings"][which]
     guide = after["guides"][which]
@@ -256,13 +266,7 @@ def source_record(before, after, which, category):
         "field_standard": after["fields"][topic["field"]]["standard"],
         "finding": finding,
         "reader_guide": guide,
-        "related_topics": [
-            {
-                "title": after["topics"][edge["topic"]]["title"],
-                "summary": after["topics"][edge["topic"]]["summary"],
-            }
-            for edge in guide["connections"]
-        ],
+        "related_topics": [related_topic(after["topics"], e) for e in guide["connections"]],
         "previous_claims": [
             {k: x[k] for k in ("id", "kind", "claim")}
             for x in sorted(existing, key=lambda x: x["id"] != finding.get("responds_to"))[

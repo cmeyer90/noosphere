@@ -224,6 +224,9 @@ def questions(packet, evidence):
             evidence and len(evidence) == len(packet["references"]), "Incomplete source coverage."
         )
         guide = {k: v for k, v in change["reader_guide"].items() if k != "connections"}
+        named = [
+            edge for edge in change["reader_guide"].get("connections", []) if "question" in edge
+        ]
         # Keep the PR narrative out of this check.
         objection = {
             "question": change["question"]["text"],
@@ -274,6 +277,12 @@ def questions(packet, evidence):
         )
         compare_parties(change, evidence)
         instruction = SUPPORT
+        if named:
+            support["links_to_questions"] = named
+            instruction += (
+                " Check factual assertions in link explanations too. A linked question supplies "
+                "no evidence for its answer. A suggested comparison can be a reading exercise."
+            )
         if change["finding"].get("responds_to"):
             support["prior_claims_for_comparison_only"] = change["previous_claims"]
             instruction += (
@@ -318,7 +327,14 @@ def questions(packet, evidence):
         return
     else:
         yield "Reference integrity", BOUNDARY, SCOPE, data
-    yield "Quality and connections", GRAPH, QUALITY, change
+    graph = GRAPH
+    if any("question" in item for item in change.get("related_topics", [])):
+        graph += (
+            " For each link naming a question, compare the reason with that exact question in "
+            "related_topics. A shared field or a match to the broader topic alone is insufficient. "
+            "Choose UNRELATED if the reason fails to connect the two specific problems."
+        )
+    yield "Quality and connections", graph, QUALITY, change
 
 
 def review(packet, evidence, predict):
