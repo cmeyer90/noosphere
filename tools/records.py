@@ -231,7 +231,7 @@ def validate(groups):
                 string(a, "alias", 1, 100)
             require(len(set(aliases)) == len(aliases), f"repeated alias in {sid}")
             for q in array(t["questions"], "questions", 1, 64):
-                keys(q, "id text", "check")
+                keys(q, "id text", "check builds_on")
                 qid = string(q["id"], "question id", 3, 146)
                 require(qid.startswith(sid + "/"), f"question id must start with {sid}/")
                 slug(qid.split("/", 1)[1], "question suffix")
@@ -239,6 +239,12 @@ def validate(groups):
                 require(
                     qid not in questions and key and key not in prompts, f"duplicate question {qid}"
                 )
+                if "builds_on" in q:
+                    parent = string(q["builds_on"], "parent question", 3, 146)
+                    require(
+                        parent.startswith(sid + "/") and parent in questions,
+                        "builds_on must name an earlier question in this topic",
+                    )
                 if "check" in q:
                     calculation(q["check"], recipe=True)
                 questions[qid] = q

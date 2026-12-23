@@ -25,6 +25,12 @@ body:
       placeholder: trial-outcomes/registration
     validations:
       required: true
+  - type: input
+    id: parent
+    attributes:
+      label: Builds on
+      description: For a follow-up, enter the existing question ID in this topic and explain the connection below. Leave blank for a new starting point.
+      placeholder: graph-theory/bridges
   - type: textarea
     id: coverage
     attributes:

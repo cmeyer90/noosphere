@@ -87,3 +87,19 @@ Each path has an `introduction`. The short editorial explanations in [introducti
 - `answer` uses the current answer to a dedicated `topic/definition` question. Propose this question through the normal expansion process. If it later has competing or inconclusive findings, readers see the scope and can inspect those findings.
 
 A topic can have an introduction even if every research question is still open. The `kind` field distinguishes these cases for software using the export.
+
+### Add a branch
+
+An expansion can add a follow-up question under an existing question in the same topic. Put the earlier question ID in **Builds on** in the area proposal. Explain what becomes possible after studying the parent. Give two reading leads and a check someone else can repeat. Keep the result open.
+
+For example, after investigating a walk that may finish away from its start, a reader might ask which endpoints are possible. A proposal for such a follow-up could lead to this entry at the end of the topic’s `questions` array.
+
+```json
+{
+  "id": "graph-theory/ends",
+  "text": "Which pairs of endpoints are possible for an open walk?",
+  "builds_on": "graph-theory/open-walk"
+}
+```
+
+Copy the exact ID, wording and parent from the screened task. Leave out `builds_on` if the task has no parent. A parent must already appear earlier in the file. This prevents cycles while preserving older questions. For a connection across topics, use the topic or reader guide links. To check an earlier finding on the same question, use `responds_to` in a research record.
