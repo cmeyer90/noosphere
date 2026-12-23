@@ -30,7 +30,11 @@ function readView() {
     return {
       base: 'graph',
       path,
-      title: 'Topic graph',
+      title:
+        db.topics[id] && suffix === 'questions'
+          ? 'Question map · ' + db.topics[id].title
+          : 'Topic graph',
+      branch: db.topics[id] && suffix === 'questions' ? sub || '' : null,
       topic: db.topics[id],
       field: db.topics[id]?.field,
     }
@@ -171,7 +175,7 @@ async function layout({ restore = false, refresh = false } = {}) {
         return
       }
     }
-    graph.show(topic)
+    graph.show(topic, view.branch)
   } else if (view.coverage) page.innerHTML = coveragePage(db)
   else if (task) page.innerHTML = taskPage(task)
   else if (question) page.innerHTML = questionPage(view)

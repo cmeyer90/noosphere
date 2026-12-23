@@ -16,6 +16,7 @@ import { values, escape as h, plural } from './catalog.js'
 import { icon } from './icons.js'
 import { fieldIcon, select as dropdown } from './views.js'
 import { fieldName } from './library.js'
+import { questionMap } from './question-map.js'
 
 // Readers see a stable arrangement. The order keeps related disciplines near
 // one another. Within each cluster a constrained force layout shortens links.
@@ -177,7 +178,9 @@ function details(t) {
   return `<div class="graph-card-head">${fieldName(t.field)}
   <a class="round" href="#graph" title="Show all topics" aria-label="Close topic">${icon('close', 19)}</a></div>
   <h2>${h(t.title)}</h2>
-  <p>${h(answer?.answer || t.summary)}</p>
+  <p>${h(t.intro?.text || t.summary)}</p>
+  <a class="secondary explore-path" href="#graph/${t.id}/questions">${icon('network', 16)} Explore ${plural(t.questions.length, 'question')}</a>
+  ${answer ? `<h3>From the library</h3><p>${h(answer.answer)}</p>` : ''}
   <a href="#${answer ? 'question/' + answer.id : 'topic/' + t.id}" class="text-link">${answer ? 'Read explanation' : 'Open topic'} ${icon('arrow', 16)}</a>
   <h3>${plural(t.related.length, 'connection')}</h3>
   ${t.related.map((link) => `<a href="#graph/${link.topic.id}" class="graph-related">${fieldIcon(link.topic.field, 17)}<span><b>${h(link.topic.title)} ${icon('arrow', 14)}</b>${h(link.reason)}</span></a>`).join('')}`
@@ -191,6 +194,7 @@ export function createGraph(container, db) {
  <a href="#library/topics" class="secondary">${icon('list', 17)}Topic list</a></div></div>
  <div class="graph-body">
  <div class="graph-frame">
+  <nav class="question-map" aria-label="Questions in reading order" hidden></nav>
   <svg class="network" aria-label="Interactive topic graph, grouped by field" role="group"><g class="viewport"></g></svg>
   <div class="graph-tools"><button data-camera="minus" aria-label="Zoom out">${icon('minus', 17)}</button>
   <button data-camera="fit" id="zoom-readout" title="Reset graph" aria-label="Fit graph to screen">100%</button>
@@ -203,6 +207,10 @@ export function createGraph(container, db) {
     viewport = svg.select('.viewport'),
     frame = $('.graph-frame'),
     card = $('.graph-card')
+  const map = $('.question-map')
+  const heading = $('.graph-head h1')
+  const caption = $('.graph-head p')
+  const overview = caption.textContent
   let graph, focus, fit, width, height, fitView
   const camera = zoom()
     .scaleExtent([0.16, 5])
@@ -234,6 +242,7 @@ export function createGraph(container, db) {
     highlight(focus)
   }
   function draw() {
+    if (!map.hidden) return
     width = frame.clientWidth
     height = frame.clientHeight
     if (!width || !height) return
@@ -324,15 +333,36 @@ export function createGraph(container, db) {
     if (cmd) change(cmd)
   }
   $('#jump-topic').onchange = (e) => {
-    location.hash = e.target.value ? 'graph/' + e.target.value : 'graph'
+    location.hash = e.target.value
+      ? 'graph/' + e.target.value + (map.hidden ? '' : '/questions')
+      : 'graph'
   }
   return {
-    show(t) {
+    show(t, branch = null) {
       focus = t
       $('#jump-topic').value = t?.id || ''
       card.hidden = !t
-      card.innerHTML = t ? details(t) : ''
       card.scrollTop = 0
+      const leaving = !map.hidden && branch === null
+      map.hidden = branch === null
+      card.setAttribute('aria-label', map.hidden ? 'Selected topic' : 'Selected question')
+      card.setAttribute('aria-live', map.hidden ? 'off' : 'polite')
+      frame.classList.toggle('in-path', !map.hidden)
+      heading.textContent = map.hidden ? 'Topic graph' : 'Question map'
+      caption.textContent = map.hidden
+        ? overview
+        : 'Follow a branch to read a question or return to the topic.'
+      if (!map.hidden) {
+        const next = questionMap(t, branch)
+        map.innerHTML = next.tree
+        card.innerHTML = next.panel
+        const selected = map.querySelector('[aria-current]')
+        selected.focus({ preventScroll: true })
+        selected.scrollIntoView({ block: 'nearest', inline: 'center' })
+        return
+      }
+      map.replaceChildren()
+      card.innerHTML = t ? details(t) : ''
       if (
         !graph ||
         frame.clientWidth < 690 ||
@@ -341,8 +371,13 @@ export function createGraph(container, db) {
       )
         draw()
       else highlight(t)
+      if (leaving) ($('.explore-path') || $('#jump-topic')).focus({ preventScroll: true })
     },
     key(e) {
+      if (!map.hidden) {
+        if (e.key === 'Escape') location.hash = 'graph/' + focus.id
+        return
+      }
       if (e.key === 'Escape' && focus) location.hash = 'graph'
       const cmd = { '+': 'plus', '=': 'plus', '-': 'minus', 0: 'fit' }[e.key]
       if (cmd) change(cmd)

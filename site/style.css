@@ -2570,7 +2570,7 @@ dialog::backdrop {
 }
 .graph-head .select-wrap select {
   height: 40px;
-  width: 220px;
+  width: 240px;
   font-size: 14px;
 }
 .graph-body {
@@ -2833,4 +2833,146 @@ p a {
 }
 .mobile-fields .select-wrap {
   width: 100%;
+}
+
+/* Focus on the questions inside one topic. */
+.in-path > :not(.question-map) {
+  display: none;
+}
+.question-map {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background-image: radial-gradient(#dbe4de 0.9px, transparent 1px);
+  background-size: 22px 22px;
+  container-type: inline-size;
+}
+.path-nodes,
+.path-nodes ol {
+  display: flex;
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.path-nodes {
+  width: max-content;
+  margin: auto;
+  padding: clamp(16px, 6cqi, 55px) 8px;
+}
+.path-nodes ol {
+  position: relative;
+  padding-top: 25px;
+}
+.path-nodes li {
+  position: relative;
+  text-align: center;
+  padding: 0 10px;
+}
+.path-nodes ol li {
+  padding-top: 25px;
+}
+.path-nodes ol::before,
+.path-nodes ol li::before,
+.path-nodes ol li::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 25px;
+  width: 50%;
+  border-left: 2px solid #99aea3;
+}
+.path-nodes ol li:not(:last-child)::before {
+  border-top: 2px solid #99aea3;
+}
+.path-nodes ol li::after {
+  left: 0;
+  border: 0;
+  border-top: 2px solid #99aea3;
+}
+.path-nodes ol li:first-child::after {
+  display: none;
+}
+.path-nodes a {
+  display: block;
+  width: clamp(212px, 38cqi, 300px);
+  margin: auto;
+  border: 1px solid #a0b7aa;
+  border-radius: 12px;
+  background: white;
+  padding: 15px 19px;
+  color: var(--ink);
+  text-wrap: balance;
+  font: 560 18px/1.3 var(--serif);
+}
+.path-nodes small {
+  display: block;
+  font:
+    570 13px Geist,
+    sans-serif;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.path-nodes a:hover,
+.path-nodes a[aria-current] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  text-decoration: none;
+}
+.path-nodes a[aria-current] {
+  background: color-mix(in srgb, var(--accent) 6%, white);
+}
+@container (max-width: 560px) {
+  .path-nodes {
+    padding-inline: 0;
+  }
+  .path-nodes li {
+    padding-inline: 5px;
+  }
+  .path-nodes a {
+    font-size: 15px;
+    padding: 10px;
+    width: clamp(128px, 43cqi, 200px);
+  }
+  .path-nodes a:only-child {
+    width: clamp(132px, 43cqi, 185px);
+  }
+  .path-nodes > li > a,
+  .path-nodes li:only-child > a {
+    width: clamp(160px, 72cqi, 280px);
+  }
+}
+.graph-related small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}
+@media (max-width: 800px) {
+  .graph-page:has(.in-path),
+  .in-path + .graph-card {
+    height: auto;
+  }
+  .graph-body:has(.in-path),
+  .graph-frame.in-path {
+    display: block;
+    flex: none;
+  }
+  .question-map {
+    position: static;
+    max-height: max(360px, 60dvh);
+  }
+  .in-path + .graph-card {
+    padding-bottom: 18px;
+  }
+  .path-nodes ol {
+    padding-top: 14px;
+  }
+  .path-nodes ol li {
+    padding-top: 14px;
+  }
+  .path-nodes ol::before,
+  .path-nodes ol li::before {
+    height: 14px;
+  }
 }

@@ -275,7 +275,7 @@ export function topicPage(view) {
   <div class="${sidebar ? 'reader-layout' : ''}">
   <article class="prose">
   <div class="topic-meta">${fieldName(t.field)}
-  <a href="#graph/${t.id}">${icon('graph', 16)} View in graph</a></div>
+  <a href="#graph/${t.id}/questions">${icon('network', 16)} Question map</a></div>
   <h1>${h(t.title)}</h1>
   ${opening(t)}
   <section class="question-tree"><h2>Explore the questions</h2>
