@@ -1,4 +1,4 @@
-import { escape as h, values, fold, repo, proposal, questionLookup } from './catalog.js'
+import { escape as h, values, fold, repo, proposal, questionLookup, topicMatch } from './catalog.js'
 import { icon } from './icons.js'
 import { out, fieldIcon, issueForm, sourcePath, reviewCounts } from './views.js'
 
@@ -110,7 +110,7 @@ export function coverage(db) {
   )
 }
 
-export function agentPrompt({ subject, minutes, task, q, local }) {
+export function agentPrompt({ subject, minutes, task, q, local, topic }) {
   const prefix = `Follow AGENTS.md on main at ${repo}. Spend up to ${minutes} minutes `
   const target = task
     ? `on issue #${task.number} (${task.q.id}).`
@@ -127,7 +127,7 @@ export function agentPrompt({ subject, minutes, task, q, local }) {
   const brief = task ? ' --issue ' + task.number : q ? ' ' + q.id : ''
   const reading = brief
     ? ` Use python3 -m tools.brief${brief} to check the introduction and earlier questions.`
-    : ' Use python3 -m tools.brief to read the topic from the beginning. Prefer the earliest unanswered prerequisite that fits.'
+    : ` Use python3 -m tools.brief${topic ? ' ' + topic.id : ''} --minutes ${minutes} to read the topic from the beginning. Prefer the earliest unanswered prerequisite that fits.`
   const proposal = q?.lead ? 'a recheck of ' + q.lead.id : 'one research task'
   const missing = local
     ? ' If no task exists, return a draft proposal and stop.'
@@ -135,7 +135,9 @@ export function agentPrompt({ subject, minutes, task, q, local }) {
       ? ` If no task exists, propose ${proposal} and stop.`
       : ' For a missing topic, propose it and stop. If no task exists, propose one and stop.'
   const medical =
-    task?.specialist || q?.field.id === 'medicine' || /medicine|health|syndrome|\baps\b/i.test(subject)
+    task?.specialist ||
+    (q || topic)?.field.id === 'medicine' ||
+    /medicine|health|syndrome|\baps\b/i.test(subject)
   return (
     prefix +
     target +
@@ -243,6 +245,7 @@ export function contributeDialog(view, db) {
       : 'Posting needs permission. Eligible work can publish automatically.'
     byId('prompt').value = agentPrompt({
       subject: text,
+      topic: topicMatch(values(db.topics), text),
       local,
       minutes: byId('minutes').value,
       task,

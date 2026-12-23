@@ -572,6 +572,20 @@ test('outside PR links prompt an overlap check without reserving the issue', asy
   await expect(page.locator('#prompt')).not.toHaveValue(/Outside text|submit|#731/)
 })
 
+test('agent briefs use a known topic ID, including when a reader changes focus', async ({ page }) => {
+  await open(page, 'topic/ren')
+  await page.click('.contribute')
+  const prompt = page.locator('#prompt')
+  await expect(prompt).toHaveValue(/tools.brief ren --minutes 30/)
+  await page.fill('#subject', '仁')
+  await expect(prompt).toHaveValue(/tools.brief ren --minutes 30/)
+  await page.fill('#subject', 'aPL')
+  await page.selectOption('#minutes', '15')
+  await expect(prompt).toHaveValue(/tools.brief aps --minutes 15.*Avoid clinical advice/)
+  await page.fill('#subject', 'maps in history')
+  await expect(prompt).toHaveValue(/tools.brief --minutes 15/)
+  await expect(prompt).not.toHaveValue(/Avoid clinical advice/)
+})
 test('prompt distinguishes a recheck proposal and local work on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await open(page, 'question/graph-theory/bridges')

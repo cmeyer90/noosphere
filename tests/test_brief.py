@@ -48,6 +48,43 @@ class Brief(unittest.TestCase):
         self.assertEqual(child["depth"], 2)
         self.assertEqual(child["read_first"][-1]["id"], "aps/purpose")
 
+    def test_topic_id_is_exact_across_published_and_proposed_questions(self):
+        # The letters in ren also occur within the word "different".
+        other = self.data["topics"]["graph-theory"]
+        other["summary"] = "How do different graphs work?"
+
+        def expansion(number, topic, field):
+            task = dict(
+                id=topic + "/examples",
+                field=field,
+                kind="expansion",
+                question="Which different examples are available?",
+            )
+            packet = {"submission": dict(task=task, specialist_review_required=False)}
+            row = self.row | ticket(number + 2, packet, "1" * 40, 10)
+            return row | dict(
+                number=number,
+                user=dict(login="github-actions[bot]", id=41898282, type="Bot"),
+                labels=[{"name": x} for x in row["labels"]],
+            )
+
+        rows = [
+            self.row,
+            expansion(41, "graph-theory", "mathematics"),
+            expansion(42, "ren", "philosophy"),
+        ]
+        for name in ("ren", " REN "):
+            result = brief(self.data, rows, name)
+            self.assertEqual(list(result["topics"]), ["ren"])
+            self.assertEqual([t["issue"] for t in result["tasks"]], [42])
+            with redirect_stdout(StringIO()) as printed:
+                work(self.data, name, True)
+            self.assertIn("ren/readings", printed.getvalue())
+            self.assertNotIn("graph-theory/", printed.getvalue())
+        broader = brief(self.data, rows, "different")
+        self.assertEqual({t["issue"] for t in broader["tasks"]}, {40, 41, 42})
+        self.assertIn("ren", brief(self.data, None, "仁")["topics"])
+
     def test_missing_definition_keeps_the_topic_and_excludes_similar_ids(self):
         topic = self.data["topics"]["aps"]
         topic["questions"].append(dict(id="aps/definitions", text="How do the definitions differ?"))

@@ -22,7 +22,9 @@ def section(body, title):
     return match[1].strip() if match else ""
 
 
-def tasks(data, rows, matches, term, issue, minutes, exact=None):
+def tasks(data, rows, matches, subject, issue, minutes, exact=None):
+    term = search_key(subject)
+    requested_topic = data["topics"].get(subject.strip().lower())
     pulls = {}
     for row in rows:
         if "pull_request" in row:
@@ -44,6 +46,8 @@ def tasks(data, rows, matches, term, issue, minutes, exact=None):
         expansion = "expansion" in labels
         parent = None
         if expansion:
+            if requested_topic and topic is not requested_topic:
+                continue
             field = section(body, "Field ID")
             text = section(body, "Research question")
             path = section(body, "Approved path")
@@ -64,7 +68,7 @@ def tasks(data, rows, matches, term, issue, minutes, exact=None):
             terms = [key, text, field, data["fields"][field]["title"]]
             if topic:
                 terms.extend([topic["title"], *topic["aliases"]])
-            if not any(term in search_key(s) for s in terms):
+            if not requested_topic and not any(term in search_key(s) for s in terms):
                 continue
         elif key in matches:
             field, text = topic["field"], matches[key]["text"]
@@ -156,7 +160,7 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), re
     matches = dict(questions(data, subject))
     active = [r for r in rows or [] if r["state"] == "open"]
     exact = requested_id(subject, data["topics"])
-    candidates = list(tasks(data, active, matches, search_key(subject), issue, minutes, exact))
+    candidates = list(tasks(data, active, matches, subject, issue, minutes, exact))
     status = knowledge.index(data)
     selected = {t["question"] for t in candidates}
     paths = outlines(data, status, read)

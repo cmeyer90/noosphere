@@ -43,6 +43,10 @@ def questions(content, term=""):
             if q["id"] == exact:
                 yield exact, q
         return
+    if topic := content["topics"].get(term.strip().lower()):
+        for q in topic["questions"]:
+            yield q["id"], q
+        return
     match = search_key(term)
     for topic in content["topics"].values():
         field = content["fields"][topic["field"]]
