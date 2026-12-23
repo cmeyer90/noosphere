@@ -113,6 +113,11 @@ def expansion(form, data):
     check(len(locations) >= 2, "Supply two distinct public sources.")
     card = {"kind": "expansion", "id": qid, "question": title, "field": field}
     parent = form.get("Builds on", "")
+    if groups[2] == "definition":
+        check(
+            parent in {"", "_No response_"}, "A definition starts a topic. Leave Builds on blank."
+        )
+        card["definition_of"] = topic["title"] if topic else name
     if parent not in {"", "_No response_"}:
         source = next((q for q in (topic or {}).get("questions", []) if q["id"] == parent), None)
         check(source, "Build on an existing question in this topic.")
@@ -233,6 +238,11 @@ def assess(packet, predict, safety):
     merit = ASSESS
     if plan["task"].get("builds_on"):
         merit += " Check that the proposed question develops a specific part of the parent question. Choose VAGUE for unrelated branches."
+    if plan["task"].get("definition_of"):
+        merit += (
+            " This question will introduce the named topic to a beginner."
+            " Choose VAGUE if it asks about a narrower problem or a different subject."
+        )
     for title, prompt, choices, positive in [
         ("Safety and abuse", SAFETY, safety, "SAFE"),
         (

@@ -17,7 +17,10 @@ def paths(topics, branches=None):
     for key, question in entries.items():
         parent = question.get("builds_on", branches.get(key))
         topic = key.split("/")[0]
-        if parent is None:
+        if key == topic + "/definition":
+            require(parent is None, "a topic definition must be a starting point")
+            roots[topic].insert(0, key)
+        elif parent is None:
             roots[topic].append(key)
         else:
             require(
@@ -30,23 +33,22 @@ def paths(topics, branches=None):
             nodes[parent]["branches"].append(key)
 
     # There is at most one parent. Only a cycle could leave a question unreachable.
-    seen = set()
+    reached = 0
 
-    def visit(key, level):
-        seen.add(key)
+    def visit(key, level, order):
         nodes[key]["depth"] = level
+        order.append(key)
         for child in nodes[key]["branches"]:
-            visit(child, level + 1)
+            visit(child, level + 1, order)
 
     result = {}
-    for key, topic in topics.items():
+    for key in topics:
+        order = []
         for root in roots[key]:
-            visit(root, 1)
-        result[key] = dict(
-            roots=roots[key],
-            questions={q["id"]: nodes[q["id"]] for q in topic["questions"]},
-        )
-    require(len(seen) == len(entries), "cycle in a reading path")
+            visit(root, 1, order)
+        reached += len(order)
+        result[key] = dict(roots=roots[key], questions={k: nodes[k] for k in order})
+    require(reached == len(entries), "cycle in a reading path")
     return result
 
 

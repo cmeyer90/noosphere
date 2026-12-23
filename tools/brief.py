@@ -145,15 +145,15 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=()):
     mapped = [
         dict(
             id=k,
-            text=v["text"],
+            text=matches[k]["text"],
             status=status[k]["status"],
             findings=status[k]["findings"],
-            **paths[k.split("/")[0]]["questions"][k],
+            **node,
         )
-        for k, v in matches.items()
-        if not issue or k in selected
+        for topic in sorted(paths)
+        for k, node in paths[topic]["questions"].items()
+        if k in matches and (not issue or k in selected)
     ]
-    mapped.sort(key=lambda q: (q["id"].split("/")[0], q["depth"]))
     if rows is None:
         action = "offline"
     elif candidates:

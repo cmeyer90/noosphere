@@ -63,6 +63,27 @@ class Branches(unittest.TestCase):
             card = self.prepare(**{"Builds on": blank})["submission"]["task"]
             self.assertNotIn("builds_on", card)
 
+    def test_definition_needs_a_starting_point(self):
+        question = {
+            "Question ID": "graph-theory/definition",
+            "First question and task": "What is graph theory?\nCompare the definitions of a graph and identify their common elements.",
+        }
+        with self.assertRaises(policy.Hold):
+            self.prepare(**question)
+        packet = self.prepare(**question, **{"Builds on": ""})
+        task = packet["submission"]["task"]
+        self.assertEqual(task["definition_of"], self.data["topics"]["graph-theory"]["title"])
+        self.assertNotIn("builds_on", task)
+        packet["leads"] = ["one", "two"]
+        prompts = []
+
+        def choose(ins, choices, data):
+            prompts.append(ins)
+            return next(iter(choices))
+
+        judge.review(packet, [], choose)
+        self.assertTrue(any("introduce the named topic" in prompt for prompt in prompts))
+
     def test_pr_matches_ticket(self):
         def submit(q):
             topic = self.data["topics"]["graph-theory"]
