@@ -49,7 +49,7 @@ def tasks(data, rows, matches, term, issue, minutes):
                 origin
                 and field in data["fields"]
                 and (not topic or topic["field"] == field)
-                and key not in matches
+                and not (topic and any(q["id"] == key for q in topic["questions"]))
                 and path == f"data/topics/{key.split('/')[0]}.json"
             ):
                 continue
