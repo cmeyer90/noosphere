@@ -125,10 +125,11 @@ def draft(content, args):
 
 def build(content, live=False):
     _, starting, copies = references.library(content)
+    index = knowledge.index(content)
     content = dict(
         content,
-        knowledge=knowledge.index(content),
-        paths=reading.paths(content["topics"]),
+        knowledge=index,
+        paths=reading.outlines(content, index),
         github=github.snapshot(live),
         starting=starting,
         reading_copies=copies,
@@ -211,7 +212,7 @@ def main():
             print(changes.check_change(args.base, args.head, current, online=args.github))
         if current:
             references.library(current)
-            reading.paths(current["topics"])
+            reading.outlines(current, knowledge.index(current))
             if args.base:
                 preflight(current, args.base)
             print(summary(current))

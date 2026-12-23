@@ -44,3 +44,24 @@ class Reading(unittest.TestCase):
         ]:
             with self.assertRaises(records.Invalid):
                 reading.paths(self.topics, extra)
+
+    def test_intro_uses_live_evidence(self):
+        index = knowledge.index(self.data)
+        paths = reading.outlines(self.data, index)
+        info = paths["aps"]["introduction"]
+        self.assertEqual(info["kind"], "guide")
+        self.assertIn("nhlbi.nih.gov", info["source"]["url"])
+        self.assertIn("autoimmune", info["text"])
+        self.assertEqual(paths["rett-syndrome"]["introduction"]["kind"], "lead")
+        self.assertEqual(paths["warp-drive"]["introduction"]["kind"], "scope")
+        index["aps/purpose"].update(lead=None, status="contested", answer=None)
+        intro = reading.outlines(self.data, index)["aps"]["introduction"]
+        self.assertEqual(intro, {"kind": "scope", "text": self.topics["aps"]["summary"]})
+
+    def test_definition_answer_and_challenge(self):
+        index = knowledge.index(self.data)
+        index["aps/definition"] = dict(lead="new", answer="New definition", findings=["new"])
+        info = reading.outlines(self.data, index)["aps"]["introduction"]
+        self.assertEqual(info, dict(kind="answer", text="New definition", finding="new"))
+        index["aps/definition"].update(lead=None, answer=None)
+        self.assertEqual(reading.outlines(self.data, index)["aps"]["introduction"]["kind"], "scope")

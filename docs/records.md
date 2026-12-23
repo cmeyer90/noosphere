@@ -77,3 +77,13 @@ A topic introduces the subject. Its first questions lead to more specific proble
 In [answers.json](https://cmeyer90.github.io/noosphere/answers.json), read `paths[topic].roots` in order. Look up each ID in `paths[topic].questions`. Follow `branches` for narrower questions or `builds_on` to return to a parent. Root questions have depth 1 and a null parent. Use the top-level `questions` for answers, evidence and open or contested status.
 
 The [reading order for older questions](../tools/branches.json) is separate from the permanent records. New questions without a parent start a separate branch. Existing research stays in place when reading order changes. Run `python3 atlas.py validate` to check every branch.
+
+### Introductions
+
+Each path has an `introduction`. The short editorial explanations in [introductions.json](../tools/introductions.json) help a reader understand the subject before tackling a particular study or problem. They never increase coverage. Check the source before relying on a statement.
+
+- `guide` points to a specific current finding and its guide. If the record loses its place as the single supported answer, the page falls back to the topic’s scope.
+- `lead` cites a registered reading lead on a topic without a published answer. `scope` describes the subject under investigation.
+- `answer` uses the current answer to a dedicated `topic/definition` question. Propose this question through the normal expansion process. If it later has competing or inconclusive findings, readers see the scope and can inspect those findings.
+
+A topic can have an introduction even if every research question is still open. The `kind` field distinguishes these cases for software using the export.

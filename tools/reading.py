@@ -2,7 +2,8 @@
 
 from pathlib import Path
 
-from .records import parse, require
+from .records import keys, parse, require, slug, string
+from .references import registration
 
 
 def paths(topics, branches=None):
@@ -46,4 +47,50 @@ def paths(topics, branches=None):
             questions={q["id"]: nodes[q["id"]] for q in topic["questions"]},
         )
     require(len(seen) == len(entries), "cycle in a reading path")
+    return result
+
+
+def outlines(data, knowledge):
+    """Attach an attributed introduction without adding to the evidence count."""
+    topics = data["topics"]
+    result = paths(topics)
+    notes = parse(Path(__file__).with_name("introductions.json").read_bytes())
+    require(notes.keys() <= topics.keys(), "introduction has no topic")
+    for key, topic in topics.items():
+        note = notes.get(key, {"text": topic["summary"]})
+        keys(note, "text", "guide credit registration")
+        require(
+            not ("registration" in note and "guide" in note)
+            and ("credit" not in note or "guide" in note),
+            f"ambiguous introduction for {key}",
+        )
+        text = string(note["text"], "topic introduction", 15, 500)
+        intro = {"kind": "scope", "text": text}
+        definition = knowledge.get(key + "/definition")
+        # Prefer a current definition. Never override disputed evidence with an older gloss.
+        if definition and definition["lead"]:
+            intro = dict(kind="answer", text=definition["answer"], finding=definition["lead"])
+        elif definition and definition["findings"]:
+            intro = dict(kind="scope", text=topic["summary"])
+        elif "guide" in note:
+            anchor = slug(note["guide"])
+            f = data["findings"].get(anchor)
+            require(f and f["question"].startswith(key + "/"), f"invalid guide for {key}")
+            guide = data["guides"].get(anchor)
+            if guide and knowledge[f["question"]]["lead"] == anchor:
+                intro.update(kind="guide", finding=anchor)
+                if "credit" in note:
+                    refs = f["sources"] + guide.get("sources", [])
+                    matches = [s for s in refs if s["author"] == note["credit"]]
+                    if len(matches) == 1:
+                        intro.update(source=matches[0])
+                    else:
+                        intro = dict(kind="scope", text=topic["summary"])
+            else:
+                intro = dict(kind="scope", text=topic["summary"])
+        elif "registration" in note:
+            name = slug(note["registration"])
+            source = Path(__file__).parents[1] / "sources" / (name + ".json")
+            intro.update(kind="lead", source=registration(parse(source.read_bytes()))["source"])
+        result[key]["introduction"] = intro
     return result
