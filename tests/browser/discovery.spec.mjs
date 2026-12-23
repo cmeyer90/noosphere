@@ -38,3 +38,32 @@ test('task instructions follow the title at the next heading level', async ({ pa
   await expect(page.locator('.task-detail h1')).toHaveText(issue.title)
   await expect(page.getByRole('heading', { level: 2, name: 'Assignment' })).toBeVisible()
 })
+
+test('quick search starts exact topics and definition questions with their introduction', async ({
+  page,
+}) => {
+  await open(page, 'about')
+  await page.keyboard.press('Control+k')
+  const input = page.locator('#query')
+  const first = page.locator('.result').first()
+  for (const [text, topic] of [
+    ['dataset-documentation', 'dataset-documentation'],
+    ['What is APS?', 'aps'],
+    ['What does Hughes syndrome mean?', 'aps'],
+    ['Define photosynthesis', 'photosynthesis'],
+    ['What are exoplanets?', 'exoplanets'],
+    ['Meaning of Ren', 'ren'],
+  ]) {
+    await input.fill(text)
+    await expect(first).toHaveAttribute('href', '#topic/' + topic)
+    await expect(page.locator('.result[href^="#topic/"]')).toHaveCount(1)
+    await expect(page.locator('.result[href^="#question/' + topic + '/"]').first()).toBeVisible()
+  }
+  await input.fill('APS')
+  await expect(page.locator('#results')).not.toContainText('Spectroscopy')
+  await input.fill('What does an unknown term mean?')
+  await expect(page.locator('#results')).toContainText('Propose a new area')
+  await input.fill('aps/populations')
+  await input.press('Enter')
+  await expect(page).toHaveURL(/#question\/aps\/populations$/)
+})
