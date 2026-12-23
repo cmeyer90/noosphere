@@ -103,7 +103,10 @@ def work(content, phrase, offline):
             introduce(exact)
             print(f"No mapped question with ID {exact}. Check other IDs and proposals first.")
             return
-        print("No local match. See the area proposal in AGENTS.md.")
+        if result.get("issues"):
+            print("No local match. Check the matching issues before proposing a new area.")
+        else:
+            print("No local match. See the area proposal in AGENTS.md.")
 
 
 def draft(content, args):
