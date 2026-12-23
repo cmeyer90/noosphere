@@ -41,7 +41,7 @@ function connected(t, record) {
   if (!links.length) return ''
   return section(
     original ? 'Connections in this guide' : 'How this connects',
-    `<div class="relations">${links.map(relatedItem).join('')}</div>
+    `<div class="relations">${links.map((link) => (link.question ? problem(link) : relatedItem(link))).join('')}</div>
    <a href="#graph/${t.id}" class="text-link">${icon('graph', 17)} View the current topic graph</a>`,
     'connections'
   )
@@ -308,19 +308,20 @@ function branchList(items, level = 1) {
   return list(items.slice(0, 3)) + expandable(`${items.length - 3} more questions`, list(items.slice(3)))
 }
 
+function problem(edge, current) {
+  const { question, label, finding } = edge
+  const origin = finding && finding !== current ? `<a href="#finding/${finding}">View guide</a>` : ''
+  return `<div class="neighbor">${relatedItem(edge)}
+      <div class="connection-meta">${label} ${origin}</div>
+      <a class="text-link" href="#question/${question.id}">${h(question.text)} ${icon('arrow', 15)}</a></div>`
+}
 function neighbors(t, q) {
   const links = q?.neighbors || t.neighbors
   if (!links.length) return connected(t)
   const graph = q ? `#graph/${q.id.replace('/', '/questions/')}` : '#graph/' + t.id
   return section(
     'Related problems',
-    links
-      .map(
-        ({ topic, question, reason }) =>
-          `<div class="neighbor">${relatedItem({ topic, reason })}
-      <a class="text-link" href="#question/${question.id}">${h(question.text)} ${icon('arrow', 15)}</a></div>`
-      )
-      .join('') +
+    links.map((edge) => problem(edge, q?.lead?.id)).join('') +
       `<a href="${graph}" class="text-link">${icon('graph', 17)} See these connections on the graph</a>`,
     'connections'
   )

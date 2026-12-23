@@ -120,21 +120,24 @@ export function catalog(data) {
       copy: data.reading_copies?.[source.url.split('#')[0]],
     }))
     // Retain each guide's original links on its own record, even after a challenge.
-    item.connections = (item.guide?.connections || []).map(({ topic, reason }) => ({
-      topic: topics[topic],
-      reason,
-    }))
+    item.connections = (item.guide?.connections || []).map((edge) =>
+      neighbor({ ...edge, direct: !!edge.question })
+    )
     if (!data.knowledge || data.knowledge[q.id]?.lead === item.id)
       for (const link of item.guide?.connections || []) connect(q.topic, link)
     q.findings.push(item)
     q.topic.findings.push(item)
     q.field.findings.push(item)
   }
-  const neighbor = (edge) => ({
-    topic: topics[edge.topic],
-    question: questions[edge.question],
-    reason: edge.reason,
-  })
+  function neighbor(edge) {
+    return {
+      topic: topics[edge.topic],
+      question: questions[edge.question],
+      reason: edge.reason,
+      finding: edge.finding,
+      label: edge.incoming ? 'Links here from' : edge.direct ? 'Linked question' : 'Suggested question',
+    }
+  }
   for (const topic of values(topics)) {
     topic.path = data.paths?.[topic.id]
     topic.intro = topic.path?.introduction
