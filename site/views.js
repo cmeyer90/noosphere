@@ -99,15 +99,37 @@ export const taskBlock = (task) => `<a href="#task/${task.number}" class="task-c
   <span class="mini-title">${icon('issue', 16)} Open task #${task.number} ${task.minutes ? '· ' + timeText(task) : ''}
   ${task.pulls.length ? ' · ' + plural(task.pulls.length, 'linked PR') + ' · Check for overlap' : ''}</span>
   <span class="with-arrow">${h(task.title)}${icon('right', 16)}</span></a>`
+export function readingLeads(q, task) {
+  const locations = new Map()
+  function add(s, label) {
+    const key = JSON.stringify([s.url, s.locator])
+    if (!locations.has(key)) locations.set(key, { source: s, label })
+  }
+  function from(record, label) {
+    for (const s of record?.references || []) add(s, label)
+  }
+  from(task?.prior, 'From the finding to recheck')
+  for (const s of task?.starting || []) add(s, 'Registered for this task')
+  from(q.lead, 'From the current answer')
+  for (let earlier = q.parent; earlier; earlier = earlier.parent)
+    from(earlier.lead, 'From an earlier question')
+  if (q.topic.intro?.source) add(q.topic.intro.source, 'From the introduction')
+  if (!locations.size && q.topic.anchor) from(q.topic.anchor, 'From the topic guide')
+  if (!locations.size) return ''
+  const rows = [...locations.values()].map(
+    ({ source, label }) => `<li><small>${label}</small>${sourceCard(source)}</li>`
+  )
+  const list = (items) => `<ul class="source-leads" role="list">${items.join('')}</ul>`
+  const more =
+    rows.length > 2
+      ? `<details class="expand-branch"><summary>More reading (${rows.length - 2})</summary>${list(rows.slice(2))}</details>`
+      : ''
+  return `<section class="reading-leads"><h2>Where to look</h2>
+    <p>These passages are starting points. Check what each one supports and look for evidence that might change the answer.</p>
+    ${list(rows.slice(0, 2))}${more}</section>`
+}
+
 export function taskDetail(task) {
-  const sources = [
-    ...new Map(
-      [...(task.starting || []), ...task.topic.findings.flatMap((f) => f.references)].map((s) => [
-        s.url,
-        s,
-      ])
-    ).values(),
-  ]
   return `${fieldTag(task.field)}<h1 id="detail-title" class="question-title">${h(task.title)}</h1>
     ${taskMeta(task)}
     ${task.specialist ? '<p class="methods-note">The extra methods check is automated. Seek qualified review before relying on a result.</p>' : ''}
@@ -126,7 +148,7 @@ export function taskDetail(task) {
     <div class="task-notes">
       <h2>Assignment</h2><p>${h(task.body || 'Read the full assignment on GitHub.')}</p>
       ${task.done ? `<h2>Done when</h2><p>${h(task.done)}</p>` : ''}
-      ${sources.length ? `<h2>Starting evidence</h2>${sources.slice(0, 4).map(sourceCard).join('')}` : ''}
+      ${readingLeads(task.q, task)}
       ${task.reserved ? '<p>This task is already in progress.</p>' : '<h2>Before you start</h2><p>Check the latest comments and linked pull requests. Claim one task at a time.</p>'}
       ${out(task.url, 'Open issue #' + task.number + ' on GitHub')}
     </div>`

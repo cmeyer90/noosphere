@@ -6,6 +6,7 @@ import {
   out,
   sourcePath,
   sourceCard,
+  readingLeads,
   contribute,
   pendingBlock,
   taskBlock,
@@ -303,6 +304,7 @@ export function questionPage(view) {
    ${earlierQuestions(q)}
    ${f ? notes(f) + explanation(f) : ''}
    ${otherFindings(q, f)}
+   ${!q.findings.length && !q.tasks.length && !q.pending.length ? readingLeads(q) : ''}
    ${openWork(q)}
    ${moreQuestions(q)}
    ${proposed(q)}
