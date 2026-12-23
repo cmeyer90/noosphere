@@ -44,6 +44,24 @@ class Brief(unittest.TestCase):
         child = brief(self.data, None, "aps/populations")["questions"][0]
         self.assertEqual(child["builds_on"], "aps/purpose")
         self.assertEqual(child["depth"], 2)
+        self.assertEqual(child["read_first"][-1]["id"], "aps/purpose")
+
+    def test_task_order_favors_available_starting_points(self):
+        topic = self.data["topics"]["graph-theory"]
+        topic["questions"].append(dict(id="graph-theory/definition", text="What is a graph?"))
+        parent = self.row | dict(number=50, body=self.row["body"].replace("open-walk", "bridges"))
+        intro = self.row | dict(number=60, body=self.row["body"].replace("open-walk", "definition"))
+
+        def order(**edit):
+            result = brief(self.data, [self.row, parent, intro | edit], "Königsberg", minutes=30)
+            return [t["issue"] for t in result["tasks"]]
+
+        self.assertEqual(order(), [60, 50, 40])
+        self.assertEqual(order(locked=True), [50, 40, 60])
+        self.assertEqual(order(comments=1), [50, 40, 60])
+        task = brief(self.data, [self.row], issue=40)["tasks"][0]
+        question = brief(self.data, None, "graph-theory/open-walk")["questions"][0]
+        self.assertEqual(question["read_first"], task["read_first"])
 
     def test_brief_opens_with_definition_and_context(self):
         result = brief(self.data, None, "APS")
@@ -153,6 +171,10 @@ class Brief(unittest.TestCase):
         )
         result = brief(self.data, [row], issue=40)
         self.assertEqual(result["tasks"][0]["builds_on"], task["builds_on"])
+        by_name = brief(self.data, [row], "Königsberg")
+        self.assertEqual(by_name["tasks"], result["tasks"])
+        invalid = row | dict(body=row["body"].replace(task["id"], "graph-theory/definition"))
+        self.assertFalse(brief(self.data, [invalid], issue=40)["tasks"])
         self.assertEqual(
             [q["id"] for q in result["tasks"][0]["read_first"]],
             ["graph-theory/bridges", "graph-theory/open-walk"],
