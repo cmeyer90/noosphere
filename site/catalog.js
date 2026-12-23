@@ -27,6 +27,8 @@ export function questionLookup(db, text) {
   if (!topic && !question) return
   const task = question?.proposal && (question.tasks[0] || question.pending[0])
   return {
+    id,
+    task,
     topic,
     question,
     field: question?.field || topic.field,
