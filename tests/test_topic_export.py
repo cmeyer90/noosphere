@@ -49,6 +49,17 @@ class TopicExport(unittest.TestCase):
         self.assertFalse(rows)
         self.assertEqual(self.read("topics/aps")["definition"]["status"], "unmapped")
 
+    def test_directory_includes_every_topic_and_escapes_text(self):
+        topic = self.data["topics"]["aps"]
+        topic["title"] = 'A <script> & "quotation"'
+        self.build()
+        page = (self.site / "topics/index.html").read_text(encoding="utf-8")
+        self.assertIn("A &lt;script&gt; &amp; &quot;quotation&quot;", page)
+        self.assertNotIn("<script", page)
+        for row in self.read("topics")["topics"]:
+            self.assertEqual(page.count('href="' + row["id"] + '.json"'), 1)
+            self.assertIn('id="field-' + row["field"] + '"', page)
+
     def test_keep_disputes_and_missing_answers_separate_from_introductions(self):
         f = self.data["findings"]["aps-criteria-purpose"]
         self.data["findings"]["response"] = dict(

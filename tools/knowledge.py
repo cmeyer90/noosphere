@@ -4,6 +4,7 @@ import json
 import re
 from collections import defaultdict
 
+from . import pages
 from .github import REPO
 from .records import slug
 
@@ -120,6 +121,7 @@ def write_topics(site, data, answers):
     """Write one navigable slice per topic from the same version as answers.json."""
     folder = site / "topics"
     folder.mkdir()
+    packets = []
     index = []
     records = {row["id"]: row for row in answers["questions"]}
     common = {
@@ -204,6 +206,8 @@ def write_topics(site, data, answers):
             "reading_copies": {url: copies[url] for url in sorted(addresses) if url in copies},
         }
         write(folder / (slug(key) + ".json"), packet)
+        packets.append(packet)
+    pages.directory(site, packets)
     write(
         site / "topics.json",
         {
