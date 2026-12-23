@@ -2,7 +2,7 @@
 
 from html import escape as h
 
-from .records import slug
+from .records import reference, slug
 
 
 def document(title, summary, body, *, packet=None):
@@ -47,7 +47,7 @@ def entry(packet):
     key = slug(topic["id"])
     return f"""
 <article>
-<h3><a href="../#topic/{key}">{h(topic["title"])}</a></h3>
+<h3><a href="{key}/">{h(topic["title"])}</a></h3>
 <p>{h(packet["introduction"]["text"])}</p>
 <div class="meta">{topic["answered"]} of {topic["questions"]} answered
  · <a href="{key}.json">{h(topic["title"])} JSON</a></div>
@@ -60,6 +60,9 @@ def directory(site, packets):
         field = packet["field"]
         pair = field["title"], slug(field["id"])
         fields.setdefault(pair, []).append(packet)
+        folder = site / "topics" / slug(packet["topic"]["id"])
+        folder.mkdir()
+        (folder / "index.html").write_text(reader(packet), encoding="utf-8")
     contents = []
     sections = []
     for title, key in sorted(fields):
@@ -77,3 +80,140 @@ def directory(site, packets):
     (site / "topics" / "index.html").write_text(
         document("Topics by field", intro, body), encoding="utf-8"
     )
+
+
+INTRO = {
+    "answer": "Definition from a published answer",
+    "guide": "Introduction from a reader guide",
+    "lead": "Introduction from a reading source",
+    "scope": "Topic overview",
+}
+STATUS = {
+    "answered": "Answered",
+    "contested": "Contested",
+    "inconclusive": "Inconclusive",
+    "multiple": "Multiple findings",
+    "open": "Open question",
+}
+
+
+def citation(source):
+    link = h(reference(source))
+    return (
+        f'<a href="{link}">{h(source["title"])}</a> · {h(source["author"])}'
+        f"<br>{h(source['locator'])}"
+    )
+
+
+def sources(label, items):
+    if not items:
+        return ""
+    rows = "".join(f"<li>{citation(s)}</li>" for s in items)
+    return f"<h4>{label}</h4><ol>{rows}</ol>"
+
+
+def approvals(history):
+    if history.get("local"):
+        return "Local changes outside the recorded review"
+    results = []
+    for review in history.get("reviews", []):
+        kind = []
+        if review.get("reviewers"):
+            kind.append("Human approval")
+        if review.get("approved_by_ai") and review.get("automation"):
+            kind.append("AI approval")
+        if kind:
+            pr = int(review["pr"])
+            label = " and ".join(kind)
+            results.append(
+                f'<a href="https://github.com/cmeyer90/noosphere/pull/{pr}">{label} · #{pr}</a>'
+            )
+    return ", ".join(results) or "No independent approval recorded"
+
+
+def finding(record, lead):
+    guide = record["guide"] or {}
+    note = ""
+    if record["id"] == lead and guide:
+        note = f"<p>{h(guide['why'])}</p><p>{h(guide['evidence'])}</p>"
+    key = slug(record["id"])
+    link = record.get("permalink")
+    history = record["provenance"] or {}
+    raw = f'<a href="{h(link)}">Finding on GitHub</a>' if link else h(key)
+    raw += " · " + approvals(history)
+    if guide:
+        url = record.get("guide_permalink")
+        raw += "<br>" + (
+            f'<a href="{h(url)}">Reader guide on GitHub</a>' if url else "Reader guide"
+        )
+        raw += " · " + approvals(history.get("guide", history))
+    return f"""{note}
+<section id="finding-{key}">
+<h3>Finding · {h(record["kind"])}</h3>
+<p>{h(record["claim"])}</p>
+<p><strong>Method</strong> · {h(record["method"])}</p>
+<p><strong>Limits</strong> · {h(record["limits"])}</p>
+{sources("Finding sources", record["sources"])}
+{sources("Reader guide sources", guide.get("sources"))}
+<div class="meta">{raw}</div>
+</section>"""
+
+
+def question(q, index, rows):
+    status = STATUS[q["status"]]
+    parent = q["builds_on"]
+    back = ""
+    if parent:
+        back = f'Builds on <a href="#{h(parent)}">{h(rows[parent]["question"])}</a>'
+    answer = ""
+    if q["answer"]:
+        answer = f'<p class="lead">{h(q["answer"])}</p>'
+    elif not q["findings"]:
+        answer = "<p>No finding has been published for this question yet.</p>"
+    else:
+        answer = "<p>There is no single answer. Compare the records below.</p>"
+    evidence = "".join(finding(f, q["lead"]) for f in q["findings"])
+    key = h(q["id"])
+    return f"""
+<article id="{key}" class="question">
+<a class="label" href="#{key}">Question {index}</a> · {status}
+<h2>{h(q["question"])}</h2>
+<div class="meta">{back}</div>
+{answer}{evidence}
+<p class="meta"><a href="../../#question/{key}">Open in the interactive library</a>
+ · <a href="#questions">Question list</a></p>
+</article>"""
+
+
+def reader(packet):
+    topic = packet["topic"]
+    title = topic["title"]
+    intro = packet["introduction"]
+    credit = INTRO[intro["kind"]]
+    if fid := intro.get("finding"):
+        credit = f'<a href="#finding-{slug(fid)}">{credit}</a>'
+    if source := intro.get("source"):
+        credit += "<br>" + citation(source)
+    field = packet["field"]
+    rows = {q["id"]: q for q in packet["questions"]}
+    toc = []
+    sections = []
+    for index, q in enumerate(rows.values(), 1):
+        kind = "branch" if q["builds_on"] else "root"
+        toc.append(
+            f'<li class="{kind}"><a href="#{h(q["id"])}">{h(q["question"])}</a>'
+            f' <span class="meta">· {STATUS[q["status"]]}</span></li>'
+        )
+        sections.append(question(q, index, rows))
+    body = f"""
+<a class="label" href="../#field-{slug(field["id"])}">{h(field["title"])}</a>
+<h1>{h(title)}</h1>
+<p class="lead">{h(intro["text"])}</p>
+<p class="meta">{credit}</p>
+<p class="standard"><strong>Evidence standard</strong> · {h(field["standard"])}</p>
+<nav aria-labelledby="questions">
+<h2 id="questions">Questions in reading order</h2>
+<ol>{"".join(toc)}</ol>
+</nav>
+{"".join(sections)}"""
+    return document(title, intro["text"], body, packet=packet)

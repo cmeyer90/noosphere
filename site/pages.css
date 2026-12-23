@@ -125,3 +125,38 @@ article {
   border-top: var(--rule);
   padding-block: 1.5rem;
 }
+.standard {
+  border-left: 3px solid var(--green);
+  padding: 0.75rem 1.25rem;
+  margin: 1.75rem 0;
+  background: #f3f7f4;
+}
+ol {
+  padding-left: 1.4rem;
+  margin-bottom: 2rem;
+}
+ol li {
+  margin-block: 0.65rem;
+}
+.branch {
+  margin-left: 1.4rem;
+}
+.question {
+  padding-block: 2.5rem;
+}
+.question h2 {
+  margin-top: 0.6rem;
+}
+.question h3 {
+  margin-top: 2rem;
+}
+.question h4 {
+  margin: 1.5rem 0 0;
+}
+.question:target,
+section:target {
+  border-top: 3px solid var(--green);
+}
+.question ol {
+  font-size: 0.95rem;
+}

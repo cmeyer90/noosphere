@@ -1,5 +1,6 @@
 import json
 import unittest
+from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -60,6 +61,37 @@ class TopicExport(unittest.TestCase):
             self.assertEqual(page.count('href="' + row["id"] + '.json"'), 1)
             self.assertIn('id="field-' + row["field"] + '"', page)
 
+    def test_static_reader_preserves_order_and_evidence(self):
+        self.data["github"]["provenance"]["aps-criteria-purpose"] = {
+            "sha": "2" * 40,
+            "reviews": [{"pr": 73, "approved_by_ai": True, "automation": "run"}],
+            "guide": {"sha": "3" * 40, "reviews": [{"pr": 74, "reviewers": ["another"]}]},
+        }
+        self.build()
+        for entry in self.read("topics")["topics"]:
+            key = entry["id"]
+            data = self.read("topics/" + key)
+            page = (self.site / "topics" / key / "index.html").read_text(encoding="utf-8")
+            self.assertIn(escape(data["introduction"]["text"]), page)
+            self.assertIn(escape(data["field"]["standard"]), page)
+            self.assertNotIn("<script", page)
+            pos = 0
+            for q in data["questions"]:
+                target = 'id="' + q["id"] + '"'
+                self.assertEqual(page.count(target), 1)
+                self.assertGreater(page.index(target), pos)
+                pos = page.index(target)
+                self.assertIn(escape(q["question"]), page)
+                for f in q["findings"]:
+                    for label in ("method", "claim", "limits"):
+                        self.assertIn(escape(f[label]), page)
+                    for ref in f["sources"] + (f["guide"] or {}).get("sources", []):
+                        self.assertIn(escape(ref["locator"]), page)
+                        self.assertIn('href="' + escape(ref["url"]) + '"', page)
+            if key == "aps":
+                self.assertIn("AI approval · #73", page)
+                self.assertIn("Human approval · #74", page)
+
     def test_keep_disputes_and_missing_answers_separate_from_introductions(self):
         f = self.data["findings"]["aps-criteria-purpose"]
         self.data["findings"]["response"] = dict(
@@ -78,3 +110,8 @@ class TopicExport(unittest.TestCase):
         self.assertIsNone(second["answer"])
         self.assertEqual(len(second["findings"]), 2)
         self.assertEqual(packet["topic"]["answered"], 0)
+        page = (self.site / "topics/aps/index.html").read_text(encoding="utf-8")
+        self.assertIn("Contested", page)
+        self.assertNotIn(escape(self.data["guides"][f["id"]]["answer"]), page)
+        self.assertIn('id="finding-response"', page)
+        self.assertIn('id="finding-aps-criteria-purpose"', page)
