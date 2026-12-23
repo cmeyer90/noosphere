@@ -436,7 +436,7 @@ test('accessibility audit of core views', async ({ page, browserName }) => {
     await page.waitForTimeout(160)
     const results = await page.evaluate(async () => {
       const result = await window.axe.run(document, {
-        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
       })
       return result.violations.map((v) => [
         v.id,
