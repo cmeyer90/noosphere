@@ -151,10 +151,12 @@ def registration(before, files, meta, online, root):
     inspect_text(url, plain=False)
     check(address(url) not in registered(before), "The address is already registered.")
     check(
-        re.search(r"(?im)^refs[ \t]+#" + str(item["task"]) + r"[ \t\r]*$", meta["description"]),
-        "Use Refs followed by the task number for a source proposal.",
+        re.findall(r"(?im)^refs[ \t]+#([1-9]\d*)[ \t\r]*$", meta["description"])
+        == [str(item["task"])],
+        "Use one Refs line with the task number for a source proposal.",
     )
     body = {"type": "source", "registration": item}
+    task = "none"
     if online:
         issue = github.request(f"issues/{item['task']}")
         check(
@@ -172,7 +174,8 @@ def registration(before, files, meta, online, root):
         questions = {q["id"]: q["text"] for t in before["topics"].values() for q in t["questions"]}
         check(qid in questions, "The linked task must have a known question.")
         body["question"] = questions[qid]
-    return body
+        task = task_snapshot(item["task"], issue)
+    return body, task
 
 
 def file_rules(items, trusted=False):
@@ -283,7 +286,7 @@ def package(before, files, meta, online=False, root=ROOT):
     refs = []
     task = "none"
     if any(references.SOURCE.fullmatch(p) for p in files):
-        body = registration(before, files, meta, online, root)
+        body, task = registration(before, files, meta, online, root)
     elif data_paths:
         after = deepcopy(before)
         modifications = {}
@@ -404,7 +407,7 @@ def package(before, files, meta, online=False, root=ROOT):
             patches[path] = patch
         body = {"type": "maintenance", "diff": patches}
     closures = re.findall(
-        r"(?i)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+(?:[\w.-]+/[\w.-]+)?#([1-9]\d*)",
+        r"(?i)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?\s+(?:[\w.-]+/[\w.-]+)?#([1-9]\d*)",
         meta["description"],
     )
     if closures and body["type"] not in {"expansion", "maintenance"}:

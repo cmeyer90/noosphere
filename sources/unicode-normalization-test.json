@@ -1,0 +1,9 @@
+{
+  "task": 4,
+  "source": {
+    "author": "Unicode Consortium",
+    "title": "Unicode Character Database 18.0.0, Normalization Test Suite",
+    "url": "https://www.unicode.org/Public/18.0.0/ucd/NormalizationTest.txt",
+    "locator": "Read the column order and NFC and NFD rules in lines 13–27. In Part 1, line 114, find the row beginning 00C7 for LATIN CAPITAL LETTER C WITH CEDILLA. Compare the first three columns."
+  }
+}
