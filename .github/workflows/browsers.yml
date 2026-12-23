@@ -15,7 +15,9 @@ permissions:
 jobs:
   interaction:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    # A slow package mirror can consume the whole test window before a
+    # browser starts. Give installation and the test suite separate limits.
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -24,10 +26,15 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Build and exercise the web interface
+      - name: Build the library
+        run: python3 atlas.py build
+      - name: Install Playwright and browser dependencies
+        timeout-minutes: 17
+        working-directory: tests/browser
         run: |
-          python3 atlas.py build
-          cd tests/browser
           npm ci --ignore-scripts
           ./node_modules/.bin/playwright install --with-deps --only-shell chromium firefox webkit
-          npm test
+      - name: Exercise the web interface
+        timeout-minutes: 12
+        working-directory: tests/browser
+        run: npm test
