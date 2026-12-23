@@ -32,7 +32,8 @@ def changed_entries(old, new):
         a, b = old.get(path), new.get(path)
         if a and b and all(a[k] == b[k] for k in ("sha", "type", "mode")):
             continue
-        result[path] = b
+        # Compare the modes from GitHub's two trees, never the local filesystem.
+        result[path] = dict(b, base_mode=a["mode"] if a else None) if b else None
     return result
 
 

@@ -185,8 +185,16 @@ def file_rules(items, trusted=False):
         check(
             SAFE_PATH.fullmatch(path) and len(path) < 190 and ".." not in path, "Unexpected path."
         )
+        mode = (entry or {}).get("mode")
+        previous = (entry or {}).get("base_mode")
+        # The CLI is already executable on main. Only a trusted maintenance
+        # branch can edit it, and the executable bit must remain unchanged.
+        cli = trusted and path == "atlas.py" and previous == mode == "100755"
         check(
-            entry and entry.get("type") == "blob" and entry.get("mode") == "100644",
+            entry
+            and entry.get("type") == "blob"
+            and previous in (None, mode)
+            and (mode == "100644" or cli),
             "Deletion, symlink, submodule or executable mode change rejected.",
         )
         size = entry.get("size", -1)
