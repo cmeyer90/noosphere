@@ -15,6 +15,7 @@ from .records import SLUG, require
 
 REPO = "cmeyer90/noosphere"
 OWNER = REPO.split("/")[0]
+HOLDS = {"hold", "do not merge", "do-not-merge", "security"}
 TASKS = "issues?state=open&labels=atlas-ready&per_page=100"
 ACTIVITY = "issues?state=all&sort=updated&direction=desc&per_page=40"
 NETWORK_ERRORS = (URLError, TimeoutError, ConnectionError, ValueError, OSError)
@@ -52,14 +53,26 @@ def finding_id(body):
     return match[1] if match else None
 
 
-def checked_issue(finding):
-    number = finding["issue"]
+def triaged_issue(number):
+    """Check the live research task before validating a finding or a new source."""
     issue = request(f"issues/{number}")
     require("pull_request" not in issue, f"#{number} is a PR, expected an issue")
+    labels = {x["name"] for x in issue.get("labels", [])}
+    require(not HOLDS & {x.casefold() for x in labels}, f"Task #{number} is on hold")
     require(
         research_task(issue) and issue.get("state") == "open" and not issue.get("locked"),
         f"#{number} must be an open, unlocked triaged task",
     )
+    require(
+        labels & {"atlas-ready", "in-progress", "correction"},
+        f"#{number} must be a triaged research issue",
+    )
+    return issue
+
+
+def checked_issue(finding):
+    number = finding["issue"]
+    issue = triaged_issue(number)
     require(
         question_id(issue.get("body")) == finding["question"],
         f"#{number} does not name this Question ID",
@@ -68,11 +81,6 @@ def checked_issue(finding):
     require(
         not prior or finding.get("responds_to") == prior,
         f"#{number} names {prior} as the finding to respond to",
-    )
-    labels = [x["name"] for x in issue.get("labels", [])]
-    require(
-        any(x in labels for x in ("atlas-ready", "in-progress", "correction")),
-        f"#{number} must be a triaged research issue",
     )
     return issue
 
@@ -141,8 +149,7 @@ def screened(item):
         and "pull_request" not in item
         and match
         and "accepted" in labels
-        and not {v.casefold() for v in labels}
-        & {"hold", "do not merge", "do-not-merge", "security"}
+        and not {v.casefold() for v in labels} & HOLDS
         and question_id(body)
         and re.search(rf"\n### Field ID\n\n{SLUG}\n", body)
         and re.search(r"\n### Research question\n\n[^\n]{9,279}\?\n", body)
