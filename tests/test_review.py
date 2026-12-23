@@ -190,8 +190,38 @@ class Collection(unittest.TestCase):
     def test_manifest_includes_mode_changes_and_removals(self):
         a = blob(PATH, b"abc")
         b = {**a, "mode": "120000"}
-        self.assertEqual(collect.changed_entries({PATH: a}, {PATH: b}), {PATH: b})
+        self.assertEqual(
+            collect.changed_entries({PATH: a}, {PATH: b}), {PATH: dict(b, base_mode="100644")}
+        )
         self.assertEqual(collect.changed_entries({PATH: a}, {}), {PATH: None})
+
+    def test_trusted_edit_preserves_cli_mode(self):
+        path = "atlas.py"
+        a = dict(blob(path, b"before"), mode="100755")
+        b = dict(blob(path, b"after", "b" * 40), mode="100755")
+        entries = collect.changed_entries({path: a}, {path: b})
+        self.assertEqual(entries[path]["mode"], "100755")
+        policy.file_rules(entries, trusted=True)
+        with self.assertRaises(policy.Hold):
+            policy.file_rules(entries, trusted=False)
+
+    def test_block_mode_changes_and_other_executables_even_for_maintainers(self):
+        for path, before, after in [
+            ("atlas.py", None, "100755"),
+            ("atlas.py", "100644", "100755"),
+            ("atlas.py", "100755", "100644"),
+            ("atlas.py", "100755", "120000"),
+            ("atlas.py", "120000", "100644"),
+            ("tools/another.py", "100755", "100755"),
+            (PATH, "100755", "100755"),
+        ]:
+            old = {path: dict(blob(path, b"a"), mode=before)} if before else {}
+            new = {path: dict(blob(path, b"b", "b" * 40), mode=after, base_mode=after)}
+            with (
+                self.subTest(path=path, before=before, after=after),
+                self.assertRaises(policy.Hold),
+            ):
+                policy.file_rules(collect.changed_entries(old, new), trusted=True)
 
     def test_compare_against_exact_base_and_head(self):
         base, head = "c" * 40, "d" * 40
