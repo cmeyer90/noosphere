@@ -28,7 +28,8 @@ UNCLEAR = re.compile(
 # Require an end or a grammatical continuation after the role. For example,
 # "protect buyer data" does not assert protection of a buyer.
 END = re.compile(
-    r"$|[.,:;!)]| (?:in|by|from|under|against|at|with|for|to|during|who|is|are|was|were|include|includes|matter|apply)\b"
+    r"$|[.,:;!)]| (?:in|by|from|under|against|at|with|for|to|during|who|is|are|was|were|"
+    r"includes?|matters?|appl(?:y|ies))\b"
 )
 RELATIONS = {
     "protection": (
@@ -57,9 +58,12 @@ def bindings(lines):
             left, right = sentence[: role.start()], sentence[role.end() :]
             for relation, (before, after) in RELATIONS.items():
                 tail = after.match(right)
-                if (tail and END.match(right[tail.end() :])) or (
-                    before.search(left) and END.match(right)
-                ):
+                if tail and END.match(right[tail.end() :]):
+                    yield relation, role.lastgroup
+                elif (head := before.search(left)) and END.match(right):
+                    # "Protect tenant matters" can refer to the matters themselves.
+                    if right.startswith(" matters") and not re.search(r"\b(of|for)\b", head[0]):
+                        continue
                     yield relation, role.lastgroup
 
 

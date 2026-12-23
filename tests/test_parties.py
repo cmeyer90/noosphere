@@ -44,6 +44,8 @@ class Parties(unittest.TestCase):
             ("Tenant duties include repairs.", "The landlord’s obligations are listed."),
             ("The rights of employees.", "The book discusses employers’ rights."),
             ("People who lend money are protected.", "The law protects borrowers."),
+            ("Protection of a borrower matters.", "The rule protects a lender."),
+            ("The duty of the seller applies.", "The buyer’s duty applies."),
         ]:
             for a, b in [(claim, source), (source, claim)]:
                 with self.subTest(claim=a), self.assertRaises(policy.Hold):
@@ -63,6 +65,9 @@ class Parties(unittest.TestCase):
             "A nonborrower is protected.",
             "Non-borrowers are protected.",
             "The rule protects borrower data.",
+            "The rule protects borrower applications.",
+            "The rule protects borrower matters.",
+            "The protection of a borrower’s property matters.",
             "The rule once protected borrowers.",
             "It is false that the rule protects borrowers.",
             "The borrower protection clause was rejected.",
