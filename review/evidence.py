@@ -330,30 +330,6 @@ def counterpassage(text, selected, submission, width):
     return best
 
 
-def download(packet, folder):
-    refs = packet["references"]
-    check(len(refs) <= 6, MISSING)
-    if packet["submission"]["type"] == "source":
-        from .leads import matched_identifier
-
-        check(not refs, MISSING)
-        source = packet["submission"]["registration"]["source"]
-        if key := matched_identifier(source):
-            packet["catalog_id"] = key
-            (folder / "proposal.json").write_text(json.dumps(packet), encoding="utf-8")
-            print("Matched the proposed identifier and title in a public catalog.")
-        elif packet.get("lane") == "research":
-            # Check only this candidate. It remains ineligible for findings until merged.
-            raw = _document(*_read(address(source["url"]), LIMIT))
-            (folder / "candidate").write_bytes(raw)
-        return
-    approved = registered(records.load())
-    for i, ref in enumerate(refs, start=1):
-        records.reference(ref)
-        raw = fetch(ref["url"], approved)
-        (folder / f"source-{i}").write_bytes(raw)
-
-
 SUITE = re.compile(
     r"https://www\.unicode\.org/Public/([0-9]+\.[0-9]+\.[0-9]+)/ucd/NormalizationTest\.txt"
 )
@@ -383,6 +359,30 @@ def normalization_row(raw, version, locator, recipe):
     except records.Invalid as error:
         raise Hold(ROW_ERROR) from error
     return [title, columns, ";".join(values[:3])]
+
+
+def download(packet, folder):
+    refs = packet["references"]
+    check(len(refs) <= 6, MISSING)
+    if packet["submission"]["type"] == "source":
+        from .leads import matched_identifier
+
+        check(not refs, MISSING)
+        source = packet["submission"]["registration"]["source"]
+        if key := matched_identifier(source):
+            packet["catalog_id"] = key
+            (folder / "proposal.json").write_text(json.dumps(packet), encoding="utf-8")
+            print("Matched the proposed identifier and title in a public catalog.")
+        elif packet.get("lane") == "research":
+            # Check only this candidate. It remains ineligible for findings until merged.
+            raw = _document(*_read(address(source["url"]), LIMIT))
+            (folder / "candidate").write_bytes(raw)
+        return
+    approved = registered(records.load())
+    for i, ref in enumerate(refs, start=1):
+        records.reference(ref)
+        raw = fetch(ref["url"], approved)
+        (folder / f"source-{i}").write_bytes(raw)
 
 
 def excerpts(packet, folder):

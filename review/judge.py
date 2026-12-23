@@ -10,8 +10,6 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
-from tools import records
-
 from . import raters, registration, software
 from .evidence import excerpts
 from .policy import Hold, check
@@ -244,6 +242,8 @@ def questions(packet, evidence):
             )
             support["retrieved"].append({"reference": number, "passages": spans})
         if change["finding"].get("check", {}).get("operation") == "unicode-normalization":
+            from tools import records
+
             sentence = records.normalization(change["finding"]["check"])
             check(
                 any(row.get("normalization") == sentence for row in evidence),
