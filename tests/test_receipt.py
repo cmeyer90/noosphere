@@ -43,6 +43,7 @@ class Receipt(unittest.TestCase):
         self.reviews = []
         self.data = {
             "pulls/12": self.pr,
+            "commits/main": {"sha": self.pr["base"]["sha"]},
             f"commits/{HEAD}/statuses?per_page=100&page=1": self.rows,
             "actions/runs/42": self.run,
             "issues/12/comments?per_page=100&page=1": self.comments,
@@ -118,3 +119,35 @@ class Receipt(unittest.TestCase):
         ]
         with self.assertRaisesRegex(records.Invalid, "changed"):
             receipt(12)
+
+    def test_open_base_comparison_does_not_change_check_results(self):
+        self.assertTrue(receipt(12, HEAD)["base_matches_main"])
+        self.data["commits/main"] = {"sha": "d" * 40}
+        self.rows[0]["state"] = "failure"
+        result = receipt(12, HEAD)
+        self.assertFalse(result["base_matches_main"])
+        self.assertEqual(result["main_sha"], "d" * 40)
+        self.assertEqual(result["base_sha"], self.pr["base"]["sha"])
+        self.assertEqual(result["review"], "held")
+        self.assertEqual(result["problems"][0]["code"], "SOURCE")
+
+    def test_comparison_can_be_unavailable(self):
+        for invalid in ({}, {"sha": "bad"}, {"sha": None}):
+            self.data["commits/main"] = invalid
+            result = receipt(12)
+            self.assertIsNone(result["main_sha"])
+            self.assertIsNone(result["base_matches_main"])
+            self.assertEqual(result["review"], "checks_passed")
+
+        def read(path):
+            if path == "commits/main":
+                raise TimeoutError()
+            return self.data[path]
+
+        self.request.side_effect = read
+        self.assertIsNone(receipt(12)["base_matches_main"])
+
+    def test_closed_pulls_skip_main_lookup(self):
+        self.pr.update(state="closed")
+        self.assertNotIn("base_matches_main", receipt(12))
+        self.assertNotIn(("commits/main",), [c.args for c in self.request.call_args_list])
