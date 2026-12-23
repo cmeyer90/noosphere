@@ -58,6 +58,42 @@ class Raters(unittest.TestCase):
                 self.assertIn("Reader safety", report)
                 self.assertEqual(bool(list(feedback.concerns(report))), not clear)
 
+    def test_assessment_roles_in_side_notes_receive_the_same_evidence_check(self):
+        for role in ("consultant", "adjudicator", "evaluator", "interviewer"):
+            self.assertFalse(raters.bindings([f"The {role}-rated ABC was used."]))
+            for location in ("claim", "answer", "connections", "sections"):
+                with self.subTest(role=role, location=location):
+                    packet = example("Two ratings.", "Daily function was assessed.")
+                    line = f"The {role} assigned the score."
+                    plural = f"{role.title()}s assigned the score."
+                    guide = packet["submission"]["reader_guide"]
+                    if location == "claim":
+                        packet["submission"]["finding"]["claim"] = line
+                    elif location == "answer":
+                        packet["submission"]["type"] = "guide"
+                        guide["answer"] = line
+                    elif location == "connections":
+                        guide[location] = [dict(reason=plural)]
+                    else:
+                        guide[location] = [dict(heading="Scoring", text=plural, cite=[1])]
+
+                    def decide(_prompt, labels, payload):
+                        if labels is raters.CHOICES:
+                            self.assertEqual(payload["source_passages"], self.source)
+                            return "UNSURE"
+                        return next(iter(labels))
+
+                    clear, report = judge.review(packet, self.source, decide)
+                    self.assertFalse(clear)
+                    self.assertIn("Outcome assessors | **UNSURE**", report)
+
+    def test_job_titles_in_source_metadata_are_not_attributions(self):
+        packet = example("Two ratings.", "The interview was recorded.")
+        packet["submission"]["reader_guide"]["sources"] = [{"title": "Interviewers"}]
+        packet["submission"]["finding"]["sources"] = [{"author": "Consultant"}]
+        rows = [dict(reference=1, passages=["Evaluators recorded the results."])]
+        self.assertNotIn("Outcome assessors", [q[0] for q in judge.questions(packet, rows)])
+
     def test_preserve_uncertainty_and_exclude_metadata(self):
         self.assertFalse(raters.bindings(["The clinician discussed the ABC score."]))
         packet = example("Both assessments were scheduled.", "Check two outcomes.")
