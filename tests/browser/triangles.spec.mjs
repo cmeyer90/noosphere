@@ -122,3 +122,86 @@ test('each method agrees with direct addition across the whole slider', async ({
   })
   expect(totals).toEqual([expected, expected, expected])
 })
+
+test('one-row controls, Back and Reset keep the examples separate on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto('./#question/triangular-numbers/hundred')
+  const box = page.locator('.triangles')
+  const more = box.getByRole('button', { name: 'Add one row' })
+  const less = box.getByRole('button', { name: 'Remove one row' })
+  const pair = box.getByRole('button', { name: 'Pair rows' })
+  const rows = box.getByRole('slider')
+  await pair.click()
+  await more.click()
+  await expect(more).toBeDisabled()
+  await expect(box.getByRole('status')).toContainText('5,151')
+  const link = box.getByRole('link', { name: '10 rows' })
+  await link.click()
+  await expect(rows).toHaveValue('10')
+  await expect(pair).toHaveAttribute('aria-pressed', 'false')
+  await page.goBack()
+  await expect(link).toBeFocused()
+  await expect(rows).toHaveValue('101')
+  await expect(pair).toHaveAttribute('aria-pressed', 'true')
+  await less.click()
+  await expect(rows).toHaveValue('100')
+  await rows.press('Home')
+  await expect(less).toBeDisabled()
+  await box.getByRole('button', { name: 'Reset example' }).click()
+  await expect(rows).toHaveValue('100')
+  await expect(box.getByRole('button', { name: 'Add rows' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('a delayed queue refresh preserves the current example and slider focus', async ({ page }) => {
+  const data = await (await page.request.get('./atlas.json')).json()
+  data.github.tasks = []
+  await page.route('**/atlas.json', (route) => route.fulfill({ json: data }))
+  const task = {
+    number: 721,
+    user: { login: 'cmeyer90' },
+    state: 'open',
+    title: 'Check the sum of ten rows',
+    labels: [{ name: 'atlas-ready' }],
+    body: '### Question ID\n\ntriangular-numbers/ten',
+  }
+  let release
+  const delayed = new Promise((resolve) => {
+    release = resolve
+  })
+  await page.route('https://api.github.com/**', async (route) => {
+    await delayed
+    await route.fulfill({ json: [task] })
+  })
+  await page.goto('./#topic/triangular-numbers')
+  const box = page.locator('.triangles')
+  const rows = box.getByRole('slider')
+  await box.getByRole('button', { name: 'Double up' }).click()
+  await rows.press('ArrowRight')
+  release()
+  await expect(page.locator('[data-task-count]')).toHaveText('1')
+  await expect(rows).toBeFocused()
+  await expect(rows).toHaveValue('4')
+  await expect(box.getByRole('status')).toContainText('20 ÷ 2 = 10')
+})
+
+test('a challenged finding drops out of the example while the other remains available', async ({
+  page,
+}) => {
+  const data = await (await page.request.get('./atlas.json')).json()
+  data.knowledge['triangular-numbers/ten'] = {
+    status: 'contested',
+    lead: null,
+    answer: null,
+    findings: ['ten-rows'],
+  }
+  await page.route('**/atlas.json', (route) => route.fulfill({ json: data }))
+  await page.goto('./#topic/triangular-numbers')
+  const box = page.locator('.triangles')
+  await expect(box.getByRole('link')).toHaveAttribute('href', '#finding/hundred-row-pairing')
+  await page.goto('./#finding/ten-rows')
+  await expect(page.locator('.response-warning')).toContainText('contested')
+  await expect(box).toHaveCount(0)
+  await page.goto('./#question/triangular-numbers/hundred')
+  await expect(box.getByRole('slider')).toHaveValue('100')
+  await expect(box.getByRole('link')).toHaveCount(1)
+})

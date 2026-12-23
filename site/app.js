@@ -214,7 +214,8 @@ async function layout({ restore = false, refresh = false } = {}) {
   else if (base === 'about') page.innerHTML = aboutPage(db)
   else
     page.innerHTML = `<div class="content empty-state"><h1>${h(title)}</h1><p>${view.issue ? 'This task may already be closed.' : 'No record matches this link.'}</p><div class="actions">${view.issue ? out(repo + '/issues/' + view.issue, 'Check on GitHub', 'secondary') : ''}<a class="primary" href="#library">Browse the library</a></div></div>`
-  if (base === 'library' && topic?.id === 'triangular-numbers') mountTriangle(view)
+  if (base === 'library' && topic?.id === 'triangular-numbers')
+    mountTriangle(view, refresh ? prior?.triangle : history.state?.triangle)
   mountSignals()
   lastURL = location.href
   if (open)
@@ -315,7 +316,14 @@ function follow(e) {
   }
   const linkIndex = [...document.links].filter((a) => a.getAttribute('href') === href).indexOf(link)
   history.replaceState(
-    { ...history.state, y: scrollY, returnFocus: href, linkIndex, expanded: expanded() },
+    {
+      ...history.state,
+      y: scrollY,
+      returnFocus: href,
+      linkIndex,
+      expanded: expanded(),
+      triangle: view.triangle,
+    },
     '',
     location.href
   )
