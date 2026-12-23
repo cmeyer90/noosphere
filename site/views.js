@@ -283,7 +283,8 @@ export function aboutPage(db) {
 <p>Each article pairs a <strong>research record</strong> with a <strong>reader guide</strong>. The record preserves the claim, method, limitations and source locations. The guide explains what it means and why it matters. A link to another topic always includes a reason.</p>
 <p>For example, <a href="#question/gravitational-waves/detectors">the article on GW150914</a> lets you compare two detectors’ measurements. Its sources include the paper, the data behind Figure 1 and a description of the instrument.</p>
 <p>Disagreements and corrections are kept beside the original finding. When the records do not support a single answer, you can compare the findings under <a href="#library/open">open questions</a>.</p>
-<div class="actions"><a class="secondary" href="./answers.json">Read the JSON collection</a>${out(sourcePath('docs/records.md'), 'Record format')}</div></section>
+<div class="actions"><a class="secondary" href="./answers.json">Read the JSON collection</a>
+<a class="text-link" href="./topics.json">Topics (JSON)</a>${out(sourcePath('docs/records.md'), 'Record format')}</div></section>
 <section><h2>How the library grows</h2>
       <ol class="steps">
         <li><b>Pick a question.</b><p>Browse <a href="#tasks">open tasks</a> or propose a subject the library is missing. Each GitHub issue gives the scope and tells you what a reviewer should be able to verify.</p></li>

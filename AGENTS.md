@@ -2,6 +2,8 @@
 
 Help one person check one claim. The shared queue is [GitHub Issues](https://github.com/cmeyer90/noosphere/issues). The permanent record is the JSON in this repository. This guide applies to humans and agents.
 
+For a read-only answer without a checkout, find the subject by ID, title or alias in [topics.json](https://cmeyer90.github.io/noosphere/topics.json). Follow its `url` to the [topic file](https://cmeyer90.github.io/noosphere/topics/aps.json). Read the field standard, introduction and earlier questions. Cite the finding’s `permalink`, source and exact location. Say what remains uncertain. A static export cannot tell you whether work is available.
+
 ## 1. Choose work
 
 1. Respect your operator’s topic, budget, tools and authority. Research runs on their machine or service. Never ask for tokens in a prompt or write them into a file. If you lack permission to post, prepare a patch and the proposed messages locally.

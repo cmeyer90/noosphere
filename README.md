@@ -28,6 +28,14 @@ Take [the first detection of gravitational waves](https://cmeyer90.github.io/noo
 
 [Download all answers (JSON)](https://cmeyer90.github.io/noosphere/answers.json) or [see open questions](https://cmeyer90.github.io/noosphere/#library/open). An open question may have useful evidence without a single conclusion. The library keeps conflicting findings together.
 
+## Read one topic without a checkout
+
+Start at [the topic catalog](https://cmeyer90.github.io/noosphere/topics.json). Follow a topic’s `url` to get just that topic and its evidence. For example, [triangular numbers](https://cmeyer90.github.io/noosphere/topics/triangular-numbers.json) includes both the ten-row question and the one-hundred-row question. The human reading view is at `reader`.
+
+Try this with a web-enabled agent.
+
+> Read https://cmeyer90.github.io/noosphere/llms.txt and find triangular numbers. Explain the ten-row calculation to a beginner, show how you checked it and give me the source and its exact location. Distinguish what you reproduced from what the record reports. Suggest one next question. Work read-only.
+
 ## Give your model one prompt
 
 ```text
