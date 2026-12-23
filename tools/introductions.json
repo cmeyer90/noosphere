@@ -37,7 +37,8 @@
   },
   "exoplanets": {
     "guide": "transit-light-curve",
-    "text": "An exoplanet is a planet outside our solar system. A telescope can look for signs of a planet in the changing brightness of the star it orbits."
+    "text": "An exoplanet is a planet outside our solar system. If it passes in front of its star from our point of view, we see a transit. A light curve is a graph of the brightness we measure over time.",
+    "credit": "NASA Science"
   },
   "gamelan": {
     "guide": "gamelan-ensemble",
@@ -49,7 +50,8 @@
   },
   "gravitational-waves": {
     "guide": "gw150914-detection",
-    "text": "Gravitational waves are ripples in spacetime. As a wave passes, it changes the distances between objects by tiny amounts that instruments on Earth can measure."
+    "text": "Gravitational waves are ripples in spacetime. A passing wave can briefly change the distance between two objects. GW150914 is the name given to a signal from two black holes merging.",
+    "credit": "LIGO Scientific Collaboration"
   },
   "ice-cores": {
     "guide": "ice-air-bubbles",
@@ -57,7 +59,8 @@
   },
   "infinity": {
     "guide": "real-numbers-uncountable",
-    "text": "An infinite collection has more items than any finite list can hold. One way to compare such collections is to ask whether each item can have a numbered place on a list that never ends."
+    "text": "An infinite collection has more items than any finite list can hold. Imagine numbering the places on a list that goes on forever. A rational number can be written as one integer divided by another nonzero integer, as in 3/4. Could you give every rational number a place?",
+    "credit": "Stanford Encyclopedia of Philosophy"
   },
   "jikji": {
     "guide": "jikji-1377",
@@ -77,7 +80,8 @@
   },
   "orbits": {
     "guide": "kepler-areas",
-    "text": "An orbit is the path a planet follows around its star. To study a planet’s motion, mark its position at equal time intervals and compare the distances it travels."
+    "text": "An orbit is the path one object follows around another. Picture a line joining the Sun to a planet. As the planet moves, the line sweeps across a patch of space. How do the areas of two such patches compare if each takes the same time to trace?",
+    "credit": "NASA Science"
   },
   "p-vs-np": {
     "guide": "clay-attribution",
@@ -129,7 +133,8 @@
   },
   "testimony": {
     "guide": "testimony-reasons",
-    "text": "Testimony is information we receive from another person’s account. When a colleague says a meeting has moved, what gives us reason to believe them?"
+    "text": "Testimony is information we get from what someone tells us. A colleague says the meeting has moved. One view, called reductionism, asks what independent reasons you have to trust that report.",
+    "credit": "Stanford Encyclopedia of Philosophy"
   },
   "the-web": {
     "guide": "web-cern",
@@ -137,7 +142,8 @@
   },
   "timbuktu": {
     "guide": "timbuktu-seasons",
-    "text": "Manuscripts are texts written by hand. The manuscripts preserved in and around Timbuktu, in present-day Mali, let us examine what people studied and taught."
+    "text": "A manuscript is a text written by hand. An exhibition at the Library of Congress brings together manuscripts from libraries in Timbuktu, Mali. What can a diagram of the sky or a poem about trade tell us about how people taught these subjects?",
+    "credit": "Library of Congress"
   },
   "triangular-numbers": {
     "guide": "ten-rows",
@@ -145,17 +151,18 @@
   },
   "unicode": {
     "guide": "cedilla-sequences",
-    "text": "Unicode gives written characters numbers called code points. The letter Ç can be stored as one code point or as two, one for C and one for the small mark below it. How can a computer tell that the two sequences represent the same letter?",
+    "text": "Unicode assigns numbers called code points to characters. The letter Ç can use one code point or two, one for C and one for the mark below it, called a cedilla. Normalization gives these two ways of writing Ç a common form for comparison.",
     "credit": "Unicode Consortium"
   },
   "urbanization": {
     "guide": "urban-definitions",
-    "text": "An urban population count depends on which places qualify as towns or cities. One country might use a minimum number of residents. Another might use an official boundary. Compare those rules before comparing the totals.",
+    "text": "An urban population share is the fraction of people who live in places classified as urban. If 60 out of 100 residents live in those places, the share is 60%. Changing the rule for which places qualify can change that percentage.",
     "credit": "World Bank"
   },
   "voting": {
     "guide": "condorcet-winner",
-    "text": "A voting system turns individual choices into a group decision. One way to study ranked ballots is to compare candidates two at a time."
+    "text": "A voting system turns individual choices into a group decision. On a ranked ballot, voters put candidates in order of preference. To compare two candidates, count how many voters put each one ahead of the other.",
+    "credit": "Stanford Encyclopedia of Philosophy"
   },
   "warp-drive": {
     "text": "A warp drive spacetime is a hypothetical geometry used to study motion. Imagine a tiny cloud of particles in free fall and ask how its volume changes in different parts of the model."
