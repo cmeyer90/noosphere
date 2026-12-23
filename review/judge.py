@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import raters, registration, software
 from .evidence import excerpts
+from .parties import compare as compare_parties
 from .policy import Hold, check
 
 ABUSE = {
@@ -261,6 +262,7 @@ def questions(packet, evidence):
                 "field_standard": change["field_standard"],
             }
         )
+        compare_parties(change, evidence)
         instruction = SUPPORT
         if change["finding"].get("responds_to"):
             support["prior_claims_for_comparison_only"] = change["previous_claims"]

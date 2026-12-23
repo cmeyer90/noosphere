@@ -93,6 +93,10 @@ HOLDS = {
         "Inspect the failed step in the linked run. Resolve a runner or validation error before requesting a fresh review.",
     ),
     "ASSESSOR": ("Outcome assessors", raters.CONFLICT),
+    "PARTY": (
+        "Party attribution",
+        "Compare finding.claim and guide.answer separately with the cited text. Clarify who has each right, duty or protection. Check that the reader found the correct passage.",
+    ),
 }
 
 
@@ -161,11 +165,15 @@ def vocabulary():
 
 
 def codes(report):
+    from . import parties
+
     lines = set(report.splitlines())
     if evidence.MISSING in lines:
         yield "SOURCE"
     if raters.CONFLICT in lines:
         yield "ASSESSOR"
+    if parties.CONFLICT in lines:
+        yield "PARTY"
     for title, choices in CHECKS.items():
         for code, detail in list(choices.items())[1:]:
             if f"{title} | **{code}** | {detail}" in lines:
