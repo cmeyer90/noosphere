@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from hashlib import sha256
 from pathlib import Path
 
@@ -163,7 +164,7 @@ def parse_result(raw, choices):
     return result[1].decode("ascii")
 
 
-def infer(binary, model, instructions, choices, data):
+def infer(binary, model, instructions, choices, data, timeout=210):
     grammar = "root ::= " + " | ".join(json.dumps(label) for label in choices)
     with tempfile.TemporaryDirectory() as tmp:
         file = Path(tmp) / "prompt.txt"
@@ -197,7 +198,7 @@ def infer(binary, model, instructions, choices, data):
             ],
             stdin=subprocess.DEVNULL,
             capture_output=True,
-            timeout=210,
+            timeout=timeout,
             cwd=tmp,
             env={"PATH": "/usr/bin:/bin", "HOME": tmp, "LD_LIBRARY_PATH": str(binary.parent)},
         )
@@ -241,6 +242,8 @@ def questions(packet, evidence):
                 and all(isinstance(p, str) and p.strip() for p in spans),
                 "Missing passage or mismatched source number.",
             )
+            if "locator_context" in row:
+                spans = [*spans, row["locator_context"]]
             support["retrieved"].append({"reference": number, "passages": spans})
         if change["finding"].get("check", {}).get("operation") == "unicode-normalization":
             from tools import records
@@ -292,7 +295,12 @@ def questions(packet, evidence):
         }
         if "check" in f:
             bounds["verified_input_and_total"] = f["check"]
-        yield "Counterevidence", CHALLENGE, OBJECTIONS, objection
+        challenge = CHALLENGE
+        if change.get("medical_research"):
+            challenge += """
+For research, verify what was reported in each group. Distinguish a stated aim from
+its achievement. Check exceptions, denominators, roles and comparison directions."""
+        yield "Counterevidence", challenge, OBJECTIONS, objection
         yield "Scope of the conclusion", LIMITS, PRECISION, bounds
         medical = change.get("medical_research")
         if medical or change.get("specialist_review"):
@@ -368,8 +376,44 @@ def review(packet, evidence, predict):
     return passed, "\n".join(report)
 
 
+FIELDS = {
+    "CLAIM": "finding.claim",
+    "ANSWER": "guide.answer",
+    "METHOD": "finding.method",
+    "LIMITS": "finding.limits",
+    "GUIDE": "reader guide",
+}
+FOCUS = {"UNCLEAR": "No specific conflict located. Review the original concerns."}
+FOCUS.update(
+    {
+        f"{field}_{letter}": f"Possible conflict. Compare {path} with reference {i} in review.preview."
+        for field, path in FIELDS.items()
+        for i, letter in enumerate("ABCDEF", 1)
+    }
+)
+
+
+def diagnose(change, evidence, predict):
+    """An independent hint after a hold. No publication decision or raw output."""
+    sources = dict(zip("ABCDEF", evidence, strict=False))
+    fields = {k: change["finding"][k.lower()] for k in ("CLAIM", "METHOD", "LIMITS")}
+    fields["GUIDE"] = guide_text(change["reader_guide"])
+    fields["ANSWER"] = fields["GUIDE"].pop("answer")
+    choices = {k: v for k, v in FOCUS.items() if k == "UNCLEAR" or k[-1] in sources}
+    result = predict(
+        "Independently locate a direct factual conflict between a field and a cited "
+        "passage. Select FIELD_SOURCE using the source letter. If the conflict cannot "
+        "be verified, choose UNCLEAR. Distinguish limitations from conflicts.",
+        choices,
+        {"fields": fields, "sources": sources},
+    )
+    check(result in choices, "Invalid location.")
+    return f"Second look | **{result}** | {choices[result]}"
+
+
 def main():
     try:
+        start = time.monotonic()
         folder, binary, model = (Path(p).resolve() for p in sys.argv[1:])
         packet = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
         if packet["submission"]["type"] == "proposal":
@@ -383,6 +427,18 @@ def main():
 
         passed, report = review(packet, evidence, evaluate)
         print(report)
+        sys.stdout.flush()
+        # Reserve time for the original decision. A failed hint can never clear it.
+        remaining = min(180, 900 - (time.monotonic() - start))
+        if not passed and evidence and remaining > 30:
+
+            def locate(*args):
+                return infer(binary, model, *args, timeout=remaining)
+
+            try:
+                print(diagnose(packet["submission"], evidence, locate))
+            except (Hold, OSError, subprocess.SubprocessError):
+                print("Second look unavailable. Original decision stands.")
         return 0 if passed else 3  # Completed with concerns, distinct from worker failure.
     except Exception as error:
         print("## Automated review incomplete\n")
