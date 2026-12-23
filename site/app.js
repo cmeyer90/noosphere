@@ -83,7 +83,7 @@ function readView() {
   if (question) topic = question.topic
   if (topic) {
     const origin = history.state?.origin
-    const from = origin?.startsWith('#') ? origin : undefined
+    const from = origin?.startsWith('#') && origin !== location.hash ? origin : undefined
     const fromText = from?.startsWith('#graph')
       ? 'Back to graph'
       : from?.startsWith('#topic/')
@@ -312,14 +312,19 @@ function follow(e) {
     return
   }
   const here = location.hash || '#library'
-  const origin =
-    view.library || view.task || view.base === 'graph' || (view.topic && !view.question)
-      ? here
-      : history.state?.origin
-  if (href === history.state?.origin && history.state?.parent === href) {
-    history.back()
-    return
+  const previous = history.state
+  // Follow internal links back to the actual entry, including its original
+  // filters, expanded sections and worked example. Count only our own pushes.
+  if (href === previous?.origin) {
+    const steps = previous.parent === href ? 1 : previous.originDistance
+    if (Number.isSafeInteger(steps) && steps > 0 && steps < history.length) {
+      history.go(-steps)
+      return
+    }
   }
+  const start = view.library || view.task || view.base === 'graph' || (view.topic && !view.question)
+  const origin = start ? here : href !== previous?.origin ? previous?.origin : undefined
+  const originDistance = start ? 1 : origin && previous.originDistance ? previous.originDistance + 1 : null
   const linkIndex = [...document.links].filter((a) => a.getAttribute('href') === href).indexOf(link)
   history.replaceState(
     {
@@ -333,7 +338,7 @@ function follow(e) {
     '',
     location.href
   )
-  history.pushState({ origin, parent: here }, '', href)
+  history.pushState({ origin, originDistance, parent: here }, '', href)
   layout()
 }
 function key(e) {

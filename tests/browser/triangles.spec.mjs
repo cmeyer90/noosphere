@@ -35,6 +35,27 @@ test('the two published examples retain their own calculations', async ({ page }
   await expect(page).toHaveURL(/#finding\/ten-rows$/)
 })
 
+test('Back to topic restores the working example after opening a record and citation', async ({
+  page,
+}) => {
+  await page.goto('./#topic/triangular-numbers')
+  const box = page.locator('.triangles')
+  const pair = box.getByRole('button', { name: 'Pair rows' })
+  const slider = box.getByRole('slider')
+  await pair.click()
+  await slider.press('ArrowRight')
+  const ten = box.getByText('10 rows', { exact: true })
+  await ten.click()
+  await page.locator('.reader-sources a[href="#finding/ten-rows/sources/1"]').click()
+  await expect(page).toHaveURL(/#finding\/ten-rows\/sources\/1$/)
+  await page.locator('.reader-bar .back').click()
+  await expect(page).toHaveURL(/#topic\/triangular-numbers$/)
+  await expect(ten).toBeFocused()
+  await expect(slider).toHaveValue('4')
+  await expect(pair).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.reader-bar .back')).toHaveAttribute('href', '#field/mathematics')
+})
+
 test('the large example fits on a narrow screen and exposes its controls', async ({ page }) => {
   const require = createRequire(import.meta.url)
   await page.setViewportSize({ width: 320, height: 700 })
