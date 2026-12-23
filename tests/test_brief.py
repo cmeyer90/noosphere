@@ -85,3 +85,22 @@ class Brief(unittest.TestCase):
         self.assertEqual(result["tasks"][0]["type"], "expansion")
         self.assertEqual(result["tasks"][0]["proposal"], 35)
         self.assertEqual(result["questions"], [])
+
+    def test_screened_parent(self):
+        task = dict(
+            id="graph-theory/ends",
+            field="mathematics",
+            kind="expansion",
+            question="Which endpoints can a walk have?",
+            builds_on="graph-theory/open-walk",
+        )
+        packet = {"submission": dict(task=task, specialist_review_required=False)}
+        row = self.row | ticket(35, packet, "1" * 40, 10)
+        row.update(
+            user=dict(login="github-actions[bot]", id=41898282, type="Bot"),
+            labels=[{"name": x} for x in row["labels"]],
+        )
+        result = brief(self.data, [row], issue=40)
+        self.assertEqual(result["tasks"][0]["builds_on"], task["builds_on"])
+        row["body"] = row["body"].replace(task["builds_on"], "aps/purpose")
+        self.assertFalse(brief(self.data, [row], issue=40)["tasks"])

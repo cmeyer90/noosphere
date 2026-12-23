@@ -145,6 +145,12 @@ function otherFindings(q, lead) {
     'other-results'
   )
 }
+function areaForm(t, parent) {
+  const fields = new URLSearchParams({ name: t.title, field: t.field.id })
+  if (parent) fields.set('parent', parent.id)
+  return proposal + '&' + fields
+}
+
 function openWork(q) {
   if (q.tasks.length || q.pending.length) return section('Research in progress', pending(q), 'research')
   if (q.findings.length) return ''
@@ -216,6 +222,7 @@ export function questionPage(view) {
    ${otherFindings(q, f)}
    ${openWork(q)}
    ${moreQuestions(q)}
+   ${out(areaForm(t, q), 'Propose a follow-up question')}
    ${connected(t, f?.guide)}
    <div class="article-footer">${back('#topic/' + t.id, t.title)}
    ${q.pending.length && !q.tasks.length ? reviewAction(q.pending[0]) : q.findings.length || q.tasks.length ? contribute(q.tasks.length ? 'Get agent prompt' : 'Contribute') : ''}</div>
@@ -289,7 +296,7 @@ export function topicPage(view) {
   ${opening(t)}
   <section class="question-tree"><h2>Explore the questions</h2>
     ${branchList(t.roots)}</section>
-  <div class="actions">${contribute('Contribute to this topic', 'secondary')}${out(proposal, 'Add a question')}</div>
+  <div class="actions">${contribute('Contribute to this topic', 'secondary')}${out(areaForm(t), 'Add a question')}</div>
   ${neighbors(t)}
   ${out(sourcePath('data/topics/' + t.id + '.json'), 'Topic record on GitHub')}</article>
   ${sidebar ? `<aside class="reader-aside" aria-label="Topic reference">${sidebar}</aside>` : ''}
