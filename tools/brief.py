@@ -42,10 +42,14 @@ def tasks(data, rows, matches, term, issue, minutes):
             continue
         topic = data["topics"].get(key.split("/")[0])
         expansion = "expansion" in labels
+        parent = None
         if expansion:
             field = section(body, "Field ID")
             text = section(body, "Research question")
             path = section(body, "Approved path")
+            parent = section(body, "Builds on") or None
+            if parent and not any(q["id"] == parent for q in (topic or {}).get("questions", [])):
+                continue
             if not (
                 origin
                 and field in data["fields"]
@@ -92,6 +96,7 @@ def tasks(data, rows, matches, term, issue, minutes):
             field=field,
             type="expansion" if expansion else "recheck" if prior else "finding",
             responds_to=prior,
+            builds_on=parent,
             proposal=origin,
             comments=item["comments"],
             specialist="specialist review" in labels or field == "medicine",
@@ -133,6 +138,10 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=()):
     status = knowledge.index(data)
     selected = {t["question"] for t in candidates}
     paths = reading_paths(data["topics"])
+    for task in candidates:
+        if task["type"] != "expansion":
+            topic = task["question"].split("/")[0]
+            task["builds_on"] = paths[topic]["questions"][task["question"]]["builds_on"]
     mapped = [
         dict(
             id=k,

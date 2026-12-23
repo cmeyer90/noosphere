@@ -202,8 +202,10 @@ export function catalog(data) {
         if (expansion) {
           // Keep temporary questions out of the permanent index, graph and coverage.
           const key = id.split('/')[0]
+          const parent = section(issue.body, 'Builds on')
           if (
             q ||
+            (parent && (!questions[parent] || questions[parent].topic.id !== key)) ||
             labels.includes('atlas-ready') ||
             path !== 'data/topics/' + key + '.json' ||
             db.proposals.some((other) => other.id === id || fold(other.text) === fold(text))
@@ -219,7 +221,17 @@ export function catalog(data) {
             pending: [],
           }
           if (topic.field !== field) continue
-          q = { id, text, field, topic, proposal: origin, findings: [], tasks: [], pending: [] }
+          q = {
+            id,
+            text,
+            field,
+            topic,
+            parent: questions[parent],
+            proposal: origin,
+            findings: [],
+            tasks: [],
+            pending: [],
+          }
           db.proposals.push(q)
           field.proposals.push(q)
         } else if (q?.field !== field || q.text !== text) continue

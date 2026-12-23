@@ -633,3 +633,36 @@ test('search and direct links give beginners a route back to the topic', async (
   await expect(page.locator('#topic-match')).toContainText('video recommendation')
   await expect(page.locator('.empty-state')).toHaveCount(0)
 })
+
+test('new branches carry only a screened parent into the prompt', async ({ page }) => {
+  const task = {
+    ...fixture,
+    user: { login: 'github-actions[bot]', id: 41898282, type: 'Bot' },
+    labels: ['accepted', 'expansion', 'specialist review'].map((name) => ({ name })),
+    body: [
+      '<!-- noosphere-proposal-v1 17 ' + 'a'.repeat(64) + ' -->',
+      'Screened from #17 by [automated review](https://github.com/cmeyer90/noosphere/actions/runs/10).',
+      '### Question ID',
+      'aps/fixture',
+      '### Field ID',
+      'medicine',
+      '### Research question',
+      'How were the comparison groups selected?',
+      '### Builds on',
+      'aps/populations',
+      '### Approved path',
+      'data/topics/aps.json',
+    ].join('\n\n'),
+  }
+  const other = { ...task, number: 702, body: task.body.replace('aps/populations', 'the-web/proposal') }
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ json: [other, task] }))
+  await open(page, 'tasks')
+  await expect(page.locator('.queue-item')).toHaveCount(1)
+  await page.click('.queue-item')
+  await page.click('.task-detail .actions .primary')
+  await expect(page.locator('#prompt')).toHaveValue(/builds_on to aps\/populations.*unanswered/)
+  await page.keyboard.press('Escape')
+  await page.click('.next-question')
+  const link = await page.getByText('Propose a follow-up question').getAttribute('href')
+  expect(new URL(link).searchParams.get('parent')).toBe('aps/populations')
+})
