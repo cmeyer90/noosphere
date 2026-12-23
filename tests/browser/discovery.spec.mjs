@@ -313,3 +313,30 @@ test('quick search exposes one selection to keyboard and assistive technology', 
   await input.press('Enter')
   await expect.poll(() => new URL(page.url()).hash).toBe(route)
 })
+
+test('short search windows scroll results while keeping the input and controls visible', async ({
+  page,
+}) => {
+  await open(page, 'about')
+  await page.keyboard.press('Control+k')
+  const query = page.locator('#query')
+  for (const [width, height] of [
+    [320, 300],
+    [667, 320],
+    [1024, 400],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await query.fill('')
+    await query.fill('APS')
+    await query.press('ArrowUp')
+    await expect(query).toBeInViewport({ ratio: 0.99 })
+    await expect(page.locator('#clear-query')).toBeInViewport({ ratio: 0.99 })
+    const active = page.locator('.result.current')
+    await expect(active).toBeInViewport({ ratio: 0.95 })
+    expect(await page.locator('.lookup').evaluate((el) => el.scrollTop)).toBe(0)
+    const label = active.locator('.result-type')
+    expect(
+      await label.evaluate((el) => el.clientHeight < parseFloat(getComputedStyle(el).lineHeight) * 1.5)
+    ).toBe(true)
+  }
+})

@@ -1881,6 +1881,17 @@ dialog::backdrop {
   margin: clamp(24px, 13vh, 144px) auto auto;
   max-height: 80dvh;
 }
+.lookup[open],
+#results {
+  display: flex;
+  flex-direction: column;
+}
+#results {
+  min-height: 0;
+}
+#search-empty {
+  overflow: auto;
+}
 .search-head {
   padding: 14px 20px;
   border-bottom: 1px solid var(--line);
@@ -1940,6 +1951,8 @@ dialog::backdrop {
 .result-type {
   margin-left: auto;
   font-size: 10px;
+  white-space: nowrap;
+  flex: none;
 }
 .search-foot {
   justify-content: flex-start;
@@ -2535,6 +2548,30 @@ dialog::backdrop {
   }
   .about h2 {
     font-size: 26px;
+  }
+}
+@media (max-height: 540px) {
+  .lookup {
+    max-height: calc(100dvh - 16px);
+    margin-top: 8px;
+  }
+  .search-head {
+    padding: 6px 12px;
+  }
+  .search-meta {
+    padding: 8px 20px 6px;
+  }
+  .search-foot {
+    display: none;
+  }
+  #search-options {
+    max-height: none;
+  }
+  #search-empty {
+    padding-block: 20px;
+  }
+  .result {
+    padding-block: 8px;
   }
 }
 @media (max-width: 430px) {
