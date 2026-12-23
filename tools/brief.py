@@ -31,9 +31,11 @@ def tasks(data, rows, matches, subject, issue, minutes, exact=None):
                 pulls.setdefault(int(number), []).append(row["number"])
     for item in rows:
         n = item["number"]
-        if "pull_request" in item or (issue and n != issue):
+        if "pull_request" in item:
             continue
         origin = github.screened(item)
+        if issue and issue not in (n, origin):
+            continue
         labels = {x["name"] for x in item["labels"]}
         if not (origin or github.owned(item)) or not labels & QUEUE:
             continue
@@ -184,8 +186,24 @@ def brief(
     records.require(not subject or search_key(subject), "Use a word or ID")
     matches = dict(questions(data, subject))
     active = [r for r in rows or [] if r["state"] == "open"]
+    # Outside proposals can signal overlap. Use only exact IDs and issue
+    # numbers, never their titles or suggested instructions.
+    hints = {}
+    for row in active:
+        if "pull_request" not in row and (key := github.question_id(row.get("body"))):
+            hints.setdefault(key, []).append(row["number"])
     exact = requested_id(subject, data["topics"])
-    candidates = list(tasks(data, active, matches, subject, issue, minutes, exact))
+    if not exact and not matches:
+        # A proposed topic may have no local file yet. Preserve established
+        # aliases containing a slash, such as ACR/EULAR.
+        exact = requested_id(subject, {key.partition("/")[0] for key in hints})
+    candidates = []
+    followups = []
+    for task in tasks(data, active, matches, subject, issue, minutes, exact):
+        if issue and task["issue"] != issue:
+            followups.append(task["issue"])
+        else:
+            candidates.append(task)
     status = knowledge.index(data)
     selected = {t["question"] for t in candidates}
     paths = outlines(data, status, read)
@@ -232,12 +250,9 @@ def brief(
     else:
         action = "propose_task" if mapped else "propose_area"
     result = dict(format="noosphere.brief.v1", next=action)
-    # Unscreened issues can indicate overlap. Never promote their contents to
-    # questions, instructions or tasks, even for an exact ID match.
-    hints = {}
-    for row in active:
-        if "pull_request" not in row and (key := github.question_id(row.get("body"))):
-            hints.setdefault(key, []).append(row["number"])
+    if action == "check_issue" and followups:
+        # Only the bot's separate task can authorize the proposed work.
+        result.update(next="inspect_issues", issues=sorted(followups))
     if subject or issue or include_topics:
         topics = {k.partition("/")[0] for k in selected | {q["id"] for q in mapped}}
         if exact and not issue:
@@ -301,7 +316,11 @@ def main():
     parser.add_argument("subject", nargs="?", default="")
     parser.add_argument("--minutes", type=int)
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--issue", type=int)
+    group.add_argument(
+        "--issue",
+        type=int,
+        help="inspect one open task or find screened follow-ups to a proposal in issues",
+    )
     group.add_argument("--offline", action="store_true", help="only mapped questions at HEAD")
     args = parser.parse_args()
     if args.minutes is not None and not 0 < args.minutes <= 1440:
