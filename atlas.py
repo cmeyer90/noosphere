@@ -14,7 +14,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from tools import changes, github, knowledge, reading, references
 from tools.brief import brief, section
 from tools.discovery import questions, requested_id, search_key
-from tools.records import ROOT, load, require, slug, summary
+from tools.records import ROOT, load, parse, require, slug, summary
 
 SITE = ROOT / "_site"
 
@@ -195,6 +195,47 @@ def check_expansion(base, head, paths, issue):
     print("GitHub will recheck the submitted files and PR description.")
 
 
+def check_source(base, head, paths, online):
+    from review import policy
+
+    name = next(iter(paths))
+    require(
+        paths == {name: "A"} and references.SOURCE.fullmatch(name),
+        "register one new source at a time",
+    )
+    if head:
+        mode, kind, oid, size, _ = changes.git("ls-tree", "-l", head, "--", name).decode().split()
+        require(kind == "blob", "expected a source record")
+        size = int(size)
+    else:
+        path = ROOT / name
+        require(
+            not path.parent.is_symlink() and not path.is_symlink() and path.is_file(),
+            "expected a regular source record",
+        )
+        info = path.stat()
+        mode = "100755" if info.st_mode & 0o100 else "100644"
+        size = info.st_size
+    policy.file_rules({name: dict(type="blob", mode=mode, size=size)})
+    raw = changes.git("cat-file", "blob", oid) if head else path.read_bytes()
+    item = references.registration(parse(raw))
+    policy.inspect_record(item)
+    url = item["source"]["url"]
+    policy.inspect_text(url, plain=False)
+    before = changes.tree(base)
+    existing, _, _ = references.library_at(before, base)
+    require(policy.address(url) not in existing, "The address is already registered.")
+    task = item["task"]
+    if online:
+        issue = github.triaged_issue(task)
+        question = github.question_id(issue.get("body"))
+        require(question in dict(questions(before)), f"Task #{task} must name a mapped question")
+        print(f"Matched #{task} to {question}.")
+    else:
+        print("Add --github to check the open task.")
+    print(f"Source proposal for task #{task}. Use Refs #{task} in the PR.")
+
+
 def preflight(current, base, head=None, online=False, issue=None):
     """Run the same research checks locally, before an author has a PR description."""
     from review import policy
@@ -208,9 +249,12 @@ def preflight(current, base, head=None, online=False, issue=None):
         for p in paths
     )
     require(issue is None or expansion, "--issue requires a separate topic or field expansion")
-    report = changes.check_change(base, head, current, online=online)
+    source = any(p.startswith("sources/") for p in paths)
+    report = changes.check_change(base, head, current, online=online and not (source or expansion))
     if issue is not None:
         return check_expansion(base, head, paths, issue)
+    if source:
+        return check_source(base, head, paths, online)
     print(report)
     if expansion:
         print("Checked structure only. Add --github --issue NUMBER to verify the accepted scope.")
@@ -234,14 +278,6 @@ def preflight(current, base, head=None, online=False, issue=None):
                         f"Its explanation also points to {other['id']}."
                     )
             print("Passed the local text, graph and source registration checks.")
-    elif any(references.SOURCE.fullmatch(p) for p in paths):
-        require(
-            len(paths) == 1 and set(paths.values()) == {"A"}, "register one new source at a time"
-        )
-        for path in paths:
-            item = references.registration(json.loads((ROOT / path).read_text(encoding="utf-8")))
-            policy.inspect_record(item)
-            print(f"Source proposal for task #{item['task']}. Use Refs #{item['task']} in the PR.")
 
 
 def main():
