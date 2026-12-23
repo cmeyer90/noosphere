@@ -265,9 +265,9 @@ function areaForm(t, parent) {
   return proposal + '&' + fields
 }
 
-function openLead(q) {
+function openLead(q, leads, definition) {
   const overlap = q.tasks.find((item) => item.pulls.length)
-  let next = 'A useful first step is to identify a source someone else can check.'
+  let next = leads ? '' : 'A useful first step is to identify a source someone else can check.'
   if (overlap) {
     next = `A pull request mentions <a href="#task/${overlap.number}">task #${overlap.number}</a>. Check what it covers before starting another investigation.`
   } else if (q.pending.length) {
@@ -277,7 +277,13 @@ function openLead(q) {
     const time = task.minutes ? ` (about ${task.minutes} minutes)` : ''
     next = `Read <a href="#task/${task.number}">task #${task.number}</a>${time} and check for recent work before starting.`
   }
-  return 'This question is open. ' + next
+  const status = 'This question is open.' + (next ? ' ' + next : '')
+  if (definition) {
+    const { text, source } = q.topic.intro
+    return `<span class="intro-credit">${introLabel(q.topic)}${source ? ' · ' + out(source.url, h(source.author)) : ''}</span>
+      ${h(text)}<span class="open-detail">${status}${leads ? ' No finding has been published yet.' : ''}</span>`
+  }
+  return status
 }
 
 function openWork(q) {
@@ -327,15 +333,17 @@ function context(q) {
     <a class="text-link" href="#topic/${q.topic.id}">Read the introduction ${icon('arrow', 15)}</a>
     ${q.parent ? `<a class="next-question" href="#question/${q.parent.id}"><span><small>This question builds on</small>${h(q.parent.text)}</span>${icon('arrow', 17)}</a>` : ''}</details>`
 }
-function rail(q, f) {
+function rail(q, f, leads, work, links) {
   const t = q.topic
   return `<aside class="reader-aside" aria-label="Article navigation">
   <nav class="contents"><h2>In this article</h2>${jump('article-top', q.answer ? 'Answer' : 'Question')}
   ${f?.guide ? jump('background-' + f.id, 'Background') + jump('why-' + f.id, 'Why it matters') : ''}
   ${f?.id === 'gw150914-detection' ? jump('signal', 'Compare the signals') : ''}
   ${f ? jump('evidence-' + f.id, 'Evidence and limits') + jump('sources-' + f.id, plural(f.references.length, 'source')) : ''}
-  ${t.related.length || f?.connections.length ? jump('connections', 'Connections') : ''}
-  ${t.questions.length > 1 ? jump('related-questions', 'Related questions') : ''}</nav>
+  ${leads ? jump('reading-leads', 'Where to look') : ''}
+  ${work ? jump('research', work) : ''}
+  ${t.questions.length > 1 ? jump('related-questions', 'Related questions') : ''}
+  ${links ? jump('connections', 'Connections') : ''}</nav>
   ${picture(t.id, true)}${terms(f?.guide)}
  </aside>`
 }
@@ -345,6 +353,13 @@ export function questionPage(view) {
     t = q.topic,
     f = view.record || q.lead
   const conflict = q.state === 'contested'
+  const unanswered = !q.findings.length
+  const leads = unanswered && !q.tasks.length && !q.pending.length ? readingLeads(q) : ''
+  const definition =
+    unanswered && q.id.endsWith('/definition') && ['guide', 'lead'].includes(t.intro?.kind)
+  const work =
+    q.pending.length || q.tasks.length ? 'Research tasks' : unanswered ? 'Help answer' : ''
+  const links = f && f !== q.lead ? connected(t, f) : neighbors(t, q)
   return `<div class="reader" style="--accent:${q.field.color}">
    ${readerHead(view.from || '#library', view.fromText || 'Back to library', q)}
    <div class="reader-layout">
@@ -354,27 +369,29 @@ export function questionPage(view) {
    ${conflict ? `<div class="response-warning">${icon('info', 17)} The evidence is contested or a recheck failed. ${jump('other-results', 'Compare findings')}</div>` : ''}
    ${q.lead?.kind === 'correction' ? `<div class="response-warning">${icon('info', 17)} ${f === q.lead ? 'A follow-up check supported this correction.' : `A correction is now the current answer. <a href="#question/${q.id}">Read the correction</a>`} ${jump('other-results', 'Compare findings')}</div>` : ''}
    ${view.record ? `<div class="record-kicker">${h(view.record.kind)} · ${h(view.record.id)}</div>` : ''}
-   <p class="lede">${f ? h(f.guide?.answer || f.claim) : q.findings.length ? resultText(q) : openLead(q)}</p>
+   <p class="lede">${f ? h(f.guide?.answer || f.claim) : q.findings.length ? resultText(q) : openLead(q, leads, definition)}</p>
    <div class="answer-meta">
-   ${f ? jump('sources-' + f.id, icon('book', 16) + plural(f.references.length, 'source'), 'source-count') : ''}${f && q.lead && f !== q.lead ? '' : reviewLabel(q)}
+   ${leads ? jump('reading-leads', icon('book', 16) + 'Where to look', 'open-jump') : ''}
+   ${unanswered ? jump('research', icon('down', 16) + work, 'open-jump') : ''}
+   ${f ? jump('sources-' + f.id, icon('book', 16) + plural(f.references.length, 'source'), 'source-count') : ''}${unanswered || (f && q.lead && f !== q.lead) ? '' : reviewLabel(q)}
     ${f?.guide?.terms?.length ? jump('terms', 'Key terms', 'text-link term-jump') : ''}
    ${f?.responds_to ? `<a href="#finding/${f.responds_to}">Reply to ${h(f.responds_to)}</a>` : ''}
    ${f ? publication(f) : ''}
    </div>
    ${q.field.id === 'medicine' ? '<p class="notice clinical"><strong>Medical research only.</strong> AI checks can miss errors and do not establish clinical approval. This page cannot determine anyone’s diagnosis, treatment or eligibility for a study.</p>' : ''}
-   ${context(q)}
+   ${definition ? '' : context(q)}
    ${earlierQuestions(q)}
    ${f ? notes(f) + explanation(f) : ''}
    ${otherFindings(q, f)}
-   ${!q.findings.length && !q.tasks.length && !q.pending.length ? readingLeads(q) : ''}
+   ${leads}
    ${openWork(q)}
    ${moreQuestions(q)}
    ${proposed(q)}
    ${out(areaForm(t, q), 'Propose a follow-up question')}
-   ${f && f !== q.lead ? connected(t, f) : neighbors(t, q)}
+   ${links}
    <div class="article-footer">${back('#topic/' + t.id, t.title)}
    ${q.pending.length && !q.tasks.length ? reviewAction(q.pending[0]) : q.findings.length || q.tasks.length ? contribute(q.tasks.length ? 'Get agent prompt' : 'Contribute') : ''}</div>
-  </article>${rail(q, f)}</div>
+  </article>${rail(q, f, leads, work, links)}</div>
  </div>`
 }
 function opening(t) {
