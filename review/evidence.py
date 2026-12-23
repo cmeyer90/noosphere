@@ -32,6 +32,7 @@ MISSING = (
     "A source was unavailable or unreadable. Verify the exact address, page and public access."
 )
 NO_PASSAGE = "No matching passage found. Check the citation and locator."
+PAIR_MISSING = "Both comparison passages must be distinct, visible and within the evidence budget."
 MENU = re.compile(
     r"\b(?:skip to (?:the )?(?:main )?(?:content|navigation)|main menu|menu|search|"
     r"select (?:a )?language|back to top|site map|a b c d e f)\b",
@@ -293,6 +294,33 @@ def contains_detail(text, start, end, specific):
     )
 
 
+def comparison(text, locator, marks, start, primary, budget):
+    """Require two unique locations. Only return text from the retrieved document."""
+    quotes = re.findall(r'"([^"“”]{5,120})"|“([^"“”]{5,120})”', locator)
+    check(len(quotes) == 2 and len(re.findall(r'["“”]', locator)) == 4, PAIR_MISSING)
+    offsets = []
+    for straight, curly in quotes:
+        phrase = straight or curly
+        # Keep the page menu exclusions from ordinary passage selection.
+        check(phrase.casefold() in marks and any(c.isalnum() for c in phrase), PAIR_MISSING)
+        pattern = re.compile(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", re.I)
+        hit = pattern.search(text)
+        # Start one character later so overlapping occurrences count too.
+        check(hit and not pattern.search(text, hit.start() + 1), PAIR_MISSING)
+        offsets.append(hit.span())
+    first, second = sorted(offsets)
+    check(first[1] <= second[0], PAIR_MISSING)
+    outside = [a for a, b in offsets if a < start or b > start + len(primary)]
+    if not outside:
+        return [primary]
+    # Keep the original highest-ranked passage intact. Allow a second window
+    # only for the other quoted location and leave the counterevidence search on.
+    width = min(1800, budget - len(primary))
+    check(len(outside) == 1 and width >= 320, PAIR_MISSING)
+    left = max(0, min(outside[0] - min(width // 3, 160), len(text) - width))
+    return [primary, text[left : left + width]]
+
+
 def passages(text, submission, ref, budget):
     """Rank bounded overlapping passages. A locator is a hint, never evidence."""
     subject = submission["topic"] + " " + submission["question"]["text"]
@@ -344,6 +372,9 @@ def passages(text, submission, ref, budget):
         candidates.append((score, start, part))
     ranked = sorted(candidates, key=lambda item: -item[0])
     check(ranked and ranked[0][0] > 0, NO_PASSAGE)
+    if re.match(r'^compare\s+["“]', ref["locator"].strip(), re.I):
+        _, start, primary = ranked[0]
+        return comparison(text, ref["locator"], marks, start, primary, budget)
     # One closely matched passage per citation. Unrelated secondary matches
     # introduce noise and make it harder to detect a missing citation.
     return [ranked[0][2]]

@@ -22,6 +22,8 @@ Start with `python3 atlas.py new TOPIC/QUESTION ISSUE-NUMBER FINDING-ID`. The co
 
 Use a stable HTTPS source and a specific page, object or section. Source URLs are validated structurally. Reviewers must open them, confirm the location, verify support and consider conflicts. Include the edition or access date in the locator for mutable material.
 
+For a comparison within a single document, a locator such as `Compare “First expedition” on page 3 with “Return journey” on page 4.` requests both passages. The [evidence reader](review.md#evidence-review) interprets an opening `Compare` followed by a double quote as a request for two unique locations. Use an ordinary page or section locator for a single passage.
+
 ### Rechecking evidence
 
 To check an existing record, draft a new one using `python3 atlas.py new TOPIC/QUESTION ISSUE-NUMBER NEW-ID --responds-to PRIOR-ID`. The prior record must address the same question. An issue with a **Finding ID** must receive a response linked to that exact record. Keep the original intact.

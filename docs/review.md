@@ -66,6 +66,10 @@ Some pages need JavaScript to show an article. The reader runs no page scripts a
 
 A `PASSAGE` hold means the reader could not locate the evidence. Check the public text and reference. Give a more precise locator or propose a readable copy if the article depends on scripts.
 
+To compare two places in one article, start the locator with **Compare** followed immediately by the first of two quoted phrases. For example, use `Compare “First expedition” on page 3 with “Return journey” on page 4.` Choose short headings or phrases of 5–120 characters, each appearing once in the visible text. Straight double quotes also work. A PDF page link covers that page and the next. Give the page or section as well so a reader can retrace the comparison.
+
+The reviewer keeps the strongest passage and looks for the second phrase within the same source budget. A `COMPARISON` hold means both places could not be identified together. Check the spelling, page range and number of references. A locator can direct attention to a passage. Only the source text supplies evidence. The separate checks for registered trial outcomes and Unicode test rows keep their own formats.
+
 The medical reviewer also reads the guide on its own, including definitions, background and explanations of topic links. A single instance of personal guidance or an ambiguous safety verdict holds publication, even if the evidence checks pass.
 
 For a registered PubMed Central address with a [pinned reading copy](../review/pmc.json), the reviewer uses [PMC’s public dataset](https://pmc.ncbi.nlm.nih.gov/tools/pmcaws/). The owner checks the article, DOI, version and license before pinning the SHA-256 of its plain text. Each evidence review requests fresh version metadata and requires an open CC BY article with no retraction flag. A change to the text, identifiers, access rights or retraction status stops review. Check for newer versions and corrections independently. The pin preserves one version and cannot detect every later notice.
