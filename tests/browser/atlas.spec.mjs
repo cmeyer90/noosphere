@@ -81,6 +81,8 @@ test('a screened proposal is a live question and task only', async ({ page }) =>
   await expect(page.locator('#prompt')).toHaveValue(
     /data\/topics\/trial-outcomes\.json.*unanswered.*contributor account.*GitHub Actions/
   )
+  await expect(page.locator('#prompt')).toHaveValue(/Leave builds_on absent.*Closes #880/)
+  await expect(page.locator('#prompt')).not.toHaveValue(/source registration|Closes #17/)
   await page.keyboard.press('Escape')
   await open(page, 'tasks')
   await page.locator('#filter-level').selectOption('expansion')
@@ -994,6 +996,12 @@ test('new branches carry only a screened parent into the prompt', async ({ page 
   await page.click('.queue-item')
   await page.click('.task-detail .actions .primary')
   await expect(page.locator('#prompt')).toHaveValue(/builds_on to aps\/populations.*unanswered/)
+  await expect(page.locator('#prompt')).toHaveValue(
+    /specialist review.*validate --base FETCH_HEAD --github --issue 701.*Closes #701/
+  )
+  await page.selectOption('#access', 'local')
+  await expect(page.locator('#prompt')).toHaveValue(/Do not claim.*aps\.json.*Return the topic patch/)
+  await expect(page.locator('#prompt')).not.toHaveValue(/source registration|Closes|Submit the map/)
   await page.keyboard.press('Escape')
   await page.click('.next-question')
   const link = await page.getByText('Propose a follow-up question').getAttribute('href')
