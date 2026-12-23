@@ -360,6 +360,10 @@ def main():
     try:
         folder, binary, model = (Path(p).resolve() for p in sys.argv[1:])
         packet = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
+        if packet["submission"]["type"] == "proposal":
+            from .leads import verify_passage
+
+            verify_passage(packet, folder)
         evidence = excerpts(packet, folder)
 
         def evaluate(*args):

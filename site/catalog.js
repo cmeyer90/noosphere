@@ -207,7 +207,10 @@ export function catalog(data) {
       const type = expansion
         ? 'expansion'
         : ['comparison', 'reproduction', 'source check'].find((x) => labels.includes(x)) || 'research'
-      const minutes = Number.parseInt(section(issue.body, 'Time budget'), 10)
+      const estimate = /^([1-9][0-9]{0,3})[ \t]*(min(?:ute)?s?|h(?:ours?|rs?)?)$/i.exec(
+        section(issue.body, 'Time budget')
+      )
+      const minutes = estimate && Number(estimate[1]) * (/^h/i.test(estimate[2]) ? 60 : 1)
       const reserved = labels.includes('in-progress') || issue.assignees?.length > 0
       const prior = section(issue.body, 'Finding ID').replace(/^\x60|\x60$/g, '')
       const task = {
@@ -218,7 +221,7 @@ export function catalog(data) {
         field: q.field,
         topic: q.topic,
         type,
-        minutes: minutes > 0 && minutes < 1440 ? minutes : null,
+        minutes: minutes > 0 && minutes <= 1440 ? minutes : null,
         number: issue.number,
         starting: (data.starting || [])
           .filter((item) => item.task === issue.number)

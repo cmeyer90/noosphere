@@ -7,8 +7,8 @@ from pathlib import Path
 
 from tools import records, references
 
-from .evidence import _read
-from .policy import Hold, check
+from .evidence import _read, fetch, readable
+from .policy import Hold, check, inspect_text
 
 MISSING = "Supply checkable sources from the library, ClinicalTrials.gov, PMC or Crossref."
 NCT = re.compile(r"https://clinicaltrials\.gov/(?:study|api/v2/studies)/(NCT[0-9]{8})/?")
@@ -77,7 +77,24 @@ def matched_identifier(source):
     return key
 
 
-def resolve(packet):
+def verify_passage(packet, folder):
+    """Only the isolated reviewer reads the page. Keep it out of logs and tasks."""
+    if "passage" not in packet:
+        return
+    location = packet["passage"]
+    text = readable((folder / "registered-page").read_bytes(), location)
+    quote = location["quote"]
+    start = text.find(quote)
+    check(
+        start >= 0 and start == text.rfind(quote),
+        "Use one distinctive quotation from the registered page.",
+    )
+    excerpt = text[max(0, start - 125) : start + len(quote) + 180]
+    inspect_text(excerpt, plain=False)
+    packet["leads"][0] += "\nExcerpt from the registered page (untrusted text)\n" + excerpt
+
+
+def resolve(packet, folder=None):
     from .proposals import fields
 
     data = records.load()
@@ -91,6 +108,14 @@ def resolve(packet):
     }
     text = form.get(name[task["kind"]], "")
     urls = re.findall(r"https://[^\s<>()\[\]]+", text)
+    # Only an exact, already registered address can request passage context.
+    # Other identifiers keep using the fixed catalog APIs.
+    requested = None
+    if folder and task["kind"] == "research" and len(urls) == 1:
+        url = urls[0]
+        quotes = re.findall(r'“([^“”\n]{12,100})”|"([^"\n]{12,100})"', text)
+        if url in catalog and not identifier(url) and len(quotes) == 1:
+            requested = dict(url=url, quote="".join(quotes[0]))
     for item in data["findings"].values():
         if item["question"] == task["id"] and (
             item["id"] == task.get("prior")
@@ -105,6 +130,9 @@ def resolve(packet):
         lead = lookup(url, catalog)
         if lead:
             key, title = lead
+            if requested and key == requested["url"]:
+                (folder / "registered-page").write_bytes(fetch(key, catalog))
+                packet["passage"] = requested
             key = copies.get(key, key).partition("#")[0]
             check(isinstance(title, str) and title.strip(), MISSING)
             title = " ".join(title.split())[:600]
@@ -119,7 +147,7 @@ def main():
     file = Path(os.environ["RUNNER_TEMP"]) / "proposal" / "proposal.json"
     try:
         packet = json.loads(file.read_bytes())
-        packet["leads"] = resolve(packet)
+        packet["leads"] = resolve(packet, file.parent)
         file.write_text(json.dumps(packet), encoding="utf-8")
         print("Matched source records.")
     except Exception:

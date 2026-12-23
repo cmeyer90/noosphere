@@ -102,6 +102,35 @@ test('a screened proposal is a live question and task only', async ({ page }) =>
   })
   expect(state).toEqual([1, false, 0, 0])
 })
+test('a screened estimate is available without raising the default spending limit', async ({ page }) => {
+  const task = {
+    ...fixture,
+    user: { login: 'github-actions[bot]', id: 41898282, type: 'Bot' },
+    labels: [{ name: 'accepted' }, { name: 'atlas-ready' }],
+    body: [
+      '<!-- noosphere-proposal-v1 17 ' + 'a'.repeat(64) + ' -->',
+      'Screened from #17 by [automated review](https://github.com/cmeyer90/noosphere/actions/runs/10).',
+      '### Question ID',
+      'the-web/release',
+      '### Field ID',
+      'computing',
+      '### Research question',
+      'Which software did CERN make freely available in 1993?',
+      '### Time budget',
+      '180 minutes',
+    ].join('\n\n'),
+  }
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ json: [task] }))
+  await open(page, 'tasks')
+  await expect(page.locator('.queue-item')).toContainText('180 min')
+  await page.click('.queue-item')
+  await page.click('.task-detail .actions .primary')
+  await expect(page.locator('.prompt-target')).toContainText('Estimated 180 min')
+  await expect(page.locator('#minutes')).toHaveValue('30')
+  await page.selectOption('#minutes', '180')
+  await expect(page.locator('#prompt')).toHaveValue(/180 minutes.*#701/)
+})
+
 test('home displays the conclusion without opening a source or graph', async ({ page }) => {
   const requests = []
   page.on('request', (req) => requests.push(req.url()))
