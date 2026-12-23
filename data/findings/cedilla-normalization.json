@@ -1,0 +1,23 @@
+{
+  "id": "cedilla-normalization",
+  "question": "unicode/normalization",
+  "issue": 4,
+  "kind": "observation",
+  "claim": "For capital C with cedilla (Ç), the Unicode 18.0.0 normalization test lists 00C7 for NFC and 0043 0327 for NFD. In the two implementations tested, both the single code point and the two-code-point sequence gave those results.",
+  "method": "Read the row beginning 00C7. Its first three columns are the source, NFC and NFD. The file header says that applying NFC to column 1 or 3 gives column 2. Applying NFD to either gives column 3. Construct U+00C7 and U+0043 U+0327 from their numbers. Apply each form to each input with Python 3.12.3 unicodedata.normalize (Unicode 15.0.0) and Node.js 24.4.1 String.prototype.normalize (Unicode 16.0). Compare the output code points in order using ord and codePointAt, respectively. All eight outputs matched the test row.",
+  "limits": "Only these two inputs were tested against this row. The two runtimes use earlier Unicode data than the reference table. Their agreement here does not establish full conformance with Unicode 18.0.0 or test how a particular font draws the letter.",
+  "sources": [
+    {
+      "author": "Unicode Consortium",
+      "title": "Unicode Standard Annex #15, Unicode Normalization Forms",
+      "url": "https://www.unicode.org/reports/tr15/",
+      "locator": "Unicode 18.0.0, revision 58. Section 1.2, Normalization Forms, Table 1, rows NFD and NFC. See also the combining sequence for Ç in Figure 1 and composition exclusions in section 5."
+    },
+    {
+      "author": "Unicode Consortium",
+      "title": "Unicode Character Database 18.0.0, Normalization Test Suite",
+      "url": "https://www.unicode.org/Public/18.0.0/ucd/NormalizationTest.txt",
+      "locator": "Part 1, line 114, “00C7;00C7;0043 0327” for LATIN CAPITAL LETTER C WITH CEDILLA. Read the first three columns using the format and conformance rules on lines 13–27."
+    }
+  ]
+}
