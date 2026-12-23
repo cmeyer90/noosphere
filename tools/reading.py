@@ -98,28 +98,48 @@ def outlines(data, knowledge, read=local_file):
             intro.update(kind="lead", source=source["source"])
         result[key]["introduction"] = intro
 
-    # A link from a current guide identifies a particular problem at its end.
-    # Otherwise offer the first reading branch of the neighboring topic.
+    # A guide connects a particular question to a topic. Prefer the first
+    # question there with a current guide pointing back. Keep the original
+    # explanation on each edge, even when two guides link the same topics.
+    incoming = {key: {} for key in topics}
+    links = {}
+    for key, path in result.items():
+        for qid in path["questions"]:
+            anchor = knowledge[qid]["lead"]
+            guide = data["guides"].get(anchor)
+            if not guide:
+                continue
+            links[qid] = guide["connections"]
+            for link in links[qid]:
+                incoming[link["topic"]].setdefault(
+                    key, dict(topic=key, question=qid, reason=link["reason"], finding=anchor)
+                )
+
+    def destination(key, link):
+        target = link["topic"]
+        reciprocal = incoming[key].get(target)
+        question = reciprocal["question"] if reciprocal else result[target]["roots"][0]
+        return dict(link, question=question)
+
     edges = {key: {} for key in topics}
-
-    def connect(key, links, problem=None):
-        for link in links:
-            target = link["topic"]
-            edges[key].setdefault(target, dict(link, question=result[target]["roots"][0]))
-            back = dict(
-                topic=key, question=problem or result[key]["roots"][0], reason=link["reason"]
-            )
-            if problem:
-                edges[target][key] = back
-            else:
-                edges[target].setdefault(key, back)
-
-    for anchor, guide in data["guides"].items():
-        question = data["findings"][anchor]["question"]
-        if knowledge[question]["lead"] == anchor:
-            connect(question.split("/")[0], guide["connections"], question)
+    for key, path in result.items():
+        for qid, node in path["questions"].items():
+            if qid in links:
+                related = [
+                    dict(destination(key, link), finding=knowledge[qid]["lead"])
+                    for link in links[qid]
+                ]
+                node["related"] = related
+                for edge in related:
+                    edges[key].setdefault(edge["topic"], edge)
+        for target, edge in incoming[key].items():
+            edges[key].setdefault(target, edge)
+        for link in topics[key]["links"]:
+            edges[key].setdefault(link["topic"], destination(key, link))
     for key, topic in topics.items():
-        connect(key, topic["links"])
-    for key, links in edges.items():
-        result[key]["related"] = list(links.values())
+        for link in topic["links"]:
+            back = dict(topic=key, reason=link["reason"])
+            edges[link["topic"]].setdefault(key, destination(link["topic"], back))
+    for key, neighbors in edges.items():
+        result[key]["related"] = list(neighbors.values())
     return result

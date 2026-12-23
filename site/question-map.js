@@ -53,7 +53,7 @@ export function questionMap(t, selected) {
       ${children.length ? `<ol role="list">${children.map(tree).join('')}</ol>` : ''}
     </li>`
   }
-  const related = t.neighbors
+  const related = (active?.neighbors || t.neighbors)
     .map(
       ({ topic, question, reason }) =>
         `<a class="graph-related" href="#graph/${topic.id}/questions/${question.id.split('/')[1]}">
