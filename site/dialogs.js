@@ -110,8 +110,33 @@ export function coverage(db) {
   )
 }
 
-export function agentPrompt({ subject, minutes, task, q, local, topic }) {
+export function agentPrompt({ subject, minutes, task, q, local, topic, lookup }) {
   const prefix = `Follow AGENTS.md on main at ${repo}. Spend up to ${minutes} minutes `
+  if (lookup?.task?.reserved)
+    return (
+      prefix +
+      `checking progress on #${lookup.task.number} using python3 -m tools.brief --issue ${lookup.task.number}. This proposal is in progress. Report the existing work. Do not claim, post, push or open a PR.`
+    )
+  if (lookup && !lookup.question) {
+    const key = lookup.id
+    const defining = key.endsWith('/definition')
+    return (
+      prefix +
+      `preparing a question for ${key}. Use python3 -m tools.brief ${key} and python3 -m tools.brief ${topic.id}. ` +
+      'Check other question names, open and closed issues, proposals and PRs. If work overlaps, return its links and stop. ' +
+      (defining
+        ? 'Ask what the topic means in everyday language. Leave Builds on blank. '
+        : 'Check the intended scope with the operator if unclear. For a follow-up, name the parent question in Builds on. ') +
+      'Explain a link to another topic. Give two public sources with exact locations and a task another reader can check. ' +
+      (topic.field.id === 'medicine'
+        ? 'Use published research only. Request specialist review. Avoid clinical advice. '
+        : '') +
+      (local
+        ? 'Return a local area proposal only. Do not claim, post, push or open a PR.'
+        : 'With explicit posting permission, send one area proposal for review. Otherwise return the draft.') +
+      ' Stop before adding a question or answer to the repository.'
+    )
+  }
   const target = task
     ? `on issue #${task.number} (${task.q.id}).`
     : q
@@ -182,7 +207,8 @@ function definitionOption(topic, db) {
 export function contributeDialog(view, db) {
   const { field, topic, question } = view
   const task = view.task || question?.tasks[0]
-  const subject = topic?.title || field?.title || ''
+  const subject =
+    (view.unmapped && !view.unmapped.task && view.unmapped.id) || topic?.title || field?.title || ''
   const estimate = task?.minutes || 30
   // A screened proposal can offer a longer estimate without increasing the default budget.
   const time = task?.origin ? Math.min(estimate, 30) : estimate
@@ -208,7 +234,12 @@ export function contributeDialog(view, db) {
       <section id="agent-box">
         <p>Copy the prompt into your agent’s chat.</p>
         ${target}
-        ${!target ? `<label>Research focus<input autocomplete="off" id="subject" list="topics" value="${h(subject)}" placeholder="Any open task" maxlength="100"><datalist id="topics">${suggestions}</datalist></label>` : ''}
+        ${
+          !target
+            ? `<label>Research focus<input autocomplete="off" id="subject" list="topics" value="${h(subject)}" placeholder="Any open task" maxlength="145"><datalist id="topics">${suggestions}</datalist></label>
+        <button class="text-link" id="definition-focus" hidden></button>`
+            : ''
+        }
         <div class="prompt-fields">
           <label>Requested action<div class="select-wrap"><select id="access">
             <option value="submit">Submit for review</option>
@@ -239,17 +270,35 @@ export function contributeDialog(view, db) {
   )
   const update = () => {
     const text = byId('subject')?.value.trim() || ''
+    const lookup = questionLookup(db, text)
+    const focus = lookup?.topic || topicMatch(values(db.topics), text)
+    const option = byId('definition-focus')
+    const missing = lookup && !lookup.question
+    const defining = missing && lookup.id.endsWith('/definition')
+    if (option) {
+      const id = focus && focus.id + '/definition'
+      option.hidden = !id || !!questionLookup(db, id)?.question || !!(lookup && !defining)
+      option.textContent = defining ? 'Choose a task on this topic' : 'Start with a definition question'
+      option.onclick = () => {
+        byId('subject').value = defining ? focus.title : id
+        update()
+      }
+      byId('access').options[1].textContent = missing ? 'Local draft only' : 'Local patch only'
+    }
     const local = byId('access').value === 'local'
     byId('permission').textContent = local
       ? 'Set your agent’s GitHub access to read-only for local work.'
-      : 'Posting needs permission. Eligible work can publish automatically.'
+      : missing
+        ? 'Posting needs permission. The question and its answer get separate reviews.'
+        : 'Posting needs permission. Eligible work can publish automatically.'
     byId('prompt').value = agentPrompt({
       subject: text,
-      topic: topicMatch(values(db.topics), text),
+      topic: focus,
+      lookup,
       local,
       minutes: byId('minutes').value,
-      task,
-      q: question,
+      task: task || lookup?.task,
+      q: question || lookup?.question,
     })
   }
   const switchMode = (agent) => {

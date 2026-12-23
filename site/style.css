@@ -1786,6 +1786,11 @@ dialog::backdrop {
 .prompt-target > svg {
   margin-left: auto;
 }
+#definition-focus {
+  margin-top: 8px;
+  font-size: 14px;
+  text-align: left;
+}
 .prompt-fields {
   display: flex;
   gap: 13px;
