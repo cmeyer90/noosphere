@@ -1,4 +1,4 @@
-import { escape as h, values, fold, repo, proposal } from './catalog.js'
+import { escape as h, values, fold, repo, proposal, questionLookup } from './catalog.js'
 import { icon } from './icons.js'
 import { out, fieldIcon, issueForm, sourcePath, reviewCounts } from './views.js'
 
@@ -331,24 +331,27 @@ export function search(db) {
     const q = fold(input.value)
     const tokens = q.split(' ')
     const picked = ['gravitational-waves', 'aps', 'p-vs-np', 'timbuktu', 'graph-theory', 'unicode']
-    const matches = q
-      ? items
-          .filter((item) => tokens.every((v) => item.words.includes(v)))
-          .map((item) => {
-            const rank =
-              item.name === q || item.exact.includes(q)
-                ? 0
-                : item.name.startsWith(q)
-                  ? 1
-                  : item.name.includes(q)
-                    ? 2
-                    : item.type === 'Topic'
-                      ? 3
-                      : 4
-            return { ...item, rank }
-          })
-          .sort((a, b) => a.rank - b.rank)
-      : picked.map((id) => items.find((x) => x.route === 'topic/' + id)).filter(Boolean)
+    const direct = questionLookup(db, input.value)
+    const matches = direct
+      ? [direct]
+      : q
+        ? items
+            .filter((item) => tokens.every((v) => item.words.includes(v)))
+            .map((item) => {
+              const rank =
+                item.name === q || item.exact.includes(q)
+                  ? 0
+                  : item.name.startsWith(q)
+                    ? 1
+                    : item.name.includes(q)
+                      ? 2
+                      : item.type === 'Topic'
+                        ? 3
+                        : 4
+              return { ...item, rank }
+            })
+            .sort((a, b) => a.rank - b.rank)
+        : picked.map((id) => items.find((x) => x.route === 'topic/' + id)).filter(Boolean)
     byId('result-label').textContent = q
       ? matches.length + ' result' + (matches.length === 1 ? '' : 's')
       : 'Suggested topics'

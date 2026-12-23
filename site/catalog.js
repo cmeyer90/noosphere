@@ -18,6 +18,29 @@ export const fold = (s) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 
+export function questionLookup(db, text) {
+  const id = text.trim().toLowerCase()
+  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id)) return
+  const topic = db.topics[id.split('/')[0]]
+  const question = db.questions[id] || db.proposals.find((q) => q.id === id)
+  // A slash in a free-text name such as ACR/EULAR needn't identify a question.
+  if (!topic && !question) return
+  const task = question?.proposal && (question.tasks[0] || question.pending[0])
+  return {
+    topic,
+    question,
+    field: question?.field || topic.field,
+    type: task ? 'Task' : question ? 'Question' : 'Topic',
+    route: task ? 'task/' + task.number : question ? 'question/' + id : 'topic/' + topic.id,
+    title: question?.text || topic.title,
+    description: task
+      ? 'Proposed question · Task #' + task.number
+      : question
+        ? topic.title
+        : 'No question mapped to ' + id + '. Read the introduction.',
+  }
+}
+
 // Field colors are chosen for contrast on paper. New fields inherit a safe color.
 const palette = {
   mathematics: '#6353ab',

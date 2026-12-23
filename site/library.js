@@ -1,5 +1,5 @@
 import { icon } from './icons.js'
-import { values, escape as h, plural, fold, proposal, repo } from './catalog.js'
+import { values, escape as h, plural, fold, proposal, repo, questionLookup } from './catalog.js'
 import { out, fieldIcon, select, contribute, statusNames } from './views.js'
 
 // A reading order, never a ranking of evidence quality.
@@ -316,13 +316,16 @@ export function filterLibrary(db, view, changeURL = false) {
   view.order = document.getElementById('sort-library').value
   if (changeURL) history.replaceState(history.state, '', libraryURL(view, view.field, view.mode))
   const tokens = fold(view.query).split(' ').filter(Boolean)
+  const direct = questionLookup(db, view.query)
   const match = (item) =>
-    !tokens.length ||
-    tokens.every((token) =>
-      keywords(item)
-        .split(' ')
-        .some((s) => s.startsWith(token))
-    )
+    direct
+      ? item === direct.question || item === direct.topic
+      : !tokens.length ||
+        tokens.every((token) =>
+          keywords(item)
+            .split(' ')
+            .some((s) => s.startsWith(token))
+        )
   const groupsHere = groups(view.field || db)
   for (const link of document.querySelectorAll('[data-tab]')) {
     const key = link.dataset.tab
@@ -349,6 +352,14 @@ export function filterLibrary(db, view, changeURL = false) {
     <a href="#graph/${t.id}/questions" class="text-link">${icon('network', 15)} Question map</a></div>`
       : ''
   const rows = groupsHere[view.mode].filter(match)
+  const offer = direct && (!view.field || view.field === direct.field) && !rows.includes(direct.question)
+  if (offer) {
+    document.getElementById('topic-match').innerHTML = `<div class="match-intro">
+      <span>${h(direct.description)}</span>
+      ${!direct.question && rows.length ? '' : `<p><a data-exact href="#${direct.route}">${h(direct.title)} ${icon('arrow', 16)}</a></p>`}
+      ${direct.question || rows.length ? '' : `<p>${h(direct.topic.intro?.text || direct.topic.summary)}</p>`}
+    </div>`
+  }
   rows.sort(
     (a, b) =>
       Number(b === t) - Number(a === t) ||
@@ -368,12 +379,14 @@ export function filterLibrary(db, view, changeURL = false) {
             : gapRow(item)
     )
     .join('')
-  document.getElementById('results-list').innerHTML =
-    html ||
-    (t
-      ? `<p class="no-answers">No ${label} in this topic yet. <a class="text-link" href="#topic/${t.id}">Explore the topic</a></p>`
-      : '') ||
-    `<div class="empty-state"><h2>No matching ${label}</h2><p>Try a broader term or look in another field.</p><div class="actions">
+  const results = document.getElementById('results-list')
+  if (html || offer) {
+    results.innerHTML = html
+    return
+  }
+  results.innerHTML = t
+    ? `<p class="no-answers">No ${label} in this topic yet. <a class="text-link" href="#topic/${t.id}">Explore the topic</a></p>`
+    : `<div class="empty-state"><h2>No matching ${label}</h2><p>Try a broader term or look in another field.</p><div class="actions">
  <button class="secondary" data-do="clear-library">Show all fields</button>${out(proposal, 'Propose a new area')}</div></div>`
 }
 export function bindLibrary(db, view, refresh) {
@@ -386,7 +399,9 @@ export function bindLibrary(db, view, refresh) {
   input.onkeydown = (e) => {
     if (e.key === 'Enter') {
       const first =
-        document.querySelector('#results-list h2 a') || document.querySelector('#topic-match a')
+        document.querySelector('#topic-match [data-exact]') ||
+        document.querySelector('#results-list h2 a') ||
+        document.querySelector('#topic-match a')
       first?.click()
     }
     if (e.key === 'Escape' && !input.value) input.blur()

@@ -876,6 +876,49 @@ function screenedBranch() {
     ].join('\n\n'),
   }
 }
+test('exact question IDs in search lead to a question, a task or the introduction', async ({ page }) => {
+  const data = await earlyTopic(page)
+  const id = 'aps/definitions'
+  data.topics.aps.questions.push({ id, text: 'Which definitions were used for this study?' })
+  data.paths.aps.roots.push(id)
+  data.paths.aps.questions[id] = { depth: 0, branches: [] }
+  data.knowledge[id] = { status: 'open', answer: null, lead: null, findings: [] }
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ json: [screenedBranch()] }))
+  await page.setViewportSize({ width: 320, height: 720 })
+  await open(page)
+  const input = page.locator('#library-query')
+  const exact = page.locator('#topic-match [data-exact]')
+  await input.fill('ACR/EULAR')
+  await expect(page.locator('[href="#topic/aps"]').first()).toBeVisible()
+  await input.fill('APS/definition')
+  await expect(page.locator('#topic-match')).toContainText('No question mapped to aps/definition')
+  await expect(page.locator('[data-tab=open] span')).toHaveText('0')
+  await input.press('Enter')
+  await expect(page).toHaveURL(/#topic\/aps$/)
+  await page.keyboard.press('Control+k')
+  const query = page.locator('#query')
+  await query.fill('aps/definition')
+  const result = page.locator('.result')
+  await expect(result).toHaveAttribute('href', '#topic/aps')
+  await expect(result).toContainText('No question mapped')
+  await query.fill('aps/populations')
+  await expect(result).toHaveAttribute('href', '#question/aps/populations')
+  await query.press('Enter')
+  await expect(page).toHaveURL(/#question\/aps\/populations$/)
+  await page.goto('./#library?q=aps%2Fdefinition')
+  await expect(exact).toHaveAttribute('href', '#topic/aps')
+  await expect(page.locator('#topic-match')).toContainText('abnormal blood clots')
+  await input.fill('aps/' + 'x'.repeat(72))
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(320)
+  await input.fill('aps/populations')
+  await expect(exact).toHaveAttribute('href', '#question/aps/populations')
+  await page.click('[data-tab=topics]')
+  await input.fill('aps/fixture')
+  await expect(exact).toHaveAttribute('href', '#task/701')
+  await input.press('Enter')
+  await expect(page).toHaveURL(/#task\/701$/)
+})
 test('new branches carry only a screened parent into the prompt', async ({ page }) => {
   const task = screenedBranch()
   const other = { ...task, number: 702, body: task.body.replace('aps/populations', 'the-web/proposal') }
