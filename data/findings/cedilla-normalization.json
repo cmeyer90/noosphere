@@ -3,9 +3,9 @@
   "question": "unicode/normalization",
   "issue": 4,
   "kind": "observation",
-  "claim": "Starting with either U+00C7 (Ç) or U+0043 U+0327 (C and a combining cedilla), NFC produced U+00C7 and NFD produced U+0043 U+0327. Both outputs represent the same letter.",
-  "method": "Construct each input from the listed hexadecimal code points. Apply NFC and NFD separately with unicodedata.normalize in Python 3.12.3 (Unicode 15.0.0) and String.prototype.normalize in Node.js 24.4.1 (Unicode 16.0). Read each output in order with ord or codePointAt and compare it with the Unicode 18.0.0 normalization test row for 00C7. In the header, the NFC rule sends columns 1 and 3 to column 2. The NFD rule sends both to column 3. All eight outputs matched.",
-  "limits": "This checks two inputs for one letter. It does not test how a particular font draws the result or establish that every letter and mark can combine into one code point.",
+  "claim": "For capital C with cedilla (Ç), the Unicode 18.0.0 normalization test lists 00C7 for NFC and 0043 0327 for NFD. In the two implementations tested, both the single code point and the two-code-point sequence gave those results.",
+  "method": "Read the row beginning 00C7. Its first three columns are the source, NFC and NFD. The file header says that applying NFC to column 1 or 3 gives column 2. Applying NFD to either gives column 3. Construct U+00C7 and U+0043 U+0327 from their numbers. Apply each form to each input with Python 3.12.3 unicodedata.normalize (Unicode 15.0.0) and Node.js 24.4.1 String.prototype.normalize (Unicode 16.0). Compare the output code points in order using ord and codePointAt, respectively. All eight outputs matched the test row.",
+  "limits": "Only these two inputs were tested against this row. The two runtimes use earlier Unicode data than the reference table. Their agreement here does not establish full conformance with Unicode 18.0.0 or test how a particular font draws the letter.",
   "sources": [
     {
       "author": "Unicode Consortium",

@@ -1,9 +1,9 @@
 {
   "id": "cedilla-normalization",
-  "answer": "NFC writes Ç as one code point (U+00C7). NFD writes it as a capital C (U+0043) followed by a combining cedilla (U+0327). You get these same results whichever version of Ç you start with.",
-  "background": "A code point is a number that identifies part of the text. Unicode can give the whole letter Ç one number or give the C and the mark below it separate numbers. Normalization puts the text into a chosen form. NFD separates the parts here. NFC then combines them.",
+  "answer": "For either input tested, NFC gives one code point for Ç (U+00C7). NFD gives two code points, a capital C (U+0043) followed by a combining cedilla (U+0327). Both sequences represent the same letter.",
+  "background": "A code point is a number used to represent text. The small mark below the C is called a cedilla. It can be part of the letter’s code point or have a code point of its own. Normalization puts the text into a chosen form. NFD separates these parts. NFC then combines them.",
   "why": "Imagine searching a list for a name beginning with Ç. A program that compares the original numbers can miss a match even when the name looks identical. If the program normalizes both copies of this letter to the same form first, their numbers match.",
-  "evidence": "Find Ç in Figure 1 of the annex and compare the two rules in Table 1. Then find the row starting with 00C7 in the test file. The first column gives the input, the second gives NFC and the third gives NFD. Now start with the third column instead. The rules at the top of the file give the same two outputs again.",
+  "evidence": "Figure 1 in the annex shows the two ways to represent Ç. Table 1 explains what each form does. In the test file, read the first three entries of the row starting with 00C7. These give the input, the NFC output and the NFD output. Then check the rules in the header. Starting with the third entry, the separate C and cedilla, gives the same pair of outputs.",
   "connections": [
     {
       "topic": "the-web",
