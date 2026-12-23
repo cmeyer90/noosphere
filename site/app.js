@@ -82,6 +82,7 @@ function readView() {
       field: topic.field,
       title: task?.title || question?.text || topic.title,
       sources: sub === 'sources' || (type === 'finding' && suffix === 'sources'),
+      citation: type === 'finding' && suffix === 'sources' && /^[1-6]$/.test(sub) ? Number(sub) : null,
       from,
       fromText,
     }
@@ -212,7 +213,9 @@ async function layout({ restore = false, refresh = false } = {}) {
     link?.focus({ preventScroll: true })
   } else if (view.sources && question) {
     const record = view.record || question.lead
-    if (record) scrollToPart('sources-' + record.id)
+    if (view.citation && record?.references[view.citation - 1])
+      scrollToPart(`source-${record.id}-${view.citation}`)
+    else if (record) scrollToPart('sources-' + record.id)
     else if (question.findings.length) scrollToPart('other-results')
     else window.scrollTo(0, 0)
   } else window.scrollTo(0, 0)

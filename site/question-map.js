@@ -2,7 +2,7 @@
 import { escape as h, plural } from './catalog.js'
 import { icon } from './icons.js'
 import { fieldIcon, select } from './views.js'
-import { resultText, questionAction, questionStatus as status } from './library.js'
+import { resultText, questionAction, questionStatus as status, introLabel } from './library.js'
 
 export function questionMap(t, selected) {
   const url = '#graph/' + t.id + '/questions'
@@ -62,6 +62,7 @@ export function questionMap(t, selected) {
       : `<ol class="path-nodes" role="list" style="--accent:${t.field.color}">${tree()}</ol>`,
     panel: `<div class="graph-card-head"><a href="#graph/${t.id}" class="quiet">${icon('graph', 16)} Topic graph</a>${back}</div>
       <h2>${h(active?.text || t.title)}</h2>
+      <small>${active ? status(active) : introLabel(t)}</small>
       <p>${active ? resultText(active) : h(t.intro?.text || t.summary)}</p>
       <a href="#${target}" class="text-link">${active ? questionAction(active) : 'Read topic'} ${icon('arrow', 16)}</a>
       ${related ? '<h3>Related problems</h3>' + related : ''}`,

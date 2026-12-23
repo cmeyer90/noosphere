@@ -1226,6 +1226,13 @@ textarea {
   margin: 12px 0;
   line-height: 1.7;
 }
+.primer .cite-source {
+  display: flex;
+  align-items: baseline;
+  padding: 5px 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
 .question-tree {
   margin: 38px 0 18px;
 }
