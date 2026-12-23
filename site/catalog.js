@@ -42,6 +42,11 @@ function section(body, name) {
   return result.join(' ').slice(0, 1200)
 }
 
+function mentions(row) {
+  const links = /^(?:closes|fixes|resolves|refs)[ \t]+#([1-9]\d{0,8})\b/gim
+  return [...(row.body || '').matchAll(links)].map((m) => Number(m[1]))
+}
+
 function screened(row) {
   const { login, type, id } = row.user || {}
   if (id !== 41898282 || login !== 'github-actions[bot]' || type !== 'Bot' || row.pull_request) return
@@ -140,19 +145,23 @@ export function catalog(data) {
       item.proposals = []
     }
     // Only issue triage changes availability. A PR reference cannot claim work.
-    const references = new Map()
+    const references = new Map(),
+      related = new Map()
     for (const pr of rows.filter((i) => i.pull_request && i.state === 'open')) {
-      for (const match of (pr.body || '').matchAll(/^(?:closes|fixes|resolves|refs) +#(\d+)\b/gim)) {
-        if (Number.isSafeInteger(pr.number)) references.set(Number(match[1]), pr.number)
+      if (!Number.isSafeInteger(pr.number) || pr.number < 1) continue
+      for (const number of pr.mentions || mentions(pr)) {
+        if (!pr.mentions) references.set(number, pr.number)
+        if (!related.has(number)) related.set(number, new Set())
+        related.get(number).add(pr.number)
       }
     }
     for (const issue of rows) {
+      if (issue.pull_request) continue
       const labels = issue.labels.map((x) => x.name)
       const origin = issue.proposal
       const expansion = origin && labels.includes('expansion')
       if (
         issue.state !== 'open' ||
-        issue.pull_request ||
         issue.locked ||
         labels.some((label) =>
           ['hold', 'security', 'do not merge', 'do-not-merge'].includes(label.toLowerCase())
@@ -216,6 +225,7 @@ export function catalog(data) {
       const task = {
         prior: findings[prior]?.question === q ? findings[prior] : null,
         reserved,
+        pulls: [...(related.get(issue.number) || [])],
         pr: reserved ? references.get(issue.number) : null,
         q,
         field: q.field,
@@ -254,7 +264,12 @@ export async function githubRows(endpoint, paginate = false) {
     const response = await res.json()
     for (const row of response) {
       if (row.user?.login === 'cmeyer90') rows.push(row)
-      else if (paginate) {
+      else if (paginate && row.pull_request) {
+        // Outside PR text stays out of the queue.
+        const { number, state, updated_at } = row
+        const refs = mentions(row)
+        if (refs.length) rows.push({ number, state, updated_at, pull_request: {}, mentions: refs })
+      } else if (paginate) {
         const origin = screened(row)
         if (origin) rows.push({ ...row, proposal: origin })
       }
