@@ -1,6 +1,6 @@
 import { icon } from './icons.js'
 import { values, escape as h, plural, fold, proposal, repo } from './catalog.js'
-import { out, fieldIcon, select, contribute } from './views.js'
+import { out, fieldIcon, select, contribute, statusNames } from './views.js'
 
 // A reading order, never a ranking of evidence quality.
 const featured = [
@@ -48,13 +48,6 @@ export const fieldName = (f) =>
   `<a class="field-name" href="#field/${f.id}" style="--accent:${f.color}">${fieldIcon(f, 16)}${h(f.title)}</a>`
 export const pathTag = (t) =>
   `<div class="path-tag">${fieldName(t.field)}${icon('right', 13)}<a href="#topic/${t.id}">${h(t.title)}</a></div>`
-const statusNames = {
-  answered: 'Answered',
-  contested: 'Conflicting findings',
-  inconclusive: 'Inconclusive',
-  multiple: 'Multiple findings',
-  open: 'Open question',
-}
 export function introLabel(t) {
   return (
     {
