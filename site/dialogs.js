@@ -118,15 +118,20 @@ export function coverage(db) {
   )
 }
 
-export function agentPrompt({ subject, minutes, task, q, local, topic, lookup }) {
+export function agentPrompt({ subject, minutes, task, q, local, topic, lookup, unavailable }) {
   const prefix = `Follow AGENTS.md on main at ${repo}. Spend up to ${minutes} minutes `
   // A proposal can arrive while a reader is drafting the very same question.
   // Never turn that draft into instructions to claim a different task.
-  if (lookup?.task)
+  if (lookup?.task || unavailable) {
+    const check = lookup?.task || unavailable
+    const reason = lookup?.task
+      ? `A proposal already exists for ${lookup.id}.`
+      : `The selected task for ${check.q.id} has changed or is unavailable.`
     return (
       prefix +
-      `checking progress on #${lookup.task.number} using python3 -m tools.brief --issue ${lookup.task.number}. A proposal already exists for ${lookup.id}. Read the issue and linked PRs. Report the existing work. Do not claim, post, push or open a PR.`
+      `checking progress on #${check.number} using python3 -m tools.brief --issue ${check.number}. ${reason} Read the issue and linked PRs. Report the existing work. Do not claim, post, push or open a PR.`
     )
+  }
   if (lookup && !lookup.question) {
     const key = lookup.id
     const defining = key.endsWith('/definition')
@@ -216,7 +221,7 @@ function definitionOption(topic, db) {
 
 export function contributeDialog(view, db) {
   const { field, topic, question } = view
-  const task = view.task || question?.tasks[0]
+  const task = view.task || question?.tasks[0] || question?.pending[0]
   const subject =
     (view.unmapped && !view.unmapped.task && view.unmapped.id) || topic?.title || field?.title || ''
   const estimate = task?.minutes || 30
@@ -269,7 +274,7 @@ export function contributeDialog(view, db) {
         <p>Join with a GitHub account. You can write a finding, suggest a new question or review another contributor’s work.</p>
         ${topic && !question ? '<p>For a missing definition, check existing questions and proposals first. Ask what the subject means and provide two sources. The answer gets a separate review.</p>' : ''}
         <div class="human-options">
-        ${task ? out(task.url, 'Work on issue #' + task.number) : `<a href="#tasks${field ? '/' + field.id : ''}">Choose a research task ${icon('arrow', 16)}</a>`}
+        ${task ? out(task.url, '<span id="issue-action"></span>') : `<a href="#tasks${field ? '/' + field.id : ''}">Choose a research task ${icon('arrow', 16)}</a>`}
         ${out(sourcePath('AGENTS.md'), 'Read the contribution guide')}
         ${topic && !question ? `<div id="definition-choice">${definitionOption(topic, db)}</div>` : ''}
         ${out(issueForm(question?.id), 'Suggest a research task')}
@@ -279,9 +284,20 @@ export function contributeDialog(view, db) {
       </section>
     </div>`
   )
+  // Pin the selected assignment, including when a different issue for the
+  // same question becomes available. Reopen to choose new work.
+  let paused = task?.reserved
   const update = () => {
     const text = byId('subject')?.value.trim() || ''
     const lookup = questionLookup(db, text)
+    const q = question || lookup?.question
+    const current = task && db.tasks.find((other) => other.assignmentKey === task.assignmentKey)
+    if (task) {
+      paused ||= !current
+      byId('issue-action').textContent = (paused ? 'Check issue #' : 'Work on issue #') + task.number
+    }
+    const unavailable = paused ? task : !task && !lookup?.task && q && !q.tasks.length && q.pending[0]
+    const checking = !!(lookup?.task || unavailable)
     const focus = lookup?.topic || topicMatch(values(db.topics), text)
     const option = byId('definition-focus')
     const missing = lookup && !lookup.question
@@ -304,25 +320,30 @@ export function contributeDialog(view, db) {
         update()
       }
       byId('access').options[1].textContent = missing ? 'Local draft only' : 'Local patch only'
-      byId('access').closest('label').hidden = !!lookup?.task
       if (move) (existing ? link : option.hidden ? byId('subject') : option).focus()
     }
-    const local = byId('access').value === 'local'
-    byId('permission').textContent = lookup?.task
-      ? 'This prompt checks progress only. Open the proposal to see how to contribute.'
-      : local
-        ? 'Set your agent’s GitHub access to read-only for local work.'
-        : missing
-          ? 'Posting needs permission. The question and its answer get separate reviews.'
-          : 'Posting needs permission. Eligible work can publish automatically.'
+    const access = byId('access')
+    const local = access.value === 'local'
+    if (checking && document.activeElement === access) byId('prompt').focus()
+    access.closest('label').hidden = checking
+    byId('permission').textContent = unavailable
+      ? 'This prompt checks progress only. Check the issue before choosing work.'
+      : lookup?.task
+        ? 'This prompt checks progress only. Open the proposal to see how to contribute.'
+        : local
+          ? 'Set your agent’s GitHub access to read-only for local work.'
+          : missing
+            ? 'Posting needs permission. The question and its answer get separate reviews.'
+            : 'Posting needs permission. Eligible work can publish automatically.'
     byId('prompt').value = agentPrompt({
       subject: text,
       topic: focus,
       lookup,
       local,
       minutes: byId('minutes').value,
-      task,
-      q: question || lookup?.question,
+      task: current,
+      q,
+      unavailable,
     })
   }
   const switchMode = (agent) => {
@@ -334,15 +355,14 @@ export function contributeDialog(view, db) {
   byId('agent-mode').onclick = () => switchMode(true)
   byId('human-mode').onclick = () => switchMode(false)
   byId('subject')?.addEventListener('input', update)
-  if (!target)
-    syncQueue = () => {
-      update()
-      const choice = byId('definition-choice')
-      if (!choice) return
-      const focused = choice.contains(document.activeElement)
-      choice.innerHTML = definitionOption(topic, db)
-      if (focused) choice.querySelector('a')?.focus()
-    }
+  syncQueue = () => {
+    update()
+    const choice = byId('definition-choice')
+    if (!choice) return
+    const focused = choice.contains(document.activeElement)
+    choice.innerHTML = definitionOption(topic, db)
+    if (focused) choice.querySelector('a')?.focus()
+  }
   byId('minutes').onchange = update
   byId('access').onchange = update
   byId('copy-prompt').onclick = (e) => copy(byId('prompt').value, e.currentTarget)

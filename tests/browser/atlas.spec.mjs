@@ -1248,6 +1248,63 @@ test('definition proposals and agent prompts follow the selected branch', async 
   await expect(page.locator('#prompt')).toHaveValue(/tools.brief aps\/comparison.*aps\/purpose/)
 })
 
+test('an open handoff stays with its selected task when the queue changes', async ({ page }) => {
+  const data = await earlyTopic(page)
+  data.github.tasks = [fixture]
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  const assigned = { ...fixture, assignees: [{ login: 'someone' }] }
+  const replacement = { ...fixture, number: 777 }
+  const redirected = { ...fixture, body: fixture.body.replace('aps/populations', 'aps/comparison') }
+  const amended = { ...fixture, body: fixture.body.replace('Read the paper.', 'Compare two papers.') }
+  const pull = { ...fixture, number: 791, pull_request: {}, body: 'Refs #701' }
+  for (const rows of [[assigned], [], [replacement], [redirected], [amended], [fixture, pull]]) {
+    let release
+    const ready = new Promise((resolve) => (release = resolve))
+    await page.route('https://api.github.com/**', async (r) => {
+      await ready
+      await r.fulfill({ json: rows })
+    })
+    await open(page, 'task/701')
+    await page.locator('.task-detail .actions .primary').click()
+    const prompt = page.locator('#prompt')
+    await page.selectOption('#minutes', '15')
+    await expect(prompt).toHaveValue(/15 minutes.*issue #701.*Claim one task/)
+    if (rows.includes(pull)) await page.selectOption('#access', 'local')
+    release()
+    if (rows.includes(pull)) {
+      await expect(prompt).toHaveValue(/15 minutes.*issue #701.*Work locally.*overlap in #791/)
+      await expect(page.locator('#access')).toHaveValue('local')
+    } else {
+      await expect(prompt).toHaveValue(/15 minutes.*--issue 701.*Do not claim, post, push or open a PR/)
+      await expect(prompt).not.toHaveValue(/#777|Claim one task|submit one PR/)
+      await expect(page.locator('#access')).toBeHidden()
+      await expect(page.locator('#permission')).toContainText('progress only')
+      await page.click('#human-mode')
+      await expect(page.locator('#human-box a').first()).toContainText('Check issue #701')
+      if (rows.includes(amended)) {
+        await page.keyboard.press('Escape')
+        await expect(page.locator('.task-detail')).toContainText('Compare two papers.')
+        await page.locator('.task-detail .actions .primary').click()
+        await expect(prompt).toHaveValue(/issue #701.*Claim one task/)
+      }
+      if (rows.includes(assigned)) {
+        await page.keyboard.press('Escape')
+        await expect(page.locator('.task-detail')).toContainText('already in progress')
+        await page.click('.contribute')
+        await expect(prompt).toHaveValue(/--issue 701.*Do not claim/)
+        await page.keyboard.press('Escape')
+        await page.goto('./#topic/aps')
+        await page.locator('.topic [data-do=contribute]').click()
+        await page.fill('#subject', 'aps/populations')
+        await expect(prompt).toHaveValue(/--issue 701.*Do not claim/)
+        await page.fill('#subject', 'aps/comparison')
+        await expect(page.locator('#access')).toBeVisible()
+      }
+    }
+    await page.goto('about:blank')
+  }
+})
+
 test('a late proposal updates an open draft and search without making a claim', async ({ page }) => {
   const data = await earlyTopic(page)
   await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
