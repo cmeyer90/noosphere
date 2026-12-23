@@ -101,6 +101,12 @@ test('a screened proposal is a live question and task only', async ({ page }) =>
     return [count, mapped, db.proposals.length, db.tasks.length]
   })
   expect(state).toEqual([1, false, 0, 0])
+  // A link can circulate before the new topic has a page of its own.
+  await page.goto('./#question/trial-outcomes/registry')
+  await page.reload()
+  await expect(page.locator('h1')).toHaveText(question)
+  await expect(page.locator('.notice')).toContainText('separate evidence review')
+  await expect(page).toHaveURL(/#question\/trial-outcomes\/registry$/)
 })
 test('a screened estimate is available without raising the default spending limit', async ({ page }) => {
   const task = {
@@ -918,6 +924,41 @@ test('exact question IDs in search lead to a question, a task or the introductio
   await expect(exact).toHaveAttribute('href', '#task/701')
   await input.press('Enter')
   await expect(page).toHaveURL(/#task\/701$/)
+})
+test('unmapped question links keep the introduction and any current proposal', async ({ page }) => {
+  const data = await earlyTopic(page)
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ json: [screenedBranch()] }))
+  await page.setViewportSize({ width: 320, height: 700 })
+  await open(page, 'question/aps/definition')
+  const note = page.locator('.topic .match-intro')
+  await expect(note).toContainText('aps/definition')
+  await expect(page.locator('.topic-summary')).toContainText('abnormal blood clots')
+  await expect(page.locator('.question-tree .branch')).toHaveCount(3)
+  await expect(page).toHaveURL(/#question\/aps\/definition$/)
+  await note.locator('a').click()
+  await expect(page).toHaveURL(/#topic\/aps$/)
+  await expect(note).toHaveCount(0)
+  await page.goto('./#graph/aps/questions/fixture')
+  await expect(note.locator('a')).toHaveAttribute('href', '#task/701')
+  await expect(page.locator('.question-tree .branch')).toHaveCount(3)
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(320)
+  await note.locator('a').click()
+  await expect(page).toHaveURL(/#task\/701$/)
+  await page.goBack()
+  await expect(note).toContainText('aps/fixture')
+  await page.goto('./#question/aps/fixture')
+  await expect(note.locator('a')).toHaveAttribute('href', '#task/701')
+  await page.goto('./#question/unknown-fixture/definition')
+  await expect(page.locator('h1')).toHaveText('Record unavailable')
+  await page.goto('./#question/aps/purpose')
+  await expect(note).toHaveCount(0)
+  await expect(page.locator('.lede')).toContainText('ACR/EULAR')
+  await page.goto('./#graph/APS/questions/PURPOSE')
+  await expect(page.locator('.question-map [aria-current]')).toHaveAttribute(
+    'href',
+    '#graph/aps/questions/purpose'
+  )
 })
 test('new branches carry only a screened parent into the prompt', async ({ page }) => {
   const task = screenedBranch()

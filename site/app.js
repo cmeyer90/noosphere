@@ -1,4 +1,4 @@
-import { catalog, repo, githubRows, escape as h } from './catalog.js'
+import { catalog, repo, githubRows, escape as h, questionLookup } from './catalog.js'
 import { loadIcons } from './icons.js'
 import { libraryPage, libraryState, bindLibrary, filterLibrary } from './library.js'
 import { topicPage, questionPage, coveragePage, taskPage } from './reader.js'
@@ -26,19 +26,26 @@ function readView() {
   if (['library', 'list', 'home'].includes(type) || (type === 'field' && db.fields[id]))
     return libraryState(db, path, params)
   if (type === 'coverage') return { base: 'library', path, coverage: true, title: 'Library coverage' }
-  if (type === 'map' || type === 'graph')
+  const map = type === 'map' || type === 'graph'
+  const key = type === 'question' ? suffix : map && suffix === 'questions' ? sub : null
+  const target = id && key && questionLookup(db, id + '/' + key)
+  // A proposal may be available before the question enters the published tree.
+  // Keep the original URL so that it resolves normally after publication.
+  const unmapped = target && !db.questions[target.id] ? target : null
+  if (map && !unmapped) {
+    const topic = target?.topic || db.topics[id]
+    const pathView = topic && suffix === 'questions'
     return {
       base: 'graph',
       path,
-      title:
-        db.topics[id] && suffix === 'questions'
-          ? 'Question map · ' + db.topics[id].title
-          : 'Topic graph',
-      branch: db.topics[id] && suffix === 'questions' ? sub || '' : null,
-      topic: db.topics[id],
-      question: suffix === 'questions' ? db.questions[id + '/' + sub] : undefined,
-      field: db.topics[id]?.field,
+      title: pathView ? 'Question map · ' + topic.title : 'Topic graph',
+      branch: pathView ? target?.id.split('/')[1] || '' : null,
+      topic,
+      question: target?.question,
+      field: topic?.field,
+      lookup: id && key && !target ? id + '/' + key : null,
     }
+  }
   if (type === 'tasks')
     return { base: 'tasks', path, filter: db.fields[id]?.id || '', title: 'Open tasks' }
   if (type === 'activity')
@@ -50,16 +57,17 @@ function readView() {
     }
   if (type === 'about') return { base: type, path, title: 'About Noosphere' }
   let question, topic, record, task
-  if (type === 'question') question = db.questions[id + '/' + suffix]
+  if (unmapped) {
+    if (unmapped.topic) topic = unmapped.topic
+    else task = unmapped.task
+  } else if (type === 'question') question = target?.question
   if (type === 'finding') {
     record = db.findings[id]
     question = record?.question
   }
   if (type === 'topic') topic = db.topics[id]
-  if (type === 'task') {
-    task = [...db.tasks, ...db.pending].find((t) => String(t.number) === id)
-    question = task?.q
-  }
+  if (type === 'task') task = [...db.tasks, ...db.pending].find((t) => String(t.number) === id)
+  if (task) question = task.q
   if (question) topic = question.topic
   if (topic) {
     const origin = history.state?.origin
@@ -77,11 +85,12 @@ function readView() {
       base: task ? 'tasks' : 'library',
       path,
       question,
+      unmapped,
       record,
       task,
       topic,
       field: topic.field,
-      title: task?.title || question?.text || topic.title,
+      title: task?.title || question?.text || (unmapped ? 'Unmapped question · ' : '') + topic.title,
       sources: sub === 'sources' || (type === 'finding' && suffix === 'sources'),
       citation: type === 'finding' && suffix === 'sources' && /^[1-6]$/.test(sub) ? Number(sub) : null,
       from,
@@ -92,6 +101,7 @@ function readView() {
     base: 'missing',
     path,
     title: type === 'task' ? 'Task unavailable' : 'Record unavailable',
+    lookup: type === 'question' && id && key ? id + '/' + key : null,
     issue: type === 'task' && /^\d{1,9}$/.test(id) ? id : null,
   }
 }
@@ -325,6 +335,7 @@ async function refreshIssues() {
     taskCount()
     if (view.issue && [...db.tasks, ...db.pending].some((t) => String(t.number) === view.issue))
       return layout()
+    if (view.lookup && questionLookup(db, view.lookup)?.task) return layout()
     if (changed) {
       if (view.topic && view.base !== 'graph') await layout({ refresh: true })
       graph?.refreshTasks(view.question)

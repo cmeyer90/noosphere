@@ -331,6 +331,17 @@ function neighbors(t, q) {
   )
 }
 
+function missingQuestion(lookup) {
+  if (!lookup) return ''
+  const task = lookup.task
+  const link = task
+    ? `<a class="text-link" href="#task/${task.number}">View proposal #${task.number} · ${h(lookup.title)} ${icon('arrow', 16)}</a>`
+    : `<a class="text-link" href="#topic/${lookup.topic.id}">Open topic ${icon('arrow', 16)}</a>`
+  return `<div class="match-intro" role="status">
+    <span>The published map has no question with the ID ${h(lookup.id)}.</span> ${link}
+  </div>`
+}
+
 export function topicPage(view) {
   const t = view.topic
   const guide = t.anchor?.guide
@@ -342,6 +353,7 @@ export function topicPage(view) {
   <div class="topic-meta">${fieldName(t.field)}
   <a href="#graph/${t.id}/questions">${icon('network', 16)} Question map</a></div>
   <h1>${h(t.title)}</h1>
+  ${missingQuestion(view.unmapped)}
   ${opening(t)}
   <section class="question-tree"><h2>Explore the questions</h2>
     ${branchList(t.roots)}</section>
