@@ -80,16 +80,20 @@ def body(number, head, run, held, reasons):
     return "\n\n".join(parts)
 
 
-def notify(number, head, run, base, reasons, *, approval="", merge=""):
-    check(0 < number < 10**9 and run > 0 and re.fullmatch("[0-9a-f]{40}", head), INVALID)
-    existing = next(
+def find_note(number, marker):
+    return next(
         (
             c
             for c in github.pages(f"issues/{number}/comments?per_page=100")
-            if github.actions_bot(c.get("user")) and (c.get("body") or "").startswith(MARK)
+            if github.actions_bot(c.get("user")) and (c.get("body") or "").startswith(marker)
         ),
         None,
     )
+
+
+def notify(number, head, run, base, reasons, *, approval="", merge=""):
+    check(0 < number < 10**9 and run > 0 and re.fullmatch("[0-9a-f]{40}", head), INVALID)
+    existing = find_note(number, MARK)
     latest = {}
     for row in github.request(f"commits/{head}/statuses?per_page=100"):
         latest.setdefault(row["context"], row)
@@ -145,6 +149,10 @@ def notify(number, head, run, base, reasons, *, approval="", merge=""):
         if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(summary, "a", encoding="utf-8") as stream:
                 print(text, file=stream)
+    deliver(number, existing, text, DELIVERY_ERROR)
+
+
+def deliver(number, existing, text, error):
     if existing:
         if existing["body"] == text:
             return
@@ -159,7 +167,7 @@ def notify(number, head, run, base, reasons, *, approval="", merge=""):
         if existing:
             check(result.get("id") == existing["id"], INVALID)
     except Exception:
-        sys.exit(DELIVERY_ERROR)
+        sys.exit(error)
 
 
 def main():
