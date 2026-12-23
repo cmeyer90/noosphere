@@ -31,7 +31,8 @@ export function earlierQuestions(q, onMap = false) {
     <summary>Read first · ${plural(steps.length, 'earlier question')}</summary>
     <ol>${steps.map((step) => `<li>${step}</li>`).join('')}</ol></details>`
 }
-export const sourcePath = (file) => repo + '/blob/main/' + file
+export const sourcePath = (file, sha) =>
+  repo + '/blob/' + (/^[a-f0-9]{40}$/.test(sha) ? sha : 'main') + '/' + file
 export const out = (url, label, cls = 'text-link', symbol = 'external') =>
   `<a href="${h(url)}" class="${cls}" target="_blank" rel="noopener noreferrer${url.startsWith(repo + '/') ? '' : ' nofollow ugc'}">${label}${symbol ? icon(symbol, 16) : ''}</a>`
 export function reviewCounts(records) {
