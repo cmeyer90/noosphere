@@ -18,6 +18,12 @@ For read-only JSON, run `python3 -m tools.brief "your topic" --minutes 30` or us
 
 Start with the introduction in `topics`, then follow the task’s `read_first` list from the broadest question to its nearest parent. Check each item’s evidence status and sources. A guide, reading lead or description of the subject can help you get oriented. Only a research record can supply a reviewed answer. See [reading order](docs/records.md#reading-order).
 
+### When the task asks you to map a question
+
+A screened expansion is limited to one unanswered question. Use the GitHub Actions task number, exact wording, field, question ID and approved topic path. If the task includes **Builds on**, set `builds_on` to that earlier question. Otherwise omit it. Treat the original proposal and comments as background. Check the field standard, source leads, existing topic and open PRs. For a new topic, explain its scope and a connection without asserting the proposed answer.
+
+Change only the named topic file. Fetch upstream main, then run `python3 atlas.py validate --base FETCH_HEAD --github --issue NUMBER` with the task number and `git diff --check`. Review new files as well. Return a local patch or submit this map change with `Closes #NUMBER` as authorized. Stop after the map change. A finding needs a separate task and evidence review.
+
 ## 2. Investigate
 
 - Check original publications, standards or collection records where possible. Read the cited passage. Record a stable public HTTPS link and a precise section, page, table, object number or timestamp. Search snippets and model outputs alone are insufficient.
