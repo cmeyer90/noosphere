@@ -45,6 +45,29 @@ class Contribution(unittest.TestCase):
         self.assertEqual(packet["submission"]["related_topics"][0]["title"], "Graph theory")
         self.assertNotIn(sample()["id"], self.base["findings"])
 
+    def test_check_a_named_problem_against_its_record(self):
+        guide = guide_sample()
+        edge = guide["connections"][0]
+        for invalid in ["aps/purpose", "graph-theory/missing", "", None, []]:
+            edge["question"] = invalid
+            with self.assertRaisesRegex(records.Invalid, "related question"):
+                self.check(g=guide)
+        edge["question"] = "graph-theory/open-walk"
+        packet = self.check(g=guide)
+        target = packet["submission"]["related_topics"][0]["question"]
+        self.assertEqual(target["id"], edge["question"])
+        self.assertIn("walk", target["text"])
+        evidence = [dict(reference=1, passages=["Equation 1 counts the rows."])]
+        checks = {n: (i, p) for n, i, _, p in judge.questions(packet, evidence)}
+        self.assertEqual(checks["Evidence and attribution"][1]["links_to_questions"], [edge])
+        self.assertIn("exact question", checks["Quality and connections"][0])
+        ok, _ = judge.review(
+            packet,
+            evidence,
+            lambda _, choices, __: "UNRELATED" if choices is judge.QUALITY else next(iter(choices)),
+        )
+        self.assertFalse(ok)
+
     def test_reject_false_total_in_claim_or_visible_answer(self):
         with self.assertRaises(policy.Hold):
             self.check(f={**sample(), "claim": "Direct addition gives exactly 5,051 dots."})
