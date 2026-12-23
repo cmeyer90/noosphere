@@ -68,6 +68,7 @@ export function introLabel(t) {
 }
 export function questionStatus(q) {
   if (q.state === 'open' && q.pending.length) return 'In progress'
+  if (q.state === 'open' && q.tasks.some((task) => task.pulls.length)) return 'Check for overlap'
   if (q.state === 'open' && q.tasks.length) return 'Open task'
   return statusNames[q.state]
 }
@@ -150,6 +151,17 @@ export function proposed(item, compact = false) {
     ${rows.slice(0, 3).join('')}${more}</section>`
 }
 
+function workLink(q) {
+  const task = q.tasks.find((item) => item.pulls.length) || q.tasks[0]
+  if (task) {
+    const label = task.pulls.length ? 'Check for overlap' : plural(q.tasks.length, 'open task')
+    return `<a href="#task/${task.number}">${icon('issue', 15)}${label}</a>`
+  }
+  if (!q.pending.length) return '<span>Needs evidence</span>'
+  const active = q.pending[0]
+  return `<a href="#task/${active.number}">${icon('clock', 15)}${active.pr ? 'Awaiting review' : 'In progress'}</a>`
+}
+
 export function gapRow(q, trail = true) {
   if (q.proposal) {
     const task = q.tasks[0] || q.pending[0]
@@ -166,7 +178,7 @@ export function gapRow(q, trail = true) {
   <div class="row-copy">${trail ? pathTag(q.topic) : ''}<h2><a href="${url}">${h(q.text)}</a></h2>
     <div class="answer-meta">
     <a class="read-link" href="${url}">View question ${icon('arrow', 15)}</a>
-    ${q.tasks.length ? `<a href="#task/${q.tasks[0].number}">${icon('issue', 15)}${plural(q.tasks.length, 'open task')}</a>` : q.pending.length ? `<a href="#task/${q.pending[0].number}">${icon('clock', 15)}${q.pending[0].pr ? 'Awaiting review' : 'In progress'}</a>` : '<span>Needs evidence</span>'}
+    ${workLink(q)}
     </div>
   </div>
  </article>`

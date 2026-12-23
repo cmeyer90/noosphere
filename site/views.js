@@ -96,7 +96,8 @@ const taskMeta = (task) =>
     task.specialist ? 'AI methods review' : ''
   )
 export const taskBlock = (task) => `<a href="#task/${task.number}" class="task-card">
-  <span class="mini-title">${icon('issue', 16)} Open task #${task.number} ${task.minutes ? '· ' + timeText(task) : ''}</span>
+  <span class="mini-title">${icon('issue', 16)} Open task #${task.number} ${task.minutes ? '· ' + timeText(task) : ''}
+  ${task.pulls.length ? ' · ' + plural(task.pulls.length, 'linked PR') + ' · Check for overlap' : ''}</span>
   <span class="with-arrow">${h(task.title)}${icon('right', 16)}</span></a>`
 export function taskDetail(task) {
   const sources = [
@@ -109,6 +110,7 @@ export function taskDetail(task) {
   ]
   return `${fieldTag(task.field)}<h1 id="detail-title" class="question-title">${h(task.title)}</h1>
     ${taskMeta(task)}
+    ${task.specialist ? '<p class="methods-note">The extra methods check is automated. Seek qualified review before relying on a result.</p>' : ''}
     ${earlierQuestions(task.q)}
     ${task.q.parent ? `<a class="next-question" href="#question/${task.q.parent.id}"><span><small>Builds on</small>${h(task.q.parent.text)}</span>${icon('arrow', 16)}</a>` : ''}
     ${task.reserved ? pendingBlock(task) : ''}

@@ -878,6 +878,17 @@ textarea {
   border-left: 3px solid #50977e;
   padding-left: 19px;
 }
+.prose .lede a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+.methods-note {
+  max-width: 58ch;
+  font-size: 14px;
+  color: var(--muted);
+  margin-block: 12px;
+}
 .prose > .answer-meta {
   margin: 19px 0 34px;
   padding-bottom: 21px;

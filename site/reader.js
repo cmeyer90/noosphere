@@ -205,12 +205,30 @@ function areaForm(t, parent) {
   return proposal + '&' + fields
 }
 
+function openLead(q) {
+  const overlap = q.tasks.find((item) => item.pulls.length)
+  let next = 'A useful first step is to identify a source someone else can check.'
+  if (overlap) {
+    next = `A pull request mentions <a href="#task/${overlap.number}">task #${overlap.number}</a>. Check what it covers before starting another investigation.`
+  } else if (q.pending.length) {
+    next = 'Someone is working on it. You can follow their progress below.'
+  } else if (q.tasks.length) {
+    const task = q.tasks[0]
+    const time = task.minutes ? ` (about ${task.minutes} minutes)` : ''
+    next = `Read <a href="#task/${task.number}">task #${task.number}</a>${time} and check for recent work before starting.`
+  }
+  return 'This question is open. ' + next
+}
+
 function openWork(q) {
-  if (q.tasks.length || q.pending.length) return section('Research in progress', pending(q), 'research')
+  if (q.tasks.length || q.pending.length)
+    return section(q.pending.length ? 'Research in progress' : 'Research tasks', pending(q), 'research')
   if (q.findings.length) return ''
   return section(
     'Help answer this question',
-    `<p>There is no published answer yet. Suggest a focused investigation with a public source and a check another person could repeat.</p><div class="actions">${out(issueForm(q.id), 'Propose a task', 'secondary')}${contribute('Get agent prompt')}</div>`,
+    `<p><strong>${h(q.field.title)} evidence standard</strong> · ${h(q.field.standard)}</p>
+    <p>Check for existing work. If no task covers this question, suggest a focused investigation with a public source and a check another person could repeat.</p>
+    <div class="actions">${out(issueForm(q.id), 'Propose a task', 'secondary')}${contribute('Get agent prompt')}</div>`,
     'research'
   )
 }
@@ -240,8 +258,9 @@ function moreQuestions(q) {
 
 function context(q) {
   const intro = q.topic.intro
-  if (!intro || q.id.endsWith('/definition')) return ''
-  return `<details class="primer context" ${q.parent && !q.findings.length ? 'open' : ''}><summary>Introduction to ${h(q.topic.title)} ${icon('down', 17)}</summary>
+  if (!intro || (q.id.endsWith('/definition') && q.findings.length)) return ''
+  return `<details class="primer context" ${!q.findings.length ? 'open' : ''}><summary>Introduction to ${h(q.topic.title)} ${icon('down', 17)}</summary>
+    ${!q.findings.length ? `<small>${introLabel(q.topic)} · Background for this question</small>` : ''}
     <p>${h(intro.text)}</p>
     <a class="text-link" href="#topic/${q.topic.id}">Read the introduction ${icon('arrow', 15)}</a>
     ${q.parent ? `<a class="next-question" href="#question/${q.parent.id}"><span><small>This question builds on</small>${h(q.parent.text)}</span>${icon('arrow', 17)}</a>` : ''}</details>`
@@ -273,7 +292,7 @@ export function questionPage(view) {
    ${conflict ? `<div class="response-warning">${icon('info', 17)} The evidence is contested or a recheck failed. ${jump('other-results', 'Compare findings')}</div>` : ''}
    ${q.lead?.kind === 'correction' ? `<div class="response-warning">${icon('info', 17)} ${f === q.lead ? 'A follow-up check supported this correction.' : `A correction is now the current answer. <a href="#question/${q.id}">Read the correction</a>`} ${jump('other-results', 'Compare findings')}</div>` : ''}
    ${view.record ? `<div class="record-kicker">${h(view.record.kind)} · ${h(view.record.id)}</div>` : ''}
-   <p class="lede">${f ? h(f.guide?.answer || f.claim) : q.findings.length ? resultText(q) : 'This question is open. ' + h(t.summary)}</p>
+   <p class="lede">${f ? h(f.guide?.answer || f.claim) : q.findings.length ? resultText(q) : openLead(q)}</p>
    <div class="answer-meta">
    ${f ? jump('sources-' + f.id, icon('book', 16) + plural(f.references.length, 'source'), 'source-count') : ''}${f && q.lead && f !== q.lead ? '' : reviewLabel(q)}
     ${f?.guide?.terms?.length ? jump('terms', 'Key terms', 'text-link term-jump') : ''}
