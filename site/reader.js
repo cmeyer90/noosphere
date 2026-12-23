@@ -164,17 +164,26 @@ function openWork(q) {
     'research'
   )
 }
+function expandable(label, content) {
+  return `<details class="expand-branch"><summary>${label}</summary>${content}</details>`
+}
 function moreQuestions(q) {
   const t = q.topic
   const peers = q.parent ? q.parent.branches : t.roots
   const row = (o, label) =>
     `<a class="next-question" href="#question/${o.id}"><span><small>${label} · ${questionStatus(o)}</small>${h(o.text)}</span>${icon('arrow', 17)}</a>`
+  const group = (items, label) => {
+    const rows = items.map((o) => row(o, label))
+    if (rows.length <= 4) return rows.join('')
+    const more = label === 'Go deeper' ? 'more follow-ups' : 'more branches'
+    return rows.slice(0, 3).join('') + expandable(`${rows.length - 3} ${more}`, rows.slice(3).join(''))
+  }
   const html =
-    q.branches.map((o) => row(o, 'Go deeper')).join('') +
-    peers
-      .filter((o) => o !== q)
-      .map((o) => row(o, 'Another branch'))
-      .join('') +
+    group(q.branches, 'Go deeper') +
+    group(
+      peers.filter((o) => o !== q),
+      'Another branch'
+    ) +
     (q.parent ? row(q.parent, 'Builds on') : '')
   return html ? section('More on ' + t.title, html, 'related-questions') : ''
 }
@@ -260,8 +269,9 @@ function opening(t) {
 
 function branchList(items, level = 1) {
   if (!items.length) return ''
-  return `<ol class="branches ${level > 3 ? 'compact' : ''}" role="list">
-   ${items
+  const large = items[0].topic.questions.length > 8
+  const list = (group) => `<ol class="branches ${level > 3 ? 'compact' : ''}" role="list">
+   ${group
      .map(
        (q) => `<li class="branch ${q.answer ? 'has-answer' : ''}">
     ${q.findings.length ? answerRow(q, { art: false, trail: false }) : gapRow(q, false)}
@@ -269,6 +279,16 @@ function branchList(items, level = 1) {
    </li>`
      )
      .join('')}</ol>`
+  // Show a small tree in full. In larger trees, reveal siblings and deeper
+  // branches separately, without making readers open every step in a chain.
+  if (!large || level > 3) return list(items)
+  if (level === 3) {
+    const count = (q) => 1 + q.branches.reduce((sum, child) => sum + count(child), 0)
+    const total = items.reduce((sum, q) => sum + count(q), 0)
+    return expandable(plural(total, 'follow-up question'), list(items))
+  }
+  if (items.length <= 4) return list(items)
+  return list(items.slice(0, 3)) + expandable(`${items.length - 3} more questions`, list(items.slice(3)))
 }
 
 function neighbors(t, q) {

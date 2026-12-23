@@ -140,11 +140,16 @@ function showTasks() {
   }
   filterTasks(db)
 }
+// Opening a branch changes the position of every link below it. Restore
+// disclosures before scrolling, including on a live queue refresh.
+const disclosures = () => [...page.querySelectorAll('.reader details')]
+const expanded = () => disclosures().map((el) => el.open)
 async function layout({ restore = false, refresh = false } = {}) {
   const prior = view
   view = readView()
   const next = view
   const frozen = { y: window.scrollY, focus: document.activeElement?.id }
+  const open = refresh ? expanded() : restore && history.state?.expanded
   if (!refresh) dismiss()
   const { base, library, title, topic, question, task } = view
   document.title = title + ' · Noosphere'
@@ -187,6 +192,10 @@ async function layout({ restore = false, refresh = false } = {}) {
     page.innerHTML = `<div class="content empty-state"><h1>${h(title)}</h1><p>${view.issue ? 'This task may already be closed.' : 'No record matches this link.'}</p><div class="actions">${view.issue ? out(repo + '/issues/' + view.issue, 'Check on GitHub', 'secondary') : ''}<a class="primary" href="#library">Browse the library</a></div></div>`
   mountSignals()
   lastURL = location.href
+  if (open)
+    disclosures().forEach((el, i) => {
+      if (typeof open[i] === 'boolean') el.open = open[i]
+    })
   if (refresh) {
     window.scrollTo(0, frozen.y)
     if (frozen.focus) el(frozen.focus)?.focus({ preventScroll: true })
@@ -194,9 +203,12 @@ async function layout({ restore = false, refresh = false } = {}) {
   }
   if (prior?.base === 'graph' && base === 'graph') return
   if (prior) el('main-content').focus({ preventScroll: true })
-  if (restore && history.state?.y) {
+  if (restore && history.state?.y != null) {
     window.scrollTo(0, history.state.y)
-    const link = [...document.links].find((a) => a.getAttribute('href') === history.state?.returnFocus)
+    const matches = [...document.links].filter(
+      (a) => a.getAttribute('href') === history.state?.returnFocus
+    )
+    const link = matches[history.state?.linkIndex] || matches[0]
     link?.focus({ preventScroll: true })
   } else if (view.sources && question) {
     const record = view.record || question.lead
@@ -269,7 +281,12 @@ function follow(e) {
     history.back()
     return
   }
-  history.replaceState({ ...history.state, y: scrollY, returnFocus: href }, '', location.href)
+  const linkIndex = [...document.links].filter((a) => a.getAttribute('href') === href).indexOf(link)
+  history.replaceState(
+    { ...history.state, y: scrollY, returnFocus: href, linkIndex, expanded: expanded() },
+    '',
+    location.href
+  )
   history.pushState({ origin, parent: here }, '', href)
   layout()
 }
