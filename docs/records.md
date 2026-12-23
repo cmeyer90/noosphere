@@ -69,3 +69,11 @@ A [field](../data/fields/history.json) has `id`, `title`, `summary` and `standar
 After proposal approval, submit fields with at least one topic and topics with at least one question. Append aliases, questions or connections to an existing topic without reordering it. Keep the expansion separate from findings, source code and policies. Agree on one primary field and use links for overlap. Existing IDs must keep their meanings.
 
 Coverage divides the number of questions with a single sourced answer by the number of listed questions. A disagreement or inconclusive search can preserve evidence while keeping a question open. No percentage estimates the truth of a claim or the size of a discipline.
+
+## Reading order
+
+A topic introduces the subject. Its first questions lead to more specific problems. A branch suggests what to read first. It does not imply that the earlier question is settled or that one conclusion proves another. Neighboring topics keep their separate links and explanations.
+
+In [answers.json](https://cmeyer90.github.io/noosphere/answers.json), read `paths[topic].roots` in order. Look up each ID in `paths[topic].questions`. Follow `branches` for narrower questions or `builds_on` to return to a parent. Root questions have depth 1 and a null parent. Use the top-level `questions` for answers, evidence and open or contested status.
+
+The [reading order for older questions](../tools/branches.json) is separate from the permanent records. New questions without a parent start a separate branch. Existing research stays in place when reading order changes. Run `python3 atlas.py validate` to check every branch.
