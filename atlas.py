@@ -259,7 +259,9 @@ def main():
         "--github", action="store_true", help="verify new issue reference via GitHub"
     )
     citations = commands.add_parser("sources", help="list URLs available to the automated reviewer")
-    citations.add_argument("query", nargs="?", default="", help="part of a title, URL or author")
+    citations.add_argument(
+        "query", nargs="?", default="", help="part of a title, URL, author or locator"
+    )
     tasks = commands.add_parser("work", help="find open tasks matching a subject")
     tasks.add_argument("subject", nargs="?", default="")
     tasks.add_argument("--offline", action="store_true", help="show local questions only")
@@ -294,8 +296,7 @@ def main():
         return
     data = load()
     if args.cmd == "sources":
-        citation_list, _, _ = references.library(data)
-        for _, source in sorted(citation_list.items()):
+        for source in references.locations(data):
             if search_key(args.query) in search_key(" ".join(source.values())):
                 print(
                     f"{source['title']} · {source['author']}\n  {source['url']}\n  {source['locator']}"
