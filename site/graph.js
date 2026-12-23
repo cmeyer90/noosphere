@@ -39,6 +39,8 @@ const shortNames = {
   'arabic-calligraphy': 'Calligraphy',
   'woodblock-prints': 'Woodblock prints',
   'gravitational-waves': 'Gravitational waves',
+  'light-fronts': 'Light fronts and lensing',
+  'poincare-light': 'Electron mass hypothesis',
   'real-numbers': 'Real numbers',
   timbuktu: 'Timbuktu',
   'the-web': 'World Wide Web',
@@ -280,9 +282,10 @@ export function createGraph(container, db) {
       .join('a')
       .attr('class', 'node')
       .attr('href', (d) => '#graph/' + d.t.id)
-      .attr('aria-label', (d) =>
-        nameFor(d.t) === d.t.title ? d.t.title : nameFor(d.t) + ' · ' + d.t.title
-      )
+      .attr('aria-label', ({ t }) => {
+        const visible = labels(nameFor(t)).join(' ')
+        return visible === t.title ? t.title : visible + ' · ' + t.title
+      })
       .attr('transform', (d) => 'translate(' + d.x + ',' + d.y + ')')
       .style('color', (d) => d.t.field.color)
       .on('mouseenter focus', (_, d) => highlight(focus || d.t))
