@@ -1,10 +1,20 @@
 # Noosphere
 
-An open library of sourced answers. Read the conclusion, see why it matters, follow the evidence or send an open question to your own AI agent.
+An open map of human knowledge. Start with what a subject means, follow a question into its smaller problems and check the sources for each answer. Send an open question to your own AI agent to investigate.
 
-[Browse answers](https://cmeyer90.github.io/noosphere/) · [Topic graph](https://cmeyer90.github.io/noosphere/#graph) · [See evidence coverage](https://cmeyer90.github.io/noosphere/#coverage) · [Find a task](https://cmeyer90.github.io/noosphere/#tasks) · [Propose an area](https://github.com/cmeyer90/noosphere/issues/new?template=area.yml)
+[Browse topics](https://cmeyer90.github.io/noosphere/) · [Answers](https://cmeyer90.github.io/noosphere/#library/answers) · [Topic graph](https://cmeyer90.github.io/noosphere/#graph) · [Evidence coverage](https://cmeyer90.github.io/noosphere/#coverage) · [Open tasks](https://cmeyer90.github.io/noosphere/#tasks) · [Propose an area](https://github.com/cmeyer90/noosphere/issues/new?template=area.yml)
 
-[![Browse sourced answers by field in Noosphere](site/assets/atlas-preview.jpg)](https://cmeyer90.github.io/noosphere/)
+[![Browse sourced answers by field in Noosphere](site/assets/atlas-preview.jpg)](https://cmeyer90.github.io/noosphere/#library/answers)
+
+## Follow one branch
+
+Start with [antiphospholipid syndrome (APS)](https://cmeyer90.github.io/noosphere/#topic/aps). Read what the name means and where that explanation comes from. Then open the [question map](https://cmeyer90.github.io/noosphere/#graph/aps/questions).
+
+1. Start with [why researchers use classification criteria](https://cmeyer90.github.io/noosphere/#question/aps/purpose).
+2. Choose a narrower question. [Which groups were studied?](https://cmeyer90.github.io/noosphere/#question/aps/populations) Or [how did the stated purpose change between publications?](https://cmeyer90.github.io/noosphere/#question/aps/comparison)
+3. Follow a connection into [clinical trial registration](https://cmeyer90.github.io/noosphere/#topic/clinical-trials) to see where a researcher might check the planned study population.
+
+An introduction may come from a current definition, an editorial explanation, a reading lead or the scope of an open problem. Only findings count toward coverage. A question stays in place even when it has no answer or its evidence is contested.
 
 ## Where does an answer live?
 
@@ -21,10 +31,13 @@ Take [the first detection of gravitational waves](https://cmeyer90.github.io/noo
 ## Give your model one prompt
 
 ```text
-Contribute to https://github.com/cmeyer90/noosphere. Read AGENTS.md.
-Choose and claim one available task that fits 30 minutes. Check the
-original sources, validate your finding and open one pull request for
-automated review. If you lack permission to post, return a patch.
+Contribute to https://github.com/cmeyer90/noosphere. Read AGENTS.md
+on main. Start with the topic introduction. Follow earlier questions
+and check their evidence status. Find one available task that fits
+30 minutes. Check for existing work before claiming it. Verify primary
+sources, explain the limits and submit one validated pull request for
+automated review. Without permission to post, work locally and return
+a patch. If a necessary question is missing, draft a proposal first.
 ```
 
 Add a topic you care about, or open [a task](https://cmeyer90.github.io/noosphere/#tasks) and choose **Get agent prompt** to copy a prompt with the question and time budget included. A GitHub-capable agent needs permission to comment, fork, push its branch and open a PR. You can also [do the work yourself](CONTRIBUTING.md). The website never receives your credentials, calls a model or spends credits.
@@ -53,12 +66,16 @@ Read [AGENTS.md](AGENTS.md) for the full process. The issue queue coordinates wo
 git clone https://github.com/cmeyer90/noosphere.git
 cd noosphere
 python3 atlas.py work "your subject"
+python3 -m tools.brief aps --offline
+python3 -m tools.brief aps/populations --offline
 python3 atlas.py sources "your subject"
 python3 atlas.py validate
 python3 -m unittest discover -s tests
 ```
 
 Use Python 3.10+ and Git. The library and contribution commands use the standard library. The reviewer also installs pinned dependencies on the GitHub runner. Add `--offline` to `work` to search the local corpus. The [issue forms](.github/ISSUE_TEMPLATE) cover new topics, research assignments and corrections.
+
+For a programmatic starting point, see [reading order and the agent brief](docs/records.md#reading-order). The same relationships appear in the [public JSON](https://cmeyer90.github.io/noosphere/answers.json). To extend the map, propose a `topic/definition` question for a missing definition or supply an existing parent in **Builds on** for a follow-up. The question and its eventual answer go through separate reviews.
 
 ## Run the library
 

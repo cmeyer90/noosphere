@@ -77,6 +77,36 @@ class Content(unittest.TestCase):
         records.validate(self.data)
         return changes.policy(self.paths, self.base, self.data)
 
+    def test_work_introduces_the_subject_and_keeps_reading_order(self):
+        output = StringIO()
+        with redirect_stdout(output):
+            atlas.work(self.base, "infinity", True)
+        text = output.getvalue()
+        self.assertLess(text.index("infinite collection"), text.index("infinity/fractions"))
+        self.assertLess(text.index("infinity/fractions"), text.index("infinity/sizes"))
+        task = dict(
+            title="Read this example",
+            locked=False,
+            assignees=[],
+            comments=0,
+            labels=[dict(name="atlas-ready")],
+        )
+        child = dict(task, number=1, body="### Question ID\n\naps/comparison")
+        parent = dict(task, number=2, body="### Question ID\n\naps/purpose")
+        held = dict(child, number=3, labels=[*task["labels"], dict(name="Hold")])
+        output = StringIO()
+        with (
+            patch("tools.github.tasks", return_value=[child, held, parent]),
+            redirect_stdout(output),
+        ):
+            atlas.work(self.base, "aps", False)
+        text = output.getvalue()
+        self.assertIn("Antiphospholipid syndrome", text)
+        self.assertLess(text.index("#2 "), text.index("#1 "))
+        self.assertNotIn("#3 ", text)
+        self.assertIn("Builds on aps/purpose", text)
+        self.assertIn("Specialist review required.", text)
+
     def test_valid(self):
         self.assertIn("issue #1", self.check())
 
