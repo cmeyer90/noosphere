@@ -65,3 +65,15 @@ class Reading(unittest.TestCase):
         self.assertEqual(info, dict(kind="answer", text="New definition", finding="new"))
         index["aps/definition"].update(lead=None, answer=None)
         self.assertEqual(reading.outlines(self.data, index)["aps"]["introduction"]["kind"], "scope")
+
+    def test_related_problems(self):
+        paths = reading.outlines(self.data, knowledge.index(self.data))
+        for key, path in paths.items():
+            neighbors = set()
+            for link in path["related"]:
+                target = link["topic"]
+                self.assertNotIn(target, neighbors | {key})
+                neighbors.add(target)
+                self.assertIn(link["question"], paths[target]["questions"])
+                self.assertIn(key, [e["topic"] for e in paths[target]["related"]])
+        self.assertIn("clinical-trials/timing", [e["question"] for e in paths["aps"]["related"]])

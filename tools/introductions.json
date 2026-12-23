@@ -1,19 +1,47 @@
 {
+  "akan-ethics": {
+    "guide": "akan-character",
+    "text": "Akan moral thought asks how people ought to act and what makes a person good. Calling someone generous, for example, can describe a pattern of conduct across many occasions."
+  },
   "aps": {
     "guide": "aps-criteria-purpose",
     "text": "Antiphospholipid syndrome (APS) is an autoimmune disorder that can cause abnormal blood clots. Autoimmune means that the immune system targets the body’s own cells.",
     "credit": "National Heart, Lung, and Blood Institute"
   },
+  "arabic-calligraphy": {
+    "guide": "qalam-materials",
+    "text": "Arabic calligraphy is the art of shaping Arabic letters by hand. A writer can change the width of a stroke by turning the tip of a pen called a qalam."
+  },
   "beal-conjecture": {
     "text": "Beal’s conjecture asks about two powers that add up to a third. If all three bases are positive whole numbers and all three exponents are integers greater than two, must one prime divide every base?"
+  },
+  "biodiversity": {
+    "guide": "cbd-levels",
+    "text": "Biodiversity is the variety of life. You can compare individuals within one species, compare species with one another or compare entire ecosystems."
   },
   "clinical-trials": {
     "guide": "trial-registration-timing",
     "text": "A clinical trial tests a planned intervention. Registering the trial creates a public record of what the researchers plan to study and measure."
   },
+  "commons": {
+    "guide": "ostrom-monitoring",
+    "text": "A common resource is something people use together. In an irrigation system, water one farmer takes can leave less for others. Governing it means making and maintaining rules for sharing it."
+  },
   "dataset-documentation": {
     "guide": "datasheets-scope",
     "text": "A dataset is a collection of examples or measurements. A datasheet explains where they came from and what someone using them should know."
+  },
+  "evolution": {
+    "guide": "selection-giraffes",
+    "text": "Natural selection is a way populations change over generations. An inherited trait can become more common when individuals with that trait leave more offspring."
+  },
+  "exoplanets": {
+    "guide": "transit-light-curve",
+    "text": "An exoplanet is a planet outside our solar system. A telescope can look for signs of a planet in the changing brightness of the star it orbits."
+  },
+  "gamelan": {
+    "guide": "gamelan-ensemble",
+    "text": "Gamelan can mean an Indonesian group of musicians or the set of instruments they play together. Listen for how the instruments fit into the sound of the whole group."
   },
   "graph-theory": {
     "guide": "konigsberg-round-trip",
@@ -23,16 +51,48 @@
     "guide": "gw150914-detection",
     "text": "Gravitational waves are ripples in spacetime. As a wave passes, it changes the distances between objects by tiny amounts that instruments on Earth can measure."
   },
+  "ice-cores": {
+    "guide": "ice-air-bubbles",
+    "text": "An ice core is a cylinder of ice taken from a glacier or ice sheet. Its layers and trapped air bubbles preserve a record of past conditions."
+  },
   "infinity": {
     "guide": "real-numbers-uncountable",
     "text": "An infinite collection has more items than any finite list can hold. One way to compare such collections is to ask whether each item can have a numbered place on a list that never ends."
   },
+  "jikji": {
+    "guide": "jikji-1377",
+    "text": "Movable metal type uses separate, reusable pieces bearing written characters. The surviving volume of Jikji, a Korean work on Buddhist teachings, is one example to examine."
+  },
+  "khipu": {
+    "guide": "khipu-accounts",
+    "text": "A khipu is a record made from cords and knots. Both the arrangement of the cords and the positions of the knots can carry information."
+  },
   "light-fronts": {
     "text": "A light front marks the places a light signal reaches at the same time. When gravity bends the paths of light, how much later might a signal arrive along one path than another?"
+  },
+  "manas": {
+    "guide": "manas-sagynbay",
+    "text": "Manas is an epic in a Kyrgyz tradition of storytelling through performance. A written transcription records the words of a particular telling."
+  },
+  "orbits": {
+    "guide": "kepler-areas",
+    "text": "An orbit is the path a planet follows around its star. To study a planet’s motion, mark its position at equal time intervals and compare the distances it travels."
   },
   "p-vs-np": {
     "guide": "clay-attribution",
     "text": "P versus NP asks whether every problem whose proposed solutions can be checked efficiently can also be solved efficiently. Here we trace who first posed the question."
+  },
+  "perception": {
+    "guide": "nyaya-contact",
+    "text": "Perception concerns what we learn through our senses. Nyāya is an Indian philosophical tradition that asks, for example, how seeing a pot differs from remembering it."
+  },
+  "photosynthesis": {
+    "guide": "carbon-in-plants",
+    "text": "Photosynthesis is how plants use energy from light to make sugars. Following the carbon in those sugars gives us a way to study how a plant grows."
+  },
+  "plate-tectonics": {
+    "guide": "seafloor-stripes",
+    "text": "Plate tectonics describes how pieces of Earth’s outer shell move. Newly formed ocean floor can preserve evidence of this motion in the magnetism of its rocks."
   },
   "poincare-light": {
     "text": "A hypothesis is an idea that can be tested. The proposed light model is speculative. The first problem is whether it predicts a value for the mass of an electron that can be compared with measurements."
@@ -41,17 +101,41 @@
     "guide": "euclid-primes",
     "text": "A prime number is a whole number greater than one whose only positive divisors are one and itself. The first few are 2, 3, 5 and 7."
   },
+  "ren": {
+    "guide": "ren-two-senses",
+    "text": "Confucian ethics asks what it means to live well with other people. The term ren (仁) can express a broad moral ideal or a more specific concern for others."
+  },
   "rett-syndrome": {
     "registration": "lavender-trial-report",
     "text": "Rett syndrome is a rare disorder that affects brain development. To read a study about it, start with what the researchers measured and how long they followed participants."
+  },
+  "rosetta-stone": {
+    "guide": "rosetta-scripts",
+    "text": "The Rosetta Stone bears a decree written in three scripts. A script is a set of written signs. A language is what the signs represent."
+  },
+  "sea-level": {
+    "guide": "satellite-sea-level",
+    "text": "Sea level is the height of the ocean surface relative to a reference. A measurement at one shore and an average across the world’s oceans describe different places."
   },
   "smallpox-history": {
     "guide": "smallpox-1977",
     "text": "Eradication of smallpox means the end of natural transmission worldwide. A final case and a formal declaration of eradication mark different events."
   },
+  "spectroscopy": {
+    "guide": "absorption-lines",
+    "text": "Spectroscopy studies light by separating it into wavelengths. The resulting pattern, called a spectrum, can reveal how matter along the way interacted with the light."
+  },
+  "testimony": {
+    "guide": "testimony-reasons",
+    "text": "Testimony is information we receive from another person’s account. When a colleague says a meeting has moved, what gives us reason to believe them?"
+  },
   "the-web": {
     "guide": "web-cern",
     "text": "The World Wide Web is a way to share and link information across computers. A link lets a reader move from one document to another, even when different groups maintain them."
+  },
+  "timbuktu": {
+    "guide": "timbuktu-seasons",
+    "text": "Manuscripts are texts written by hand. The manuscripts preserved in and around Timbuktu, in present-day Mali, let us examine what people studied and taught."
   },
   "triangular-numbers": {
     "guide": "ten-rows",
@@ -61,12 +145,20 @@
     "guide": "cedilla-sequences",
     "text": "Unicode gives characters numerical identifiers called code points. A single letter on the screen can be made up of several code points."
   },
+  "urbanization": {
+    "guide": "urban-definitions",
+    "text": "An urban population consists of people living in places classified as urban. To compare two counts, first check where each country draws the boundary."
+  },
   "voting": {
     "guide": "condorcet-winner",
     "text": "A voting system turns individual choices into a group decision. One way to study ranked ballots is to compare candidates two at a time."
   },
   "warp-drive": {
     "text": "A warp drive spacetime is a hypothetical geometry used to study motion. Imagine a tiny cloud of particles in free fall and ask how its volume changes in different parts of the model."
+  },
+  "woodblock-prints": {
+    "guide": "ukiyo-e-roles",
+    "text": "A woodblock print transfers a design from a carved block to paper with ink. Japanese ukiyo-e prints offer a way to trace the different people involved in making one image."
   },
   "youtube": {
     "text": "A video recommendation system picks videos to suggest to a viewer. Ranking is the step that puts candidates in order. What would make one video come before another?"
