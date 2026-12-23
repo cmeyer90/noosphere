@@ -126,11 +126,10 @@ function layout(db, w, h) {
   }
   return { points, areas, links, width: dx * columns, height: y }
 }
-// When the detail sheet opens on a phone, make the selected neighborhood
-// readable in the remaining space. Other fields return on dismissal.
+// Reserve a row per pair of neighbors on narrow screens.
+const localHeight = (t) => Math.max(136, Math.ceil(t.related.length / 2) * 82 + 36)
 function neighborhood(t) {
-  const slots = Math.max(2, Math.ceil(t.related.length / 2))
-  const height = Math.max(218, slots * 82 + 36)
+  const height = localHeight(t)
   const center = { t, x: 200, y: height / 2 - 10 }
   const points = [center]
   const links = t.related.map(({ topic, reason }, i) => {
@@ -221,7 +220,7 @@ export function createGraph(container, db) {
   <div class="graph-tools"><button data-camera="minus" aria-label="Zoom out">${icon('minus', 17)}</button>
   <button data-camera="fit" id="zoom-readout" title="Reset graph" aria-label="Fit graph to screen">100%</button>
   <button data-camera="plus" aria-label="Zoom in">${icon('plus', 17)}</button><button data-camera="fit" aria-label="Reset graph">${icon('fit', 17)}</button></div>
-  <div class="graph-guide">Drag to move · Scroll or pinch to zoom</div>
+  <div class="graph-guide">Drag to move<span> · Scroll or pinch to zoom · Tab to explore</span></div>
  </div>
  <aside class="graph-card" aria-label="Selected topic" hidden></aside></div></div>`
   const $ = (selector) => container.querySelector(selector)
@@ -246,12 +245,17 @@ export function createGraph(container, db) {
     mode.hidden = !!focus
     mode.setAttribute('aria-label', browse ? 'Show network' : 'Browse by field')
     mode.innerHTML = browse ? icon('graph', 17) + 'Network' : icon('list', 17) + 'By field'
-    caption.textContent = !map.hidden
-      ? 'Follow a branch to read a question or return to the topic.'
-      : totals +
+    if (!map.hidden) caption.textContent = 'Follow a branch to read a question or return to the topic.'
+    else if (focus)
+      caption.textContent = focus.related.length
+        ? plural(focus.related.length, 'connection') + ' · Follow a link or explore the questions.'
+        : 'Explore the questions for this topic.'
+    else
+      caption.textContent =
+        totals +
         (browse
           ? ' · Choose a field, then a topic to explore its connections.'
-          : ' · Select a topic to see how it relates to others.')
+          : ' · Select a topic or zoom in to read the names.')
   }
   mode.onclick = () => {
     listing = index.hidden
@@ -305,6 +309,14 @@ export function createGraph(container, db) {
     const target = link || $('#jump-topic')
     target.focus()
   }
+  function readTopic() {
+    const title = card.querySelector('h2')
+    title.focus({ preventScroll: compact.matches })
+    if (compact.matches) {
+      frame.scrollIntoView({ block: 'nearest' })
+      title.scrollIntoView({ block: 'nearest' })
+    }
+  }
   function highlight(topic) {
     const related = new Set([topic, ...(topic?.related.map((x) => x.topic) || [])])
     viewport
@@ -324,13 +336,14 @@ export function createGraph(container, db) {
     move(fitView)
     highlight(focus)
   }
+  const local = (width) => focus && (compact.matches || width < 690)
   function draw() {
     if (!map.hidden || !index.hidden) return
     const previous = activeLink()?.getAttribute('href')
     width = frame.clientWidth
     height = frame.clientHeight
     if (!width || !height) return
-    graph = focus && width < 690 ? neighborhood(focus) : layout(db, width, height)
+    graph = local(width) ? neighborhood(focus) : layout(db, width, height)
     fit = Math.min((width - 12) / graph.width, (height - 55) / graph.height)
     camera.scaleExtent([fit * 0.76, Math.max(4, fit * 4)]).translateExtent([
       [-graph.width * 0.38, -graph.height * 0.4],
@@ -462,16 +475,21 @@ export function createGraph(container, db) {
       }
       map.replaceChildren()
       card.innerHTML = t ? details(t) : ''
+      if (t) frame.style.setProperty('--local-height', localHeight(t) + 'px')
       if (
         !graph ||
+        compact.matches ||
         frame.clientWidth < 690 ||
         frame.clientWidth !== width ||
         frame.clientHeight !== height
       )
         draw()
       else highlight(t)
-      if (leaving) ($('.explore-path') || $('#jump-topic')).focus({ preventScroll: true })
-      else if (exploring && t) card.querySelector('h2').focus()
+      if (leaving) {
+        const target = $('.explore-path') || $('#jump-topic')
+        target.focus({ preventScroll: true })
+        target.scrollIntoView({ block: 'nearest' })
+      } else if (exploring && t) readTopic()
       else if (exploring && previous) focusLink('#graph/' + previous.id)
     },
     refreshTasks(question) {
@@ -502,7 +520,7 @@ export function createGraph(container, db) {
       if (e.key === 'Escape' && focus) location.hash = 'graph'
       if (e.key === 'Enter' && activeLink()?.hasAttribute('aria-current')) {
         e.preventDefault()
-        card.querySelector('h2').focus()
+        readTopic()
       }
       const cmd = { '+': 'plus', '=': 'plus', '-': 'minus', 0: 'fit' }[e.key]
       if (cmd) change(cmd)

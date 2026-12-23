@@ -2814,6 +2814,7 @@ dialog::backdrop {
 }
 .graph-guide {
   left: 18px;
+  gap: 3px;
   font-size: 12px;
   color: var(--muted);
   height: 35px;
@@ -2909,7 +2910,7 @@ dialog::backdrop {
     width: 284px;
     padding: 15px;
   }
-  .graph-guide {
+  .graph-guide span {
     display: none;
   }
 }
@@ -2917,7 +2918,7 @@ dialog::backdrop {
   .graph-page {
     padding: 18px 0;
     gap: 13px;
-    min-height: 620px;
+    min-height: 490px;
   }
   .graph-head p {
     max-width: none;
@@ -2940,12 +2941,25 @@ dialog::backdrop {
   .graph-body {
     flex-direction: column;
   }
+  .graph-page:has(.graph-card:not([hidden])) {
+    height: auto;
+  }
+  .graph-body:has(.graph-card:not([hidden])) {
+    display: block;
+    flex: none;
+  }
+  .graph-frame:not(.in-path):has(+ .graph-card:not([hidden])) {
+    height: clamp(184px, 55px + var(--local-height) * 0.9, 420px);
+  }
+  .graph-frame:has(+ .graph-card:not([hidden])) .node text {
+    font-size: 16px;
+  }
   .graph-card {
     width: 100%;
     border: 0;
     border-top: 1px solid var(--line);
-    height: 54%;
     padding: 14px 18px;
+    overflow: visible;
   }
   .graph-card h2 {
     font-size: 23px;
@@ -2957,6 +2971,10 @@ dialog::backdrop {
   .graph-tools {
     bottom: 6px;
     right: 6px;
+  }
+  .graph-guide {
+    left: 10px;
+    bottom: 8px;
   }
 }
 
@@ -3202,11 +3220,6 @@ p a {
     color: var(--ink);
     margin: 10px 0;
   }
-  .graph-page:has(.in-path),
-  .in-path + .graph-card {
-    height: auto;
-  }
-  .graph-body:has(.in-path),
   .graph-frame.in-path {
     display: block;
     flex: none;
