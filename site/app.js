@@ -327,6 +327,7 @@ async function refreshIssues() {
       return layout()
     if (changed) {
       if (view.topic && view.base !== 'graph') await layout({ refresh: true })
+      graph?.refreshTasks(view.question)
       if (view.library) filterLibrary(db, view)
     }
   } catch {

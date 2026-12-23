@@ -24,6 +24,7 @@ import {
   picture,
   questionStatus,
   introLabel,
+  proposed,
 } from './library.js'
 
 const jump = (id, text, cls = 'text-link') => `<button class="${cls}" data-jump="${id}">${text}</button>`
@@ -236,6 +237,7 @@ export function questionPage(view) {
    ${otherFindings(q, f)}
    ${openWork(q)}
    ${moreQuestions(q)}
+   ${proposed(q)}
    ${out(areaForm(t, q), 'Propose a follow-up question')}
    ${f && f !== q.lead ? connected(t, f) : neighbors(t, q)}
    <div class="article-footer">${back('#topic/' + t.id, t.title)}
@@ -341,6 +343,7 @@ export function topicPage(view) {
   ${opening(t)}
   <section class="question-tree"><h2>Explore the questions</h2>
     ${branchList(t.roots)}</section>
+  ${proposed(t)}
   <div class="actions">${contribute('Contribute to this topic', 'secondary')}${out(areaForm(t), 'Add a question')}</div>
   ${neighbors(t)}
   ${out(sourcePath('data/topics/' + t.id + '.json'), 'Topic record on GitHub')}</article>
