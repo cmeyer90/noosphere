@@ -108,6 +108,8 @@ When you know the specific problem, a guide can link to a question even if it ha
 
 The question must belong to the named topic. Review uses its wording from the atlas. A current guide creates a `direct` link in its question’s path. If the destination has no link back, the map adds a return link marked `incoming`. The destination can be open. The link never supplies evidence for the answer.
 
+If another question in the topic shares more of the explanation’s wording, local validation can suggest checking the two IDs. The reviewer compares the reason with both questions separately from its normal evidence and relevance checks. Shared words alone can neither approve nor block a contribution. The reviewer can still miss a poor link or flag a useful comparison.
+
 Look for `related` on the selected question in a path. If absent, use the topic’s `related` links. Each link includes the neighboring topic, a question and the original explanation. The optional `finding` identifies the guide that supplied the explanation. For links that name only a topic, the question is a reading suggestion. The first current guide that links back is preferred. Otherwise the route starts at the neighboring topic’s first question. Always check the evidence for that question separately.
 
 ### Add a branch

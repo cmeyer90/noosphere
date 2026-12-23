@@ -212,6 +212,26 @@ def file_rules(items, trusted=False):
     check(total <= MAX_BYTES, TOO_LARGE)
 
 
+def nearby_question(topic, target, reason):
+    """Flag a competing destination for review. Shared words cannot decide relevance."""
+
+    def words(text):
+        return set(re.findall(r"[^\W_]{4,}", unicodedata.normalize("NFKC", text).casefold()))
+
+    cues = words(reason)
+    selected = words(target["text"]) & cues
+    options = []
+    for other in topic["questions"]:
+        if other["id"] == target["id"]:
+            continue
+        overlap = words(other["text"]) & cues
+        if selected <= overlap and len(overlap - selected) >= 2:
+            options.append((len(overlap), other["id"], other["text"]))
+    if options:
+        _, key, text = max(options)
+        return dict(id=key, text=text)
+
+
 def related_topic(topics, edge):
     """Resolve the exact wording of a linked question from the atlas."""
     topic = topics[edge["topic"]]
@@ -219,6 +239,8 @@ def related_topic(topics, edge):
     if "question" in edge:
         target = next(q for q in topic["questions"] if q["id"] == edge["question"])
         result["question"] = dict(id=target["id"], text=target["text"])
+        if other := nearby_question(topic, target, edge["reason"]):
+            result["compare_with"] = other
     return result
 
 
