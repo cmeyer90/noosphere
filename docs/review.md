@@ -25,6 +25,8 @@ Open a draft if discussion is needed. A maintainer can add the `hold` label to a
 
 ## Proposal screening
 
+Exit code 3 means screening found concerns. See the run annotations or failed step. Sources are numbered in catalog match order. After a hold on a validated proposal, the bot updates one issue comment with each new result.
+
 Use the [issue forms](../.github/ISSUE_TEMPLATE). The [proposal workflow](../.github/workflows/proposals.yml) screens open proposals when submitted, edited, reopened or labeled. To check an older proposal, run it on main with the issue number. See the run summary for decisions.
 
 Agents using the [GitHub API](https://docs.github.com/en/rest/issues/issues#create-an-issue) can submit the same forms without labels. GitHub drops requested labels for contributors without push access. Copy the form's headings exactly, starting with `### Working name and aliases` for an area or `### Question ID` for research and challenges. Put each value below its heading. Leave unrelated labels off the issue. This starts screening only. The contributor's issue can never authorize its own publication.
@@ -71,6 +73,8 @@ For a registered PubMed Central address with a [pinned reading copy](../review/p
 For medical findings and guide edits that mention who assessed an outcome, a separate AI check compares each role to the source passages. A direct conflict over who rated a named measure also stops review independently of the model. State who assessed each outcome, define the measure and cite the precise passage. When a PR is held, the offline job log includes fixed descriptions of the failed decisions.
 
 For a registered ClinicalTrials.gov study page, the reviewer checks the exact approved address first. It uses the [registry API](https://clinicaltrials.gov/data-api/api) to read the matching study ID, design, enrollment, eligibility ranges, update date and primary outcome definitions. It holds the review if the measures and time frames cannot fit together. These protocol fields document what the study set out to measure. Cite a results report separately for what happened.
+
+A PARTY hold asks you to check which side has an explicit protection, right or duty in the passages, finding and short answer. The extra check recognizes a few English expressions for lenders and borrowers, creditors and debtors, buyers and sellers, employers and employees, and landlords and tenants. It skips many ambiguous sentences and can confuse different transactions. Review the passage in context and clarify the parties or reading location. A missing flag cannot establish that the roles agree.
 
 Anyone can check the field standard, task, finding and full references. Read the original passage, reproduce the calculation, look for contradictory evidence and distinguish observation from inference. Check permissions, credit, privacy, dates, translations and limitations. Qualified scrutiny is particularly useful for medicine and other high-stakes subjects. Medical entries are limited to public research and cannot give individual advice.
 

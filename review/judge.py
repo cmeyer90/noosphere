@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import raters, registration, software
 from .evidence import excerpts
+from .parties import compare as compare_parties
 from .policy import Hold, check
 
 ABUSE = {
@@ -241,7 +242,17 @@ def questions(packet, evidence):
                 "Missing passage or mismatched source number.",
             )
             support["retrieved"].append({"reference": number, "passages": spans})
-        if "check" in change["finding"]:
+        if change["finding"].get("check", {}).get("operation") == "unicode-normalization":
+            from tools import records
+
+            sentence = records.normalization(change["finding"]["check"])
+            check(
+                any(row.get("normalization") == sentence for row in evidence),
+                "Cite the Unicode normalization test row.",
+            )
+            support["deterministic_check"] = "Python and the cited test agree. " + sentence
+            objection["independent_calculation"] = support["deterministic_check"]
+        elif "check" in change["finding"]:
             c = change["finding"]["check"]
             lo, hi = c["start"], c["end"]
             total = sum(range(lo, hi + 1))
@@ -261,6 +272,7 @@ def questions(packet, evidence):
                 "field_standard": change["field_standard"],
             }
         )
+        compare_parties(change, evidence)
         instruction = SUPPORT
         if change["finding"].get("responds_to"):
             support["prior_claims_for_comparison_only"] = change["previous_claims"]
@@ -360,6 +372,10 @@ def main():
     try:
         folder, binary, model = (Path(p).resolve() for p in sys.argv[1:])
         packet = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
+        if packet["submission"]["type"] == "proposal":
+            from .leads import verify_passage
+
+            verify_passage(packet, folder)
         evidence = excerpts(packet, folder)
 
         def evaluate(*args):

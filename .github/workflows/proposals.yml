@@ -38,6 +38,7 @@ jobs:
     outputs:
       digest: ${{ steps.inspect.outputs.digest }}
       key: ${{ steps.inspect.outputs.key }}
+      reasons: ${{ steps.leads.outcome == 'failure' && 'LEADS' || steps.screen.outputs.reasons }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,6 +52,7 @@ jobs:
           set -euo pipefail
           python3 -m review.queue inspect | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Match sources against the library and public catalogs
+        id: leads
         if: steps.inspect.outputs.digest != ''
         run: |
           set -euo pipefail
@@ -67,6 +69,7 @@ jobs:
         if: steps.inspect.outputs.digest != ''
         run: bash review/model.sh
       - name: Screen safety, research merit and scope offline
+        id: screen
         if: steps.inspect.outputs.digest != ''
         run: bash review/offline.sh
 
@@ -93,3 +96,26 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m review.queue queue | tee -a "$GITHUB_STEP_SUMMARY"
+
+  feedback:
+    needs: [screen, queue]
+    if: >-
+      !cancelled() && needs.screen.outputs.digest != '' &&
+      (needs.screen.result == 'failure' || needs.queue.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Update one screening note on the reviewed proposal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_DIGEST: ${{ needs.screen.outputs.digest }}
+          SCREEN: ${{ needs.screen.result }}
+          REASONS: ${{ needs.screen.outputs.reasons }}
+        run: python3 -m review.proposal_notice

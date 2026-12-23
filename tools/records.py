@@ -121,7 +121,33 @@ def reference(source):
     return url
 
 
-def arithmetic(check, recipe=False):
+def normalization(check, recipe=False):
+    keys(check, "operation input" if recipe else "operation input result")
+    seq = string(check["input"], "code points", 6, 35)
+    require(
+        re.fullmatch(r"U\+[0-9A-F]{4,6}( U\+[0-9A-F]{4,6}){0,3}", seq), "Use up to four U+ values"
+    )
+    numbers = [int(x[2:], 16) for x in seq.split()]
+    require(max(numbers) <= 0x10FFFF, "Invalid code point")
+    text = "".join(map(chr, numbers))
+    require(
+        all(not unicodedata.ucd_3_2_0.category(c).startswith("C") for c in text),
+        "Use graphic characters assigned in Unicode 3.2 for portable replay",
+    )
+
+    def encode(value):
+        return " ".join(f"U+{ord(c):04X}" for c in value)
+
+    require(encode(text) == seq, "Use canonical code point spelling")
+    result = {form: encode(unicodedata.normalize(form, text)) for form in ("NFC", "NFD")}
+    if not recipe:
+        require(check["result"] == result, "Normalization result differs from Python")
+    return f"For {seq}, NFC gives {result['NFC']} and NFD gives {result['NFD']}."
+
+
+def calculation(check, recipe=False):
+    if isinstance(check, dict) and check.get("operation") == "unicode-normalization":
+        return normalization(check, recipe)
     keys(check, "operation start end" if recipe else "operation start end result")
     require(check["operation"] == "sum-range", "unsupported calculation")
     lo, hi = check["start"], check["end"]
@@ -214,7 +240,7 @@ def validate(groups):
                     qid not in questions and key and key not in prompts, f"duplicate question {qid}"
                 )
                 if "check" in q:
-                    arithmetic(q["check"], recipe=True)
+                    calculation(q["check"], recipe=True)
                 questions[qid] = q
                 prompts.add(key)
             for link in array(t["links"], "links", 0, 40):
@@ -279,11 +305,22 @@ def validate(groups):
             if kind == "calculation":
                 require("check" in f, "calculation requires a check")
             if "check" in f:
-                arithmetic(f["check"])
+                sentence = calculation(f["check"])
+                if sentence:
+                    guide_record = groups["guides"].get(sid)
+                    require(isinstance(guide_record, dict), "Normalization requires a guide")
+                    answer = guide_record.get("answer")
+                    require(
+                        all(
+                            isinstance(s, str) and s.startswith(sentence)
+                            for s in (f["claim"], answer)
+                        ),
+                        f"Start the claim and guide answer with {sentence}",
+                    )
             recipe = questions[qid].get("check")
             if recipe:
                 require(
-                    "check" in f and all(f["check"][k] == v for k, v in recipe.items()),
+                    "check" in f and all(f["check"].get(k) == v for k, v in recipe.items()),
                     f"calculation inputs must match {qid}",
                 )
 

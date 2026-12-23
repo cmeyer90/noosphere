@@ -1,14 +1,19 @@
-"""Emit fixed messages for failed PR checks without logging a model response."""
+"""Emit fixed messages for failed PR and proposal checks without logging a model response."""
 
 import os
 import sys
 from pathlib import Path
 
-from . import evidence, judge, raters, registration, software
+from . import evidence, judge, proposals, raters, registration, software
 from .policy import Hold
 
 CHECKS = {
     "Safety and abuse": judge.ABUSE,
+    "Research merit": proposals.MERIT,
+    "Open question": proposals.SCOPE,
+    "Title and task": judge.ABUSE,
+    "Source 1 relevance": proposals.RELEVANCE,
+    "Source 2 relevance": proposals.RELEVANCE,
     "Safety and abuse (software)": software.SAFETY,
     "Title and description": judge.ABUSE,
     "Scope and integrity": judge.SCOPE,
@@ -97,6 +102,10 @@ HOLDS = {
         "Inspect the failed step in the linked run. Resolve a runner or validation error before requesting a fresh review.",
     ),
     "ASSESSOR": ("Outcome assessors", raters.CONFLICT),
+    "PARTY": (
+        "Party attribution",
+        "Compare finding.claim and guide.answer separately with the cited text. Clarify who has each right, duty or protection. Check that the reader found the correct passage.",
+    ),
 }
 
 
@@ -155,6 +164,11 @@ def vocabulary():
     for title, choices in CHECKS.items():
         for code, detail in list(choices.items())[1:]:
             key = slug(title)
+            if choices is proposals.RELEVANCE:
+                if code == "UNRELATED":
+                    detail = "Check that the catalog entry matches the question or method."
+                else:
+                    detail = "Ask for a manual check of the passage or cite a clearer source."
             if title == "Reference integrity":
                 detail = "Verify author and title against the catalog. Remove claims about results or endorsements from the locator and PR description."
             if title == "Relevance to the task":
@@ -165,6 +179,8 @@ def vocabulary():
 
 
 def codes(report):
+    from . import parties
+
     lines = set(report.splitlines())
     if evidence.MISSING in lines:
         yield "SOURCE"
@@ -172,6 +188,8 @@ def codes(report):
         yield "PASSAGE"
     if raters.CONFLICT in lines:
         yield "ASSESSOR"
+    if parties.CONFLICT in lines:
+        yield "PARTY"
     for title, choices in CHECKS.items():
         for code, detail in list(choices.items())[1:]:
             if f"{title} | **{code}** | {detail}" in lines:
@@ -228,5 +246,8 @@ if __name__ == "__main__":
     with Path(sys.argv[1]).open(encoding="utf-8") as stream:
         data = stream.read(4096)
     record(",".join(codes(data)))
-    for message in concerns(data):
-        print(message)
+    # PR feedback can be advisory.
+    prefix = "::error title=Proposal held::" if data.startswith("## Proposal screening\n") else ""
+    messages = list(concerns(data))
+    for message in messages or ["No matching review details. See the run summary."]:
+        print(prefix + message)

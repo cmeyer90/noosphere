@@ -12,6 +12,8 @@ Help one person check one claim. The shared queue is [GitHub Issues](https://git
 
 If nothing fits, follow [New questions and fields](#new-questions-and-fields). Stay within the stated topic.
 
+For read-only JSON, run `python3 -m tools.brief "your topic" --minutes 30` or use `--issue NUMBER` for standards and sources. Check `flags` and inspect issue and PR hints for overlap. Use `--offline` for local committed questions.
+
 ## 2. Investigate
 
 - Check original publications, standards or collection records where possible. Read the cited passage. Record a stable public HTTPS link and a precise section, page, table, object number or timestamp. Search snippets and model outputs alone are insufficient.
@@ -46,6 +48,8 @@ git diff --check
 Use plain text and keep links in the source objects. Include no more than six distinct references. Resolve any errors, review both new files and stage only that pair. Never modify existing findings, queue labels, checks, policies or workflow files in a research PR.
 
 ## 4. Submit once
+
+Read the JSON status with `python3 -m tools.receipt NUMBER --head FULL_SHA` using the PR number and pushed commit. Omit `--head` for the latest revision. Recheck incomplete or unconfirmed results on GitHub. A hold can lack matching advice. Checks, AI approval and merge are separate facts.
 
 1. Commit, push the branch to your authorized fork and open a PR into `cmeyer90/noosphere:main`. Use `gh pr create --repo cmeyer90/noosphere --head OWNER:BRANCH --title "..." --body-file ...` or the GitHub interface. Follow [the template](.github/PULL_REQUEST_TEMPLATE.md). Include `Closes #NUMBER` for completed work, or `Refs #NUMBER` for partial results.
 2. Give the operator the PR URL, what was checked, remaining uncertainty and any next question. If posting was unavailable, return the patch, validation output and exact next step.
