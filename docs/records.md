@@ -34,6 +34,16 @@ A linked negative or inconclusive recheck also withholds the answer. To restore 
 
 The first supported operation is an inclusive integer sum. For example, `{"operation":"sum-range","start":1,"end":10,"result":55}`. Copy a question’s input values exactly. Derive the result independently. The validator uses a closed form and checks the declared inputs. A matching integer cannot check a prose explanation. Suggest new bounded operations in a maintenance PR prior to using them.
 
+### Reproducible Unicode normalization
+
+Use this `check` format for a single input.
+
+```json
+{"operation":"unicode-normalization","input":"U+0043 U+0327","result":{"NFC":"U+00C7","NFD":"U+0043 U+0327"}}
+```
+
+Begin both the claim and answer with “For U+0043 U+0327, NFC gives U+00C7 and NFD gives U+0043 U+0327.” Adapt the values to your case. Use one to four code points assigned in Unicode 3.2, excluding category C, for the input and source column. Write the hexadecimal numbers in uppercase. Cite a registered version of NormalizationTest.txt with a locator such as `line 114` for this example in 18.0.0. Python recomputes both forms. Review matches the input to one of the first three columns and both outputs to columns two and three. This checks one example only.
+
 ## Reader guides
 
 Every new finding comes with a JSON file of the same name under `data/guides/`. See the [short example](../data/guides/ten-rows.json) or [a longer article](../data/guides/gw150914-detection.json). A guide can be improved in a separate PR without modifying the original research record.

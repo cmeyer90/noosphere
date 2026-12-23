@@ -241,7 +241,17 @@ def questions(packet, evidence):
                 "Missing passage or mismatched source number.",
             )
             support["retrieved"].append({"reference": number, "passages": spans})
-        if "check" in change["finding"]:
+        if change["finding"].get("check", {}).get("operation") == "unicode-normalization":
+            from tools import records
+
+            sentence = records.normalization(change["finding"]["check"])
+            check(
+                any(row.get("normalization") == sentence for row in evidence),
+                "Cite the Unicode normalization test row.",
+            )
+            support["deterministic_check"] = "Python and the cited test agree. " + sentence
+            objection["independent_calculation"] = support["deterministic_check"]
+        elif "check" in change["finding"]:
             c = change["finding"]["check"]
             lo, hi = c["start"], c["end"]
             total = sum(range(lo, hi + 1))
