@@ -8,6 +8,7 @@ import {
   repo,
   questionLookup,
   topicMatch,
+  lookupTopic,
 } from './catalog.js'
 import { out, fieldIcon, select, contribute, statusNames } from './views.js'
 
@@ -191,6 +192,7 @@ function topicRow(t) {
   <p class="answer-text">${h(t.intro?.text || t.summary)}</p>
   <div class="answer-meta">
   <a class="read-link" href="#graph/${t.id}/questions">${icon('network', 16)} Question map</a>
+  <span>${introLabel(t)}</span>
   <span>${plural(t.questions.filter((q) => q.answer).length, 'answer')}</span><span>${plural(t.questions.filter((q) => !q.answer).length, 'open question')}</span>
   <a href="#graph/${t.id}">${icon('graph', 16)}${plural(t.neighbors.length, 'connection')}</a></div></div>
   ${thumbnail(t, '#topic/' + t.id, image)}
@@ -339,15 +341,20 @@ export function filterLibrary(db, view, changeURL = false) {
   if (changeURL) history.replaceState(history.state, '', libraryURL(view, view.field, view.mode))
   const tokens = fold(view.query).split(' ').filter(Boolean)
   const direct = questionLookup(db, view.query)
+  const topics = values(db.topics)
+  const subject = !direct && lookupTopic(topics, view.query)
+  const definition = subject && !topicMatch(topics, view.query)
   const match = (item) =>
     direct
       ? item === direct.question || item === direct.topic
-      : !tokens.length ||
-        tokens.every((token) =>
-          keywords(item)
-            .split(' ')
-            .some((s) => s.startsWith(token))
-        )
+      : subject
+        ? item === subject || item.topic === subject
+        : !tokens.length ||
+          tokens.every((token) =>
+            keywords(item)
+              .split(' ')
+              .some((s) => s.startsWith(token))
+          )
   const groupsHere = groups(view.field || db)
   for (const link of document.querySelectorAll('[data-tab]')) {
     const key = link.dataset.tab
@@ -360,11 +367,11 @@ export function filterLibrary(db, view, changeURL = false) {
     link.querySelector('.field-count').textContent = groups(f || db)[view.mode].filter(match).length
   }
   // Offer the starting point separately, even if this topic has no answer yet.
-  const t = topicMatch(groupsHere.topics, view.query)
+  const t = subject && groupsHere.topics.includes(subject) && subject
   document.getElementById('topic-match').innerHTML =
     t && view.mode !== 'topics'
-      ? `<div class="match-intro"><a class="text-link" href="#topic/${t.id}">${icon('book', 17)} Start here · ${h(t.title)} ${icon('arrow', 16)}</a>
-    <p>${h(t.intro?.text || t.summary)}</p>
+      ? `<div class="match-intro"><a class="text-link" ${definition ? 'data-exact' : ''} href="#topic/${t.id}">${icon('book', 17)} Start here · ${h(t.title)} ${icon('arrow', 16)}</a>
+    <p>${h(t.intro?.text || t.summary)}</p><small>${introLabel(t)}</small>
     <a href="#graph/${t.id}/questions" class="text-link">${icon('network', 15)} Question map</a></div>`
       : ''
   const rows = groupsHere[view.mode].filter(match)
@@ -376,10 +383,12 @@ export function filterLibrary(db, view, changeURL = false) {
       ${direct.question || rows.length ? '' : `<p>${h(direct.topic.intro?.text || direct.topic.summary)}</p>`}
     </div>`
   }
+  const order = new Map(Object.keys(t?.path?.questions || {}).map((key, i) => [key, i]))
+  const weight = (row) => (definition ? (order.get(row.id) ?? order.size) : rank(row))
   rows.sort(
     (a, b) =>
       Number(b === t) - Number(a === t) ||
-      (view.order === 'featured' ? rank(a) - rank(b) : 0) ||
+      (view.order === 'featured' ? weight(a) - weight(b) : 0) ||
       (a.title || a.text).localeCompare(b.title || b.text)
   )
   const label = tabs.find(([key]) => key === view.mode)[1].toLowerCase()
@@ -413,6 +422,7 @@ export function bindLibrary(db, view, refresh) {
   }
   input.oninput = update
   input.onkeydown = (e) => {
+    if (e.isComposing) return
     if (e.key === 'Enter') {
       const first =
         document.querySelector('#topic-match [data-exact]') ||
