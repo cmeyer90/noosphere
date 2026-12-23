@@ -1,0 +1,17 @@
+{
+  "datasheets-scope": {
+    "aps": "aps/populations"
+  },
+  "gamelan-ensemble": {
+    "manas": "manas/variation"
+  },
+  "satellite-sea-level": {
+    "ice-cores": "ice-cores/age"
+  },
+  "transit-light-curve": {
+    "gravitational-waves": "gravitational-waves/strain"
+  },
+  "trial-registration-timing": {
+    "aps": "aps/populations"
+  }
+}

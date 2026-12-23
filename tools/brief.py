@@ -236,7 +236,8 @@ def from_revision(rev, data, rows, args):
         def read(name):
             # Older main revisions can predate the reading paths.
             if (
-                name in {"tools/introductions.json", "tools/branches.json"}
+                name
+                in {"tools/introductions.json", "tools/branches.json", "tools/suggestions.json"}
                 and name not in files.namelist()
             ):
                 return b"{}"

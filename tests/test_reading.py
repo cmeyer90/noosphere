@@ -115,6 +115,8 @@ class Reading(unittest.TestCase):
                 self.assertNotIn(target, neighbors | {key})
                 neighbors.add(target)
                 self.assertIn(link["question"], paths[target]["questions"])
+                if not link.get("direct"):
+                    self.assertIn(link["suggestion"], {"first", "reciprocal", "editorial"})
                 self.assertIn(key, [e["topic"] for e in paths[target]["related"]])
         self.assertIn("clinical-trials", [e["topic"] for e in paths["aps"]["related"]])
 
@@ -140,6 +142,28 @@ class Reading(unittest.TestCase):
         status["aps/purpose"]["lead"] = None
         updated = reading.outlines(data, status)
         self.assertNotIn("related", updated["graph-theory"]["questions"][target])
+
+    def test_suggestion_cannot_create_or_overrule_a_guide_link(self):
+        data = before_expansion()
+        fid = "trial-registration-timing"
+        status = knowledge.index(data)
+        status["clinical-trials/timing"]["lead"] = fid
+
+        def destinations():
+            path = reading.outlines(data, status)["clinical-trials"]
+            links = path["questions"]["clinical-trials/timing"]["related"]
+            return [e for e in links if e["topic"] == "aps" and e["finding"] == fid]
+
+        guide = data["guides"][fid]
+        reason = "Compare the study population with the planned group."
+        guide["connections"] = [dict(topic="aps", reason=reason)]
+        (link,) = destinations()
+        self.assertEqual(link["suggestion"], "editorial")
+        self.assertEqual(link["question"], "aps/populations")
+        guide["connections"][0]["question"] = "aps/comparison"
+        self.assertEqual(destinations()[0]["question"], "aps/comparison")
+        guide["connections"] = [dict(topic="graph-theory", reason=reason)]
+        self.assertEqual(destinations(), [])
 
     def test_question_connections_follow_the_current_guide(self):
         status = knowledge.index(self.data)

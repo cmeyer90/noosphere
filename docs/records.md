@@ -110,7 +110,9 @@ The question must belong to the named topic. Review uses its wording from the at
 
 If another question in the topic shares more of the explanation’s wording, local validation can suggest checking the two IDs. The reviewer compares the reason with both questions separately from its normal evidence and relevance checks. Shared words alone can neither approve nor block a contribution. The reviewer can still miss a poor link or flag a useful comparison.
 
-Look for `related` on the selected question in a path. If absent, use the topic’s `related` links. Each link includes the neighboring topic, a question and the original explanation. The optional `finding` identifies the guide that supplied the explanation. For links that name only a topic, the question is a reading suggestion. The first current guide that links back is preferred. Otherwise the route starts at the neighboring topic’s first question. Always check the evidence for that question separately.
+Look for `related` on the selected question in a path. If absent, use the topic’s `related` links. Each link includes the neighboring topic, a question and the original explanation. The optional `finding` identifies the guide that supplied the explanation.
+
+For links that name only a topic, the question is a suggestion. A small set of [editorial choices](../tools/suggestions.json) takes readers to an existing problem that fits the reason. For example, a guide discussing how a study population was selected leads to the APS population question. Otherwise the map prefers the first current guide pointing back, then the first question. The export calls these suggestions `editorial`, `reciprocal` or `first`. Check the evidence for each question separately.
 
 ### Add a branch
 
