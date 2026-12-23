@@ -361,6 +361,7 @@ export function createGraph(container, db) {
           map.scrollTop = 0
           jump.onchange = () => {
             if (jump.value) location.hash = jump.value
+            jump.value = ''
           }
         }
         const selected = map.querySelector('[aria-current]')

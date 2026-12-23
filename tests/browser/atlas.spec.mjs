@@ -650,8 +650,7 @@ test('search and direct links give beginners a route back to the topic', async (
   await expect(page).toHaveURL(/#topic\/youtube$/)
 })
 
-test('a large question map keeps a branch in view and allows direct jumps', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 700 })
+async function largeTopic(page) {
   const data = await (await page.request.get('./atlas.json')).json()
   const path = data.paths.aps.questions
   const list = data.topics.aps.questions
@@ -666,6 +665,10 @@ test('a large question map keeps a branch in view and allows direct jumps', asyn
     if (i >= 32) parent = id
   }
   await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+}
+test('a large question map keeps a branch in view and allows direct jumps', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await largeTopic(page)
   await open(page, 'graph/aps/questions')
   const map = page.locator('.question-map')
   const active = map.locator('[aria-current]')
@@ -682,6 +685,8 @@ test('a large question map keeps a branch in view and allows direct jumps', asyn
   await expect(active).toContainText('group 64')
   await expect(active).toBeFocused()
   await expect(active).toBeInViewport()
+  await map.locator('select').selectOption('#graph/aps/questions/branch-64')
+  await expect(map.locator('select')).toHaveValue('')
   await expect(map.locator('li')).toHaveCount(0)
   await checkWidth()
   await map.locator('[href$="/branch-63"]').press('Enter')
@@ -693,6 +698,31 @@ test('a large question map keeps a branch in view and allows direct jumps', asyn
   await checkWidth()
   await map.getByRole('link', { name: 'Start here' }).click()
   await expect(active).toContainText('Start here')
+})
+
+test('long reading paths open progressively and keep the branch on return', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await largeTopic(page)
+  await open(page, 'topic/aps')
+  const tree = page.locator('.question-tree')
+  await expect(tree.locator('.branch')).toHaveCount(64)
+  await expect(tree.locator('.branch:visible')).toHaveCount(4)
+  await tree.locator('summary').first().press('Enter')
+  const end = tree.locator('.read-link[href$="/branch-64"]')
+  await expect(end).toBeHidden()
+  await tree.locator('summary').last().press('Enter')
+  await expect(end).toBeVisible()
+  await end.click()
+  await expect(page.locator('h1')).toContainText('group 64')
+  await page.goBack()
+  await expect(end).toBeFocused()
+  await expect(end).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await tree.locator('h2 [href$="/branch-30"]').click()
+  const more = page.locator('#related-questions')
+  await expect(more.locator('.next-question:visible')).toHaveCount(4)
+  await more.locator('summary').click()
+  await expect(more.locator('.next-question:visible')).toHaveCount(31)
 })
 
 test('topic search includes unanswered questions and keeps its mode on reload', async ({ page }) => {
