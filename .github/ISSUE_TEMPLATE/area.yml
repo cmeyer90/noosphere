@@ -21,7 +21,7 @@ body:
     id: question
     attributes:
       label: Question ID
-      description: Choose a unique topic/question using lowercase letters, digits and hyphens.
+      description: Choose a unique topic/question using lowercase letters, digits and hyphens. Reserve topic/definition for asking what the topic itself means.
       placeholder: trial-outcomes/registration
     validations:
       required: true
@@ -35,7 +35,7 @@ body:
     id: coverage
     attributes:
       label: Scope and connections
-      description: Define the scope and explain the connection to at least one existing topic by its title or ID.
+      description: Begin with a plain-language definition. Explain the scope and the connection to at least one existing topic by its title or ID.
     validations:
       required: true
   - type: textarea

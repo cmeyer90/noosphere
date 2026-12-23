@@ -240,6 +240,7 @@ def validate(groups):
                     qid not in questions and key and key not in prompts, f"duplicate question {qid}"
                 )
                 if "builds_on" in q:
+                    require(not qid.endswith("/definition"), "a definition starts a topic")
                     parent = string(q["builds_on"], "parent question", 3, 146)
                     require(
                         parent.startswith(sid + "/") and parent in questions,

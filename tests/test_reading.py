@@ -33,6 +33,22 @@ class Reading(unittest.TestCase):
         self.assertEqual(path["roots"], ["tree/b", "tree/e"])
         self.assertEqual(path["questions"]["tree/b"]["branches"], ["tree/a", "tree/d"])
         self.assertEqual(path["questions"]["tree/c"]["depth"], 3)
+        self.assertEqual(list(path["questions"]), ["tree/" + key for key in "bacde"])
+
+    def test_appended_definition_comes_first(self):
+        topic = self.topics["aps"]
+        q = dict(id="aps/definition", text="What is antiphospholipid syndrome?")
+        topic["questions"].append(q)
+        first = reading.paths(self.topics)["aps"]
+        self.assertEqual(first["roots"], ["aps/definition", "aps/purpose"])
+        self.assertEqual(next(iter(first["questions"])), q["id"])
+        self.assertIsNone(first["questions"][q["id"]]["builds_on"])
+        self.assertEqual(topic["questions"][-1], q)
+        q["builds_on"] = "aps/purpose"
+        with self.assertRaises(records.Invalid):
+            records.validate(self.data)
+        with self.assertRaises(records.Invalid):
+            reading.paths(self.topics)
 
     def test_unknown_or_circular(self):
         for extra in [

@@ -76,7 +76,7 @@ A topic introduces the subject. Its first questions lead to more specific proble
 
 In [answers.json](https://cmeyer90.github.io/noosphere/answers.json), read `paths[topic].roots` in order. Look up each ID in `paths[topic].questions`. Follow `branches` for narrower questions or `builds_on` to return to a parent. Root questions have depth 1 and a null parent. Use the top-level `questions` for answers, evidence and open or contested status.
 
-The [reading order for older questions](../tools/branches.json) is separate from the permanent records. New questions without a parent start a separate branch. Existing research stays in place when reading order changes. Run `python3 atlas.py validate` to check every branch.
+The [reading order for older questions](../tools/branches.json) is separate from the permanent records. A new question without a parent starts a separate branch. Use `topic/definition` for the question that defines the subject itself. Leave **Builds on** blank for this question. Readers see it first even when the question was added later. The agent brief follows each branch in the same order as the topic page. Run `python3 atlas.py validate` to check every branch.
 
 ### Introductions
 
