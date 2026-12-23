@@ -56,7 +56,7 @@ export const pendingBlock = (t) =>
     t.pr ? repo + '/pull/' + t.pr : t.url,
     '<span class="mini-title">' +
       icon(t.pr ? 'merge' : 'clock', 16) +
-      (t.pr ? 'Awaiting review · PR #' + t.pr : 'Work in progress · Issue #' + t.number) +
+      (t.pr ? 'Linked PR #' + t.pr : 'Work in progress · Issue #' + t.number) +
       '</span><span class="with-arrow">' +
       h(t.title) +
       icon('external', 16) +
@@ -67,7 +67,7 @@ export const pendingBlock = (t) =>
 export const reviewAction = (t) =>
   out(
     t.pr ? repo + '/pull/' + t.pr : t.url,
-    t.pr ? 'Review pull request #' + t.pr : 'View work in progress',
+    t.pr ? 'View linked PR #' + t.pr : 'View work in progress',
     'primary'
   )
 const dateText = (value, withTime = false) =>
@@ -162,8 +162,9 @@ export function select(name, title, options, initial = '') {
   </select>${icon('down', 15)}</div>`
 }
 export function status(db, live) {
-  const last = db.github.fetched
-  return `<div class="sync ${live ? 'live' : ''}"><i></i>${live ? 'Live from GitHub' : last ? 'GitHub snapshot · ' + dateText(last, true) : 'GitHub updates unavailable'}</div>`
+  const last = db.checkedAt || db.github.fetched
+  const label = live ? 'Checked on GitHub' : 'GitHub snapshot'
+  return `<div class="sync ${live ? 'live' : ''}"><i></i>${last ? label + ' · ' + dateText(last, true) : 'GitHub updates unavailable'}</div>`
 }
 export function tasksPage(db, field = '') {
   const fields = values(db.fields)

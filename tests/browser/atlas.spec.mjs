@@ -331,6 +331,10 @@ test('offline snapshot survives a GitHub rate limit', async ({ page }) => {
   await expect(page.locator('.queue-item')).toHaveCount(1)
   await page.click('.queue-item')
   await expect(page.locator('#detail-title')).toContainText('APS')
+  await expect(page.locator('#queue-status')).toContainText('GitHub snapshot')
+  await page.goto('./#question/aps/populations')
+  await expect(page.locator('#research .sync')).toContainText('GitHub snapshot')
+  await expect(page.locator('#research .sync')).not.toContainText('Checked on GitHub')
 })
 
 test('mobile reading, glossary, graph and navigation', async ({ page }) => {
@@ -469,9 +473,31 @@ test('triaged work in progress opens the PR instead of suggesting duplicate work
   await open(page, 'question/aps/populations')
   await expect(page.locator('.article-footer .primary')).toHaveAttribute('href', /pull\/709$/)
   await expect(page.locator('.prose .task-card')).toHaveCount(1)
-  await expect(page.locator('.prose')).toContainText('Awaiting review')
+  await expect(page.locator('.prose')).toContainText('Linked PR #709')
+  await expect(page.locator('#research .sync')).toContainText('Checked on GitHub')
+  await expect(page.locator('.prose')).not.toContainText('Awaiting review')
   await page.click('[data-page=tasks]')
   await expect(page.locator('.queue-item')).toHaveCount(0)
+})
+
+test('a source PR referencing assigned work does not imply review of an answer', async ({ page }) => {
+  const pr = {
+    ...fixture,
+    number: 713,
+    pull_request: {},
+    draft: true,
+    body: 'Refs #701',
+    title: 'Register a reading source',
+  }
+  const assigned = { ...fixture, assignees: [{ login: 'researcher' }] }
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ json: [assigned, pr] }))
+  await open(page, 'topic/aps')
+  const row = page.locator('.gap-row a[href="#task/701"]')
+  await expect(row).toContainText('Linked PR #713')
+  await row.click()
+  await expect(page.locator('.task-detail .task-card').first()).toContainText('Linked PR #713')
+  await expect(page.locator('.task-detail')).not.toContainText('Awaiting review')
+  await expect(page.locator('#queue-status .sync.live')).toBeVisible()
 })
 
 test('the review policy and public reading copies are accessible', async ({ page }) => {

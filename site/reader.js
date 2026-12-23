@@ -287,12 +287,17 @@ function openLead(q, leads, definition) {
 }
 
 function openWork(q) {
+  const stamp = '<div id="queue-status"></div>'
   if (q.tasks.length || q.pending.length)
-    return section(q.pending.length ? 'Research in progress' : 'Research tasks', pending(q), 'research')
+    return section(
+      q.pending.length ? 'Research in progress' : 'Research tasks',
+      stamp + pending(q),
+      'research'
+    )
   if (q.findings.length) return ''
   return section(
     'Help answer this question',
-    `<p><strong>${h(q.field.title)} evidence standard</strong> · ${h(q.field.standard)}</p>
+    `${stamp}<p><strong>${h(q.field.title)} evidence standard</strong> · ${h(q.field.standard)}</p>
     <p>Check for existing work. If no task covers this question, suggest a focused investigation with a public source and a check another person could repeat.</p>
     <div class="actions">${out(issueForm(q.id), 'Propose a task', 'secondary')}${contribute('Get agent prompt')}</div>`,
     'research'
@@ -516,6 +521,7 @@ export function topicPage(view) {
 export function taskPage(task) {
   return `<article class="content task-detail" style="--accent:${task.field.color}">
   ${readerHead('#tasks', 'Open tasks')}
+  <div id="queue-status"></div>
   ${taskDetail(task)}
   <div class="actions">${task.reserved ? reviewAction(task) : contribute('Get agent prompt')}</div>
  </article>`

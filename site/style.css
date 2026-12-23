@@ -1742,6 +1742,9 @@ textarea {
 .sync.live i {
   background: #269566;
 }
+#queue-status .sync {
+  margin-bottom: 14px;
+}
 .queue-item,
 .event {
   display: grid;

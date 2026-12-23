@@ -164,7 +164,7 @@ function workLink(q) {
   }
   if (!q.pending.length) return '<span>Needs evidence</span>'
   const active = q.pending[0]
-  return `<a href="#task/${active.number}">${icon('clock', 15)}${active.pr ? 'Awaiting review' : 'In progress'}</a>`
+  return `<a href="#task/${active.number}">${icon('clock', 15)}${active.pr ? 'Linked PR #' + active.pr : 'In progress'}</a>`
 }
 
 export function gapRow(q, trail = true) {
