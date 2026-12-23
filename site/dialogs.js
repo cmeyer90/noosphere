@@ -156,10 +156,13 @@ export function contributeDialog(view, db) {
   const { field, topic, question } = view
   const task = view.task || question?.tasks[0]
   const subject = topic?.title || field?.title || ''
-  const time = task?.minutes || 30
-  const durations = [...new Set([15, 30, 60, 120, time])].sort((a, b) => a - b)
+  const estimate = task?.minutes || 30
+  // A screened proposal can offer a longer estimate without increasing the default budget.
+  const time = task?.origin ? Math.min(estimate, 30) : estimate
+  const durations = [...new Set([15, 30, 60, 120, estimate])].sort((a, b) => a - b)
+  const suggested = task?.origin && task.minutes ? ` · Estimated ${task.minutes} min` : ''
   const target = task
-    ? `<a class="prompt-target" href="#task/${task.number}">${fieldIcon(task.field)}<span>Task #${task.number} · ${h(task.title)}</span>${icon('right', 16)}</a>`
+    ? `<a class="prompt-target" href="#task/${task.number}">${fieldIcon(task.field)}<span>Task #${task.number}${suggested} · ${h(task.title)}</span>${icon('right', 16)}</a>`
     : question
       ? `<div class="prompt-target">${fieldIcon(field)}<span>${h(question.text)}</span></div>`
       : ''

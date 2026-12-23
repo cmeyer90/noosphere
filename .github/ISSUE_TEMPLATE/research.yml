@@ -33,6 +33,7 @@ body:
     id: time
     attributes:
       label: Time budget
+      description: Give one estimate in whole minutes or hours, up to 24 hours. Contributors choose their own budget.
       placeholder: 30 minutes
     validations:
       required: true
@@ -40,6 +41,6 @@ body:
     id: starting
     attributes:
       label: Starting points
-      description: Give a relevant finding ID or HTTPS source with a locator. Automatic review supports library links, ClinicalTrials.gov, PMC and Crossref DOIs at doi.org.
+      description: Give a relevant finding ID or HTTPS source with a locator. Automatic review supports library links, ClinicalTrials.gov, PMC and Crossref DOIs at doi.org. For one registered page, you can put a distinctive phrase of 12 to 100 characters in double quotes to check the exact passage.
     validations:
       required: true
