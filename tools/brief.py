@@ -13,7 +13,6 @@ from tools.reading import local_file, outlines
 
 BASE = f"https://github.com/{github.REPO}"
 QUEUE = {"atlas-ready", "in-progress", "expansion"}
-HOLDS = {"hold", "do not merge", "do-not-merge", "security"}
 LINK = re.compile(r"(?im)^(?:closes|fixes|resolves|refs)[ \t]+#([1-9][0-9]{0,8})\b")
 
 
@@ -90,7 +89,7 @@ def tasks(data, rows, matches, subject, issue, minutes, exact=None):
         folded = {label.casefold() for label in labels}
         if item["locked"] or item["assignees"] or "in-progress" in folded:
             flags.append("unavailable")
-        if HOLDS & folded:
+        if github.HOLDS & folded:
             flags.append("hold")
         if (
             origin
