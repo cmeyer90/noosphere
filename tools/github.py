@@ -287,6 +287,7 @@ def review_receipts(sha):
                 ):
                     receipt["approved_by_ai"] = True
         except NETWORK_ERRORS:
+            receipt["automation_lookup"] = "unavailable"
             print("No automated review receipt available.", file=sys.stderr)
         receipts.append(receipt)
     return receipts
@@ -336,7 +337,11 @@ def provenance(live):
                 receipt_cache[commit] = None
         if receipt_cache[commit] is None:
             return {"sha": commit, "reviews": [], "review_lookup": "unavailable"}
-        return {"sha": commit, "reviews": receipt_cache[commit]}
+        reviews = receipt_cache[commit]
+        result = {"sha": commit, "reviews": reviews}
+        if any(row.get("automation_lookup") for row in reviews):
+            result["review_lookup"] = "partial"
+        return result
 
     results = {}
     for key, sha in findings.items():
@@ -349,7 +354,9 @@ def provenance(live):
 def mark_local(info, paths):
     """Never present an old commit's approval as covering an unpublished edit."""
     for path in paths:
-        if not path.startswith(("data/", "sources/", "tools/")):
+        if path not in {"atlas.py", "review/access.json"} and not path.startswith(
+            ("data/", "sources/", "tools/")
+        ):
             continue
         info["local_changes"] = True
         match = re.fullmatch(rf"data/(findings|guides)/({SLUG})\.json", path)

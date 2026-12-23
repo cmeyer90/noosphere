@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from tools import github, knowledge, records
+from tools import github, knowledge, pages, records
 
 
 class Versions(unittest.TestCase):
@@ -35,6 +35,45 @@ class Versions(unittest.TestCase):
         self.assertTrue(entry["provenance"]["reviews"])
         self.assertFalse(entry["provenance"]["guide"]["reviews"])
         self.assertIsNone(entry["guide_permalink"])
+
+    def test_other_export_inputs_affect_the_snapshot_without_altering_reviews(self):
+        for path in ("atlas.py", "review/access.json", "tools/branches.json"):
+            self.history.pop("local_changes", None)
+            github.mark_local(self.history, [path])
+            self.assertTrue(self.history["local_changes"])
+            self.assertTrue(self.record()["provenance"]["reviews"])
+
+    def test_automated_lookup_failure_preserves_human_approval(self):
+        sha = "a" * 40
+        log = f":{sha}\ndata/findings/ten-rows.json"
+        merged = {
+            "base": {"ref": "main", "repo": {"full_name": github.REPO}},
+            "head": {"sha": "b" * 40},
+            "merged_at": "2026-02-01",
+            "merge_commit_sha": sha,
+            "number": 17,
+            "user": {"login": "author"},
+        }
+        review = {
+            "user": {"login": "reviewer", "type": "User"},
+            "state": "APPROVED",
+            "commit_id": "b" * 40,
+            "submitted_at": "2026-01-31",
+        }
+        with (
+            patch.object(github, "git", return_value=log.encode()),
+            patch.object(github, "request", side_effect=[[merged], [review], TimeoutError]),
+        ):
+            self.history["provenance"] = github.provenance(True)
+        history = self.record()["provenance"]
+        self.assertEqual(history["review_lookup"], "partial")
+        receipt = history["reviews"][0]
+        self.assertEqual(receipt["reviewers"], ["reviewer"])
+        self.assertEqual(receipt["automation_lookup"], "unavailable")
+        self.assertNotIn("approved_by_ai", receipt)
+        self.assertIn("Human approval", pages.approvals(history))
+        receipt["reviewers"] = []
+        self.assertEqual(pages.approvals(history), "Automated review history incomplete")
 
     def test_shallow_history_does_not_give_every_finding_the_last_commit_review(self):
         oldest, newer = "a" * 40, "b" * 40

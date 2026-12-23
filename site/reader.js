@@ -155,17 +155,21 @@ function record(f) {
     '&question=' +
     encodeURIComponent(f.question.id)
   const run = f.history.reviews.find((item) => item.automation)?.automation
-  const receipt = f.history.local
-    ? 'Local copy. Previous approvals do not cover this change.'
-    : f.history.review_lookup
-      ? 'This copy lacks a complete review history. Check the original record on GitHub.'
-      : f.reviewed
-        ? out(repo + '/pull/' + f.reviewed.pr, 'Reviewed in PR #' + f.reviewed.pr)
-        : f.aiReviewed
-          ? 'No human approval recorded.'
-          : f.issue
-            ? 'No confirmed approval on this revision.'
-            : 'Part of the initial collection. No independent approval recorded.'
+  const incomplete = 'Automated review history incomplete in this copy.'
+  const byReviewer = f.reviewed
+    ? out(repo + '/pull/' + f.reviewed.pr, 'Reviewed in PR #' + f.reviewed.pr)
+    : ''
+  function receipt() {
+    if (f.history.local) return 'Local copy. Previous approvals do not cover this change.'
+    if (f.history.review_lookup === 'partial') return incomplete + ' ' + byReviewer
+    if (f.history.review_lookup)
+      return 'This copy lacks a complete review history. Check the original record on GitHub.'
+    if (byReviewer) return byReviewer
+    if (f.aiReviewed) return 'No human approval recorded.'
+    return f.issue
+      ? 'No confirmed approval on this revision.'
+      : 'Part of the initial collection. No independent approval recorded.'
+  }
   const bot = f.aiReviewed
     ? out(repo + '/pull/' + f.aiReviewed.pr, 'AI approved in PR #' + f.aiReviewed.pr)
     : ''
@@ -190,13 +194,15 @@ function record(f) {
     .join(' · ')
   const guideLink = guide?.local
     ? 'Local reader guide. Prior approval does not cover these changes.'
-    : guide?.review_lookup
-      ? 'Guide review history unavailable in this copy.'
-      : guideReview || 'No independent approval recorded for this guide revision.'
+    : guide?.review_lookup === 'partial'
+      ? incomplete + ' ' + guideReview
+      : guide?.review_lookup
+        ? 'Guide review history unavailable in this copy.'
+        : guideReview || 'No independent approval recorded for this guide revision.'
   return `<details class="record" id="record-${f.id}">
   <summary>${icon('document', 18)}Research record<span>${h(f.kind)}</span>${icon('down', 17)}</summary>
   <dl><dt>Finding</dt><dd class="claim">${h(f.claim)}</dd>
-  <dt>Method</dt><dd>${h(f.method)}</dd><dt>Review</dt><dd>${bot} ${receipt}</dd>
+  <dt>Method</dt><dd>${h(f.method)}</dd><dt>Review</dt><dd>${bot} ${receipt()}</dd>
   ${run ? `<dt>Automated checks</dt><dd>${out(run, 'Read the AI and integrity review')} for this finding.</dd>` : ''}
   ${guide && f.guide ? `<dt>Guide revision</dt><dd>${guideLink}</dd>` : ''}
   <dt>Permanent ID</dt><dd><code>${h(f.id)}</code></dd></dl>
