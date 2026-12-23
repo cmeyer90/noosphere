@@ -1323,6 +1323,21 @@ textarea {
   margin-left: 47px;
   line-height: 1.5;
 }
+.connection-meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.neighbor .connection-meta {
+  margin-left: 47px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.connection-meta a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @media (max-width: 620px) {
   .topic .topic-summary {
     font-size: 19px;

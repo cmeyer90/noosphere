@@ -965,3 +965,40 @@ test('definition proposals and agent prompts follow the selected branch', async 
   await page.click('.contribute')
   await expect(page.locator('#prompt')).toHaveValue(/tools.brief aps\/comparison.*aps\/purpose/)
 })
+
+test('named questions can be followed both ways without implying an answer', async ({ page }) => {
+  const data = await earlyTopic(page)
+  const topic = 'clinical-trials'
+  const question = topic + '/outcomes'
+  const finding = 'aps-criteria-purpose'
+  const reason = 'Read the study population and then the planned details of the primary outcome.'
+  const forward = { topic, question, finding, reason, direct: true }
+  const reverse = {
+    topic: 'aps',
+    question: 'aps/purpose',
+    finding,
+    reason,
+    direct: true,
+    incoming: true,
+  }
+  data.paths.aps.questions['aps/purpose'].related = [forward]
+  data.paths[topic].questions[question].related = [reverse]
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  await open(page, 'question/aps/purpose')
+  await expect(page.locator('#connections .connection-meta')).toHaveText('Linked question')
+  await page.click('#connections [href="#question/clinical-trials/outcomes"]')
+  await expect(page.locator('#connections .connection-meta')).toContainText('Links here from')
+  await expect(page.locator('#connections .connection-meta a')).toHaveAttribute(
+    'href',
+    '#finding/' + finding
+  )
+  await page.click('.topic-meta [href$="/questions/outcomes"]')
+  await expect(page.locator('.graph-related')).toContainText('Links here from')
+  await page.click('.graph-related')
+  await expect(page).toHaveURL(/#graph\/aps\/questions\/purpose$/)
+  await expect(page.locator('.graph-related')).toContainText('Linked question')
+  await page.goto('./#graph/aps/questions/populations')
+  await expect(page.locator('.graph-card p a')).toHaveAttribute('href', '#graph/aps/questions/purpose')
+  await expect(page.locator('.graph-card')).toContainText('Investigate this question')
+  await expect(page.locator('.graph-card .graph-related').first()).toContainText('Suggested question')
+})

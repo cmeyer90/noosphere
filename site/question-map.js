@@ -47,15 +47,24 @@ export function questionMap(t, selected) {
   }
   const related = (active?.neighbors || t.neighbors)
     .map(
-      ({ topic, question, reason }) =>
+      ({ topic, question, reason, label }) =>
         `<a class="graph-related" href="#graph/${topic.id}/questions/${question.id.split('/')[1]}">
-      ${fieldIcon(topic.field, 17)}<span><b>${h(topic.title)} ${icon('arrow', 14)}</b>${h(question.text)}<small>${h(reason)}</small></span></a>`
+      ${fieldIcon(topic.field, 17)}<span><b>${h(topic.title)} ${icon('arrow', 14)}</b><small class="connection-meta">${label}</small>${h(question.text)}<small>${h(reason)}</small></span></a>`
     )
     .join('')
   const back = active
     ? `<a class="quiet" href="${link(active.parent)}">${icon('back', 16)} ${active.parent ? 'Parent question' : 'Introduction'}</a>`
     : ''
   const target = active ? 'question/' + active.id : 'topic/' + t.id
+  const unfinished = active?.state === 'open'
+  const context = active?.parent
+    ? `This question builds on <a href="${link(active.parent)}">${h(active.parent.text)}</a>`
+    : 'There is no published finding for this question yet.'
+  const action = !active
+    ? 'Read topic'
+    : unfinished
+      ? 'Investigate this question'
+      : questionAction(active)
   return {
     tree: large
       ? focused()
@@ -63,8 +72,8 @@ export function questionMap(t, selected) {
     panel: `<div class="graph-card-head"><a href="#graph/${t.id}" class="quiet">${icon('graph', 16)} Topic graph</a>${back}</div>
       <h2>${h(active?.text || t.title)}</h2>
       <small>${active ? status(active) : introLabel(t)}</small>
-      <p>${active ? resultText(active) : h(t.intro?.text || t.summary)}</p>
-      <a href="#${target}" class="text-link">${active ? questionAction(active) : 'Read topic'} ${icon('arrow', 16)}</a>
+      <p>${!active ? h(t.intro?.text || t.summary) : unfinished ? context : resultText(active)}</p>
+      <a href="#${target}" class="text-link">${action} ${icon('arrow', 16)}</a>
       ${related ? '<h3>Related problems</h3>' + related : ''}`,
   }
 }
