@@ -13,7 +13,7 @@ import unicodedata
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from tools import changes, github, knowledge, references
+from tools import changes, github, knowledge, reading, references
 from tools.records import ROOT, load, normalized, require, slug, summary
 
 SITE = ROOT / "_site"
@@ -128,6 +128,7 @@ def build(content, live=False):
     content = dict(
         content,
         knowledge=knowledge.index(content),
+        paths=reading.paths(content["topics"]),
         github=github.snapshot(live),
         starting=starting,
         reading_copies=copies,
@@ -210,6 +211,7 @@ def main():
             print(changes.check_change(args.base, args.head, current, online=args.github))
         if current:
             references.library(current)
+            reading.paths(current["topics"])
             if args.base:
                 preflight(current, args.base)
             print(summary(current))
