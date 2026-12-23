@@ -77,7 +77,7 @@ Coverage divides the number of questions with a single sourced answer by the num
 [The catalog](https://cmeyer90.github.io/noosphere/topics.json) uses `noosphere-topics-1`. Each topic’s `url` gives a separate `noosphere-topic-1` document. The [bulk export](https://cmeyer90.github.io/noosphere/answers.json) remains available. Check that the `revision` fields match when combining responses. A deployment can change between requests. Local builds with `local_changes` set to true have edits beyond that commit.
 
 1. Read `field.standard`, `introduction` and `definition.status`. An introduction can exist while the dedicated definition question is still unmapped.
-2. Read `questions` in order. Each entry includes its parent, depth and branches. Look at the individual `findings` even if the question has no single answer. The `check` on a question describes a requested calculation.
+2. Read `questions` in order. Each entry includes its parent, depth and branches. Look at the individual `findings` even if the question has no single answer. The `check` on a question describes a requested calculation. The same inputs appear in the bulk export. Use `html` for a direct, script-free question link and `url` for the interactive reader.
 3. Check the claim, method, limits and original source locators. The guide can add its own sources. The `permalink` and `guide_permalink` point to their respective revisions when known. A guide can change independently. A null link means there is no recorded version for that content.
 4. Follow the reason on a `related` link. Use its `url` to obtain the adjacent topic and `question` to locate the suggested next step. Check the live issues and pull requests before starting research.
 
@@ -131,7 +131,7 @@ The question must belong to the named topic. Review uses its wording from the at
 
 If another question in the topic shares more of the explanation’s wording, local validation can suggest checking the two IDs. The reviewer compares the reason with both questions separately from its normal evidence and relevance checks. Shared words alone can neither approve nor block a contribution. The reviewer can still miss a poor link or flag a useful comparison.
 
-Look for `related` on the selected question in a path. If absent, use the topic’s `related` links. Each link includes the neighboring topic, a question and the original explanation. The optional `finding` identifies the guide that supplied the explanation.
+Look for `related` on the selected question in a path. If it is absent or empty, use the topic’s `related` links. Each link includes the neighboring topic, a question and the original explanation. The optional `finding` identifies the guide that supplied the explanation.
 
 For links that name only a topic, the question is a suggestion. A small set of [editorial choices](../tools/suggestions.json) takes readers to an existing problem that fits the reason. For example, a guide discussing how a study population was selected leads to the APS population question. Otherwise the map prefers the first current guide pointing back, then the first question. The export calls these suggestions `editorial`, `reciprocal` or `first`. Check the evidence for each question separately.
 

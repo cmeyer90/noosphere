@@ -45,3 +45,15 @@ test('script-free reading preserves the link to a problem in another field', asy
   await page.goBack()
   await expect(link).toBeInViewport()
 })
+
+test('a question link from JSON opens at the copyable identifiers without scripts', async ({ page }) => {
+  const topic = await (await page.request.get('./topics/triangular-numbers.json')).json()
+  const row = topic.questions.find((q) => q.id === 'triangular-numbers/ten')
+  const suffix = row.html.split('/noosphere/')[1]
+  await page.goto('./' + suffix)
+  const article = page.locator('article:target')
+  await expect(article.locator('h2')).toBeInViewport()
+  await expect(article.locator('code').first()).toHaveText(row.id)
+  await expect(article.locator('#finding-ten-rows code').first()).toHaveText('ten-rows')
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBeTruthy()
+})

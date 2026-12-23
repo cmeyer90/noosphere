@@ -78,6 +78,30 @@ class TopicExport(unittest.TestCase):
             self.assertEqual(page.count('href="' + row["id"] + '.json"'), 1)
             self.assertIn('id="field-' + row["field"] + '"', page)
 
+    def test_lookup_by_line_and_question_input_match_the_records(self):
+        answers = self.build()
+        by_id = {row["id"]: row for row in answers["questions"]}
+
+        def on_separate_lines(name, items):
+            lines = (self.site / (name + ".json")).read_text(encoding="utf-8").split("\n")
+            self.assertEqual(
+                [json.loads(line.removesuffix(",")) for line in lines if line.startswith('{"id":')],
+                items,
+            )
+
+        rows = self.read("topics")["topics"]
+        on_separate_lines("topics", rows)
+        for row in rows:
+            key = row["id"]
+            address = "topics/" + key
+            questions = self.read(address)["questions"]
+            on_separate_lines(address, questions)
+            original = self.data["topics"][key]["questions"]
+            for q in original:
+                entry = by_id[q["id"]]
+                self.assertEqual(entry["html"], row["html"] + "#" + q["id"])
+                self.assertEqual(entry["check"], q.get("check"))
+
     def test_static_reader_preserves_order_and_evidence(self):
         self.data["github"]["provenance"]["aps-criteria-purpose"] = {
             "sha": "2" * 40,
@@ -99,7 +123,9 @@ class TopicExport(unittest.TestCase):
                 self.assertGreater(page.index(target), pos)
                 pos = page.index(target)
                 self.assertIn(escape(q["question"]), page)
+                self.assertIn("<code>" + q["id"] + "</code>", page)
                 for f in q["findings"]:
+                    self.assertIn("<code>" + f["id"] + "</code>", page)
                     for label in ("method", "claim", "limits"):
                         self.assertIn(escape(f[label]), page)
                     for ref in f["sources"] + (f["guide"] or {}).get("sources", []):

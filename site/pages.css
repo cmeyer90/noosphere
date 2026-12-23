@@ -107,6 +107,11 @@ p {
   color: var(--muted);
   font-size: 0.9rem;
 }
+.meta code {
+  color: var(--ink);
+  font-size: 0.95em;
+  user-select: all;
+}
 .fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
