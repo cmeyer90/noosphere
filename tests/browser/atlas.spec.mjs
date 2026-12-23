@@ -579,10 +579,14 @@ test('APS starts with an attributed introduction and branches into specific rese
   const sections = page.locator('.primer')
   await sections.first().locator('summary').click()
   await expect(sections.first().locator('p')).toContainText('Clinical assessment')
-  await expect(sections.first().locator('a')).toHaveAttribute(
-    'href',
-    '#finding/aps-criteria-purpose/sources'
-  )
+  await expect(page.locator('.origin')).toContainText('Editorial introduction')
+  await expect(sections.first().locator('a')).toHaveCount(2)
+  const source = sections.first().locator('a').last()
+  await expect(source).toHaveAttribute('href', '#finding/aps-criteria-purpose/sources/3')
+  await source.click()
+  await expect(page.locator('#source-aps-criteria-purpose-3')).toBeFocused()
+  await page.goBack()
+  await expect(source).toBeFocused()
   const branch = page
     .locator('.question-tree > ol > li')
     .filter({ has: page.locator('[href="#question/aps/purpose"]') })
@@ -817,4 +821,43 @@ test('a challenged guide keeps its own links and sources outside the current map
   await expect(page.locator('#connections a[href="#topic/rosetta-stone"]')).toContainText(reason)
   await page.goto('./#question/aps/populations')
   await expect(page.locator('#related-questions')).toContainText('Conflicting findings')
+})
+
+test('a dedicated definition has one answer and a direct evidence path', async ({ page }) => {
+  const data = await (await page.request.get('./atlas.json')).json()
+  const topic = data.topics.aps
+  const path = data.paths.aps
+  const id = 'aps/definition'
+  const finding = 'example-definition'
+  const text = 'A definition from a separate finding.'
+  topic.questions.push({ id, text: 'What is antiphospholipid syndrome?' })
+  path.roots.unshift(id)
+  path.questions[id] = { builds_on: null, branches: [], depth: 1 }
+  path.introduction = { kind: 'answer', text, finding }
+  data.findings[finding] = {
+    ...data.findings['aps-criteria-purpose'],
+    id: finding,
+    question: id,
+    claim: text,
+  }
+  data.knowledge[id] = { status: 'answered', answer: text, lead: finding, findings: [finding] }
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  await open(page, 'topic/aps')
+  await expect(page.getByText(text, { exact: true })).toHaveCount(1)
+  await expect(page.locator('.origin')).toContainText('Definition from the current finding')
+  await expect(page.locator('.question-tree h2 a').first()).toHaveAttribute(
+    'href',
+    '#question/aps/definition'
+  )
+  await page.getByRole('link', { name: 'Check the evidence' }).click()
+  await expect(page.locator('#sources-example-definition')).toBeFocused()
+  await page.goto('./#finding/example-definition/sources/99')
+  await expect(page.locator('#sources-example-definition')).toBeFocused()
+  await page.goto('./#topic/warp-drive')
+  await expect(page.locator('.origin')).toContainText('Research scope')
+  await page.goto('./#topic/rett-syndrome')
+  await expect(page.locator('.origin')).toContainText('Reading lead')
+  await page.goto('./#topic/the-web')
+  await page.locator('.primer summary').first().click()
+  await expect(page.locator('.primer a').first()).toHaveAttribute('href', '#finding/web-cern')
 })

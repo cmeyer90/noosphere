@@ -55,6 +55,15 @@ const statusNames = {
   multiple: 'Multiple findings',
   open: 'Open question',
 }
+export function introLabel(t) {
+  return (
+    {
+      guide: 'Editorial introduction',
+      lead: 'Reading lead',
+      answer: 'Definition from the current finding',
+    }[t.intro?.kind] || 'Research scope'
+  )
+}
 export function questionStatus(q) {
   if (q.state === 'open' && q.pending.length) return 'In progress'
   if (q.state === 'open' && q.tasks.length) return 'Open task'
@@ -102,14 +111,14 @@ const illustration = (t) =>
 const thumbnail = (t, url, image) =>
   image ? `<a class="thumb" href="${url}" aria-label="Read about ${h(t.title)}">${image}</a>` : ''
 
-export function answerRow(q, { art = true, trail = true } = {}) {
+export function answerRow(q, { art = true, trail = true, excerpt = true } = {}) {
   const t = q.topic,
     url = '#question/' + q.id
   const image = art && illustration(t)
   return `<article class="answer-row ${image ? 'with-art' : ''}" style="--accent:${t.field.color}">
   <div class="row-copy">${trail ? pathTag(t) : ''}
   <h2><a href="${url}">${h(q.text)}</a></h2>
-  <p class="answer-text">${resultText(q)}</p>
+  ${excerpt ? `<p class="answer-text">${resultText(q)}</p>` : ''}
   <div class="answer-meta">
   <a class="read-link" href="${url}">${questionAction(q)} ${icon('arrow', 15)}</a>
   <a class="source-count" href="${url}/sources">${icon('book', 15)}${plural(urls(q).size, 'source')}</a>

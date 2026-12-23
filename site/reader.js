@@ -23,6 +23,7 @@ import {
   fieldName,
   picture,
   questionStatus,
+  introLabel,
 } from './library.js'
 
 const jump = (id, text, cls = 'text-link') => `<button class="${cls}" data-jump="${id}">${text}</button>`
@@ -245,23 +246,39 @@ export function questionPage(view) {
 function opening(t) {
   const intro = t.intro
   const source = intro?.source
-  const label = intro?.kind === 'lead' ? 'Reading lead' : 'Source'
   const credit = source
-    ? out(source.url, icon('book', 15) + label + ' · ' + h(source.author))
+    ? out(source.url, icon('book', 15) + h(source.author))
     : t.anchor
-      ? `<a class="text-link" href="#finding/${t.anchor.id}/sources">${icon('book', 15)} Background and sources</a>`
-      : '<span>Research scope</span>'
+      ? `<a class="text-link" href="#finding/${t.anchor.id}/sources">${icon('book', 15)} ${intro.kind === 'answer' ? 'Check the evidence' : 'Background and sources'}</a>`
+      : ''
   const guide = t.anchor?.guide
-  const primer = (guide?.sections || [])
+  const sections = guide?.sections?.length
+    ? guide.sections
+    : guide
+      ? [
+          { heading: 'Background', text: guide.background },
+          { heading: 'Why it matters', text: guide.why },
+        ]
+      : []
+  const primer = sections
     .map(
       (s) =>
         `<details class="primer"><summary>${h(s.heading)} ${icon('down', 17)}</summary>
       <p>${h(s.text)}</p>
-      <a class="text-link" href="#finding/${t.anchor.id}/sources">Check ${s.cite.length === 1 ? 'source' : 'sources'} ${s.cite.join(', ')} ${icon('arrow', 15)}</a></details>`
+      ${
+        s.cite
+          ? s.cite
+              .map(
+                (n) =>
+                  `<a class="text-link cite-source" href="#finding/${t.anchor.id}/sources/${n}">${icon('book', 15)} Source ${n} · ${h(t.anchor.references[n - 1].author)}</a>`
+              )
+              .join('')
+          : `<a class="text-link" href="#finding/${t.anchor.id}">Read the guide ${icon('arrow', 15)}</a>`
+      }</details>`
     )
     .join('')
   return `<p class="topic-summary">${h(intro?.text || t.summary)}</p>
-    <div class="answer-meta origin">${credit}
+    <div class="answer-meta origin"><span>${introLabel(t)}</span>${credit}
     ${guide?.terms?.length ? jump('terms', 'Key terms', 'text-link term-jump') : ''}</div>
     ${t.field.id === 'medicine' ? '<p class="medical-scope">For reading research. These studies cannot determine a personal diagnosis or treatment.</p>' : ''}
     ${primer}`
@@ -274,7 +291,7 @@ function branchList(items, level = 1) {
    ${group
      .map(
        (q) => `<li class="branch ${q.answer ? 'has-answer' : ''}">
-    ${q.findings.length ? answerRow(q, { art: false, trail: false }) : gapRow(q, false)}
+    ${q.findings.length ? answerRow(q, { art: false, trail: false, excerpt: !(q.topic.intro?.kind === 'answer' && q.lead === q.topic.anchor) }) : gapRow(q, false)}
     ${branchList(q.branches, level + 1)}
    </li>`
      )
