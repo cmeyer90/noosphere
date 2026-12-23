@@ -213,7 +213,10 @@ export function catalog(data) {
           const parent = section(issue.body, 'Builds on')
           if (
             q ||
-            (parent && (!questions[parent] || questions[parent].topic.id !== key)) ||
+            (parent &&
+              (id.endsWith('/definition') ||
+                !questions[parent] ||
+                questions[parent].topic.id !== key)) ||
             labels.includes('atlas-ready') ||
             path !== 'data/topics/' + key + '.json' ||
             db.proposals.some((other) => other.id === id || fold(other.text) === fold(text))

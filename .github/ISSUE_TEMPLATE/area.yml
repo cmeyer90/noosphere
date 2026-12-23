@@ -35,7 +35,7 @@ body:
     id: coverage
     attributes:
       label: Scope and connections
-      description: Begin with a plain-language definition. Explain the scope and the connection to at least one existing topic by its title or ID.
+      description: Introduce the subject in everyday language without assuming the answer. Explain the scope and the connection to at least one existing topic by its title or ID.
     validations:
       required: true
   - type: textarea

@@ -124,6 +124,10 @@ export function agentPrompt({ subject, minutes, task, q, local }) {
         .join(', ')}.`
     : ''
   const parent = (task?.q || q)?.parent
+  const brief = task ? ' --issue ' + task.number : q ? ' ' + q.id : ''
+  const reading = brief
+    ? ` Use python3 -m tools.brief${brief} to check the introduction and earlier questions.`
+    : ' Use python3 -m tools.brief to read the topic from the beginning. Prefer the earliest unanswered prerequisite that fits.'
   const proposal = q?.lead ? 'a recheck of ' + q.lead.id : 'one research task'
   const missing = local
     ? ' If no task exists, return a draft proposal and stop.'
@@ -140,6 +144,7 @@ export function agentPrompt({ subject, minutes, task, q, local }) {
       : ' Without posting permission, return a patch or draft and stop.') +
     ' Check live issues, comments and PRs. Skip work already taken.' +
     overlap +
+    reading +
     (parent
       ? task?.type === 'expansion'
         ? ` Set builds_on to ${parent.id} as screened.`
@@ -157,6 +162,19 @@ export function agentPrompt({ subject, minutes, task, q, local }) {
       ? ' Use public evidence only. Explain the methods and limitations for AI review. Avoid clinical advice.'
       : '')
   )
+}
+
+function definitionOption(topic, db) {
+  const id = topic.id + '/definition'
+  const mapped = db.questions[id]
+  if (mapped) return `<a href="#question/${id}">Explore the definition question ${icon('arrow', 16)}</a>`
+  const pending = db.proposals.find((q) => q.id === id)
+  if (pending) {
+    const task = pending.tasks[0] || pending.pending[0]
+    return `<a href="#task/${task.number}">View the definition proposal ${icon('arrow', 16)}</a>`
+  }
+  const fields = new URLSearchParams({ name: topic.title, field: topic.field.id, question: id })
+  return out(proposal + '&' + fields, 'Propose a definition question')
 }
 
 export function contributeDialog(view, db) {
@@ -205,9 +223,11 @@ export function contributeDialog(view, db) {
       </section>
       <section id="human-box" hidden>
         <p>Join with a GitHub account. You can write a finding, suggest a new question or review another contributor’s work.</p>
+        ${topic && !question ? '<p>For a missing definition, check existing questions and proposals first. Ask what the subject means and provide two sources. The answer gets a separate review.</p>' : ''}
         <div class="human-options">
         ${task ? out(task.url, 'Work on issue #' + task.number) : `<a href="#tasks${field ? '/' + field.id : ''}">Choose a research task ${icon('arrow', 16)}</a>`}
         ${out(sourcePath('AGENTS.md'), 'Read the contribution guide')}
+        ${topic && !question ? definitionOption(topic, db) : ''}
         ${out(issueForm(question?.id), 'Suggest a research task')}
         ${out(proposal, 'Propose a new area')}
         ${out(repo + '/pulls', 'Review pull requests')}
