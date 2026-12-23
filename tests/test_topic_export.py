@@ -1,11 +1,28 @@
 import json
 import unittest
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from tests.reading_examples import before_expansion
 from tools import knowledge, reading
+
+
+class Links(HTMLParser):
+    def __init__(self, file):
+        super().__init__()
+        self.targets = []
+        self.links = []
+        self.feed(file.read_text(encoding="utf-8"))
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.targets.append(attrs["id"])
+        if tag == "a":
+            self.links.append(attrs["href"])
 
 
 class TopicExport(unittest.TestCase):
@@ -91,6 +108,34 @@ class TopicExport(unittest.TestCase):
             if key == "aps":
                 self.assertIn("AI approval · #73", page)
                 self.assertIn("Human approval · #74", page)
+
+    def test_all_html_links_land_on_their_destination_under_a_project_prefix(self):
+        self.build()
+        root = self.site / "topics"
+        files = {p.parent: Links(p) for p in root.rglob("index.html")}
+        for folder, page in files.items():
+            self.assertEqual(len(set(page.targets)), len(page.targets))
+            for url in page.links:
+                if url.startswith("https://"):
+                    continue
+                self.assertFalse(url.startswith("/"))
+                path, _, anchor = url.partition("#")
+                dest = (folder / path).resolve()
+                if dest == self.site.resolve() or dest.suffix == ".json":
+                    self.assertTrue(dest.exists())
+                    continue
+                dest = self.site / dest.relative_to(self.site.resolve())
+                self.assertIn(dest, files)
+                if anchor:
+                    self.assertIn(anchor, files[dest].targets)
+        for row in self.read("topics")["topics"]:
+            key = row["id"]
+            self.assertTrue(row["html"].endswith("/noosphere/topics/" + key + "/"))
+            data = self.read("topics/" + key)
+            page = files[root / key]
+            for node in [data] + data["questions"]:
+                for edge in node["related"]:
+                    self.assertIn(f"../{edge['topic']}/#{edge['question']}", page.links)
 
     def test_keep_disputes_and_missing_answers_separate_from_introductions(self):
         f = self.data["findings"]["aps-criteria-purpose"]

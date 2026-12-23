@@ -183,6 +183,7 @@ def write_topics(site, data, answers):
             "field": field["id"],
             "url": link(key),
             "reader": PAGES + "#topic/" + key,
+            "html": PAGES + "topics/" + key + "/",
             "questions": len(questions),
             "answered": sum(q["status"] == "answered" for q in questions),
         }

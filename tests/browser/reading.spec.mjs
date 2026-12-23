@@ -15,6 +15,11 @@ test('the site advertises matching topic, collection and agent entry points', as
   expect(topic.topic).toEqual(entry)
   expect(topic.revision).toBe(catalog.revision)
   expect(topic.field.id).toBe('medicine')
+  expect(entry.html).toMatch(/\/topics\/aps\/$/)
+  await expect(page.getByRole('link', { name: 'Read as one page' })).toHaveAttribute(
+    'href',
+    './topics/aps/'
+  )
   expect(topic.questions.some((q) => q.id === 'aps/purpose')).toBeTruthy()
   const guide = await (await page.request.get('./llms.txt')).text()
   expect(guide).toContain('/topics.json')

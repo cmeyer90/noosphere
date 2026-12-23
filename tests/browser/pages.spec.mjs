@@ -32,3 +32,16 @@ test('a reader can move from an introduction to a question and its sources', asy
   await page.getByRole('link', { name: 'Question list', exact: true }).first().click()
   await expect(page.locator('#questions')).toBeInViewport()
 })
+
+test('script-free reading preserves the link to a problem in another field', async ({ page }) => {
+  await page.goto('./topics/aps/')
+  const link = page.locator('.near a[href*="/#"]').first()
+  const dest = new URL(await link.getAttribute('href'), page.url())
+  const text = await link.textContent()
+  await link.click()
+  await expect(page).toHaveURL(dest.href)
+  await expect(page.locator('article:target h2')).toHaveText(text)
+  await expect(page.locator('article:target h2')).toBeInViewport()
+  await page.goBack()
+  await expect(link).toBeInViewport()
+})

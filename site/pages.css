@@ -160,3 +160,56 @@ section:target {
 .question ol {
   font-size: 0.95rem;
 }
+details {
+  margin-block: 1.25rem;
+}
+summary,
+dt {
+  font-weight: 615;
+}
+summary {
+  color: var(--green);
+  cursor: pointer;
+  padding-block: 0.25rem;
+}
+dd {
+  margin: 0.25rem 0 1rem;
+}
+.near {
+  list-style: none;
+  padding-left: 0;
+}
+.near li {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  background: #f3f7f4;
+  border-radius: 0.5rem;
+}
+.near a:first-child {
+  font-weight: 620;
+}
+@media print {
+  :root {
+    font-size: 11pt;
+  }
+  body {
+    max-width: none;
+    padding: 0;
+  }
+  header > a:not(.brand),
+  footer {
+    display: none;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+  li {
+    break-inside: avoid;
+  }
+  .question {
+    padding-block: 1.5rem;
+  }
+}

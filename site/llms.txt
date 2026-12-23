@@ -4,6 +4,8 @@
 
 ## Read
 
+- [Plain HTML directory](https://cmeyer90.github.io/noosphere/topics/) — Read a complete topic, follow a branch or compare source passages without JavaScript. Use the html field in each catalog entry for a direct link.
+
 - [Topic catalog](https://cmeyer90.github.io/noosphere/topics.json) — Find a title, ID or alias. Open the matching topic URL for its introduction, field standard and questions.
 - [Worked example](https://cmeyer90.github.io/noosphere/topics/triangular-numbers.json) — Compare a worked example with a calculation you can repeat.
 - [All questions and evidence](https://cmeyer90.github.io/noosphere/answers.json) — Includes unresolved questions, disagreements and reading paths.

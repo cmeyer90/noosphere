@@ -56,13 +56,14 @@ def entry(packet):
 
 def directory(site, packets):
     fields = {}
+    titles = {q["id"]: q["question"] for p in packets for q in p["questions"]}
     for packet in packets:
         field = packet["field"]
         pair = field["title"], slug(field["id"])
         fields.setdefault(pair, []).append(packet)
         folder = site / "topics" / slug(packet["topic"]["id"])
         folder.mkdir()
-        (folder / "index.html").write_text(reader(packet), encoding="utf-8")
+        (folder / "index.html").write_text(reader(packet, titles), encoding="utf-8")
     contents = []
     sections = []
     for title, key in sorted(fields):
@@ -131,11 +132,23 @@ def approvals(history):
     return ", ".join(results) or "No independent approval recorded"
 
 
+def glossary(guide):
+    terms = guide.get("terms")
+    if not terms:
+        return ""
+    rows = "".join(f"<dt>{h(t['term'])}</dt><dd>{h(t['meaning'])}</dd>" for t in terms)
+    return f"<details><summary>Key terms</summary><dl>{rows}</dl></details>"
+
+
 def finding(record, lead):
     guide = record["guide"] or {}
     note = ""
     if record["id"] == lead and guide:
-        note = f"<p>{h(guide['why'])}</p><p>{h(guide['evidence'])}</p>"
+        note = f"""
+{glossary(guide)}
+<p>{h(guide["background"])}</p>
+<p><strong>Why it matters</strong> · {h(guide["why"])}</p>
+<p><strong>What to check</strong> · {h(guide["evidence"])}</p>"""
     key = slug(record["id"])
     link = record.get("permalink")
     history = record["provenance"] or {}
@@ -159,7 +172,25 @@ def finding(record, lead):
 </section>"""
 
 
-def question(q, index, rows):
+def connections(edges, titles, level):
+    if not edges:
+        return ""
+    items = []
+    for edge in edges:
+        topic = slug(edge["topic"])
+        key = edge["question"]
+        label = "Suggested question"
+        if edge.get("direct"):
+            label = "Links here" if edge.get("incoming") else "Named in the guide"
+        items.append(f"""
+<li><a href="../{topic}/">{h(edge["title"])}</a>
+<p>{h(edge["reason"])}</p>
+<span class="meta">{label} · </span>
+<a href="../{topic}/#{h(key)}">{h(titles[key])}</a></li>""")
+    return f'<h{level}>Related problems</h{level}><ul class="near">{"".join(items)}</ul>'
+
+
+def question(q, index, rows, titles):
     status = STATUS[q["status"]]
     parent = q["builds_on"]
     back = ""
@@ -173,6 +204,12 @@ def question(q, index, rows):
     else:
         answer = "<p>There is no single answer. Compare the records below.</p>"
     evidence = "".join(finding(f, q["lead"]) for f in q["findings"])
+    forward = ""
+    if q["branches"]:
+        items = "".join(
+            f'<li><a href="#{h(key)}">{h(rows[key]["question"])}</a></li>' for key in q["branches"]
+        )
+        forward = f"<h3>Follow-up questions</h3><ul>{items}</ul>"
     key = h(q["id"])
     return f"""
 <article id="{key}" class="question">
@@ -180,12 +217,14 @@ def question(q, index, rows):
 <h2>{h(q["question"])}</h2>
 <div class="meta">{back}</div>
 {answer}{evidence}
+{forward}
+{connections(q["related"], titles, 3)}
 <p class="meta"><a href="../../#question/{key}">Open in the interactive library</a>
  · <a href="#questions">Question list</a></p>
 </article>"""
 
 
-def reader(packet):
+def reader(packet, titles):
     topic = packet["topic"]
     title = topic["title"]
     intro = packet["introduction"]
@@ -204,7 +243,9 @@ def reader(packet):
             f'<li class="{kind}"><a href="#{h(q["id"])}">{h(q["question"])}</a>'
             f' <span class="meta">· {STATUS[q["status"]]}</span></li>'
         )
-        sections.append(question(q, index, rows))
+        sections.append(question(q, index, rows, titles))
+    linked = {edge["question"] for q in rows.values() for edge in q["related"]}
+    other = [edge for edge in packet["related"] if edge["question"] not in linked]
     body = f"""
 <a class="label" href="../#field-{slug(field["id"])}">{h(field["title"])}</a>
 <h1>{h(title)}</h1>
@@ -215,5 +256,6 @@ def reader(packet):
 <h2 id="questions">Questions in reading order</h2>
 <ol>{"".join(toc)}</ol>
 </nav>
-{"".join(sections)}"""
+{"".join(sections)}
+{connections(other, titles, 2)}"""
     return document(title, intro["text"], body, packet=packet)
