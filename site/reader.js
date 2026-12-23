@@ -99,12 +99,20 @@ function record(f) {
   ${f.history.sha ? out(repo + '/commit/' + f.history.sha, 'Publication commit') : ''}</div></details>
   <div class="more-links recheck">${out(verification, 'Recheck this finding')}${out(dispute, 'Challenge finding')}</div>`
 }
+function calculation(c) {
+  if (!c) return ''
+  const summary =
+    c.operation === 'unicode-normalization'
+      ? `Checked input ${c.input} · NFC ${c.result.NFC} · NFD ${c.result.NFD}`
+      : `Verified sum · ${c.start} through ${c.end} = ${c.result.toLocaleString('en-US')}`
+  return `<div class="calc">${icon('check', 17)}${h(summary)}</div>`
+}
 function explanation(f) {
   const g = f.guide
   return `<div class="explanation" id="explanation-${f.id}">
  ${f.id === 'gw150914-detection' ? '<div data-signal class="signal-box" id="signal"></div>' : ''}
  ${g?.sections?.map((s) => section(s.heading, `<p>${h(s.text)} ${s.cite.map((n) => jump('source-' + f.id + '-' + n, '[' + n + ']', 'citation')).join(' ')}</p>`)).join('') || ''}
- ${section('How we know', `<p>${h(g?.evidence || f.method)}</p>${f.check ? `<div class="calc">${icon('check', 17)}Verified sum · ${f.check.start} through ${f.check.end} = ${f.check.result.toLocaleString('en-US')}</div>` : ''}`, 'evidence-' + f.id)}
+ ${section('How we know', `<p>${h(g?.evidence || f.method)}</p>${calculation(f.check)}`, 'evidence-' + f.id)}
  ${section('What this leaves open', `<p>${h(f.limits)}</p>${f.follow_up ? `<p>${h(f.follow_up)}</p>` : ''}`)}
  ${sources(f)}${record(f)}</div>`
 }

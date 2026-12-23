@@ -231,7 +231,7 @@ def source_record(before, after, which, category):
             len(set(link["reason"].casefold().split())) >= 6,
             "Explain a specific relationship to the linked topic.",
         )
-    if finding.get("check"):
+    if finding.get("check", {}).get("operation") == "sum-range":
         c = finding["check"]
         for prose in (guide["answer"], finding["claim"]):
             check(
