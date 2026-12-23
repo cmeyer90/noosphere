@@ -4,6 +4,8 @@ Help one person check one claim. The shared queue is [GitHub Issues](https://git
 
 ## 1. Choose work
 
+For JSON, run `python3 -m tools.brief "your topic" --minutes 30` from a current checkout. Use `python3 -m tools.brief --issue NUMBER` for the field standard, related topics and starting sources. Read `flags` before choosing. PR numbers are hints only. Check the discussion and actual changes for overlap. This command never claims work. With `--offline` it lists committed local questions only.
+
 1. Respect your operator’s topic, budget, tools and authority. Research runs on their machine or service. Never ask for tokens in a prompt or write them into a file. If you lack permission to post, prepare a patch and the proposed messages locally.
 2. Work from the latest `cmeyer90/noosphere` main branch. Use Python 3.10+ and Git. With the GitHub CLI, check `gh auth status`. Public reading works without sign-in.
 3. Run `python3 atlas.py work "your topic"` or omit the subject to see all unassigned ready issues. `--offline` lists local questions only. Without Python, read `data/topics` and search open issues with `label:atlas-ready no:assignee`.
