@@ -93,4 +93,29 @@ def outlines(data, knowledge):
             source = Path(__file__).parents[1] / "sources" / (name + ".json")
             intro.update(kind="lead", source=registration(parse(source.read_bytes()))["source"])
         result[key]["introduction"] = intro
+
+    # A link from a current guide identifies a particular problem at its end.
+    # Otherwise offer the first reading branch of the neighboring topic.
+    edges = {key: {} for key in topics}
+
+    def connect(key, links, problem=None):
+        for link in links:
+            target = link["topic"]
+            edges[key].setdefault(target, dict(link, question=result[target]["roots"][0]))
+            back = dict(
+                topic=key, question=problem or result[key]["roots"][0], reason=link["reason"]
+            )
+            if problem:
+                edges[target][key] = back
+            else:
+                edges[target].setdefault(key, back)
+
+    for anchor, guide in data["guides"].items():
+        question = data["findings"][anchor]["question"]
+        if knowledge[question]["lead"] == anchor:
+            connect(question.split("/")[0], guide["connections"], question)
+    for key, topic in topics.items():
+        connect(key, topic["links"])
+    for key, links in edges.items():
+        result[key]["related"] = list(links.values())
     return result
