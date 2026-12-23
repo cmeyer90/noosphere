@@ -29,6 +29,8 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
     />
     <title>Knowledge library · Noosphere</title>
+    <link rel="alternate" type="application/json" href="./topics.json" title="Noosphere topics" />
+    <link rel="alternate" type="application/json" href="./answers.json" title="Questions and evidence" />
     <link rel="icon" href="./assets/mark.svg" type="image/svg+xml" />
     <link rel="preload" href="./assets/geist.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./atlas.json" as="fetch" crossorigin />
@@ -85,6 +87,7 @@
       <div id="boot" role="status">
         <noscript>
           This library works best with JavaScript.
+          <a href="./topics.json">Find a topic in the JSON catalog</a>,
           <a href="./answers.json">Read the answers and evidence</a> or
           <a href="https://github.com/cmeyer90/noosphere/tree/main/data">browse the records on GitHub</a
           >.

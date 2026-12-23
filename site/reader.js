@@ -366,7 +366,8 @@ export function topicPage(view) {
   <section class="question-tree"><h2>Explore the questions</h2>
     ${branchList(t.roots)}</section>
   ${proposed(t)}
-  <div class="actions">${contribute('Contribute to this topic', 'secondary')}${out(areaForm(t), 'Add a question')}</div>
+  <div class="actions">${contribute('Contribute to this topic', 'secondary')}${out(areaForm(t), 'Add a question')}
+  <a href="./topics/${t.id}.json" class="text-link" download="${t.id}.json">${icon('code', 16)} Download topic (JSON)</a></div>
   ${neighbors(t)}
   ${out(sourcePath('data/topics/' + t.id + '.json'), 'Topic record on GitHub')}</article>
   ${sidebar ? `<aside class="reader-aside" aria-label="Topic reference">${sidebar}</aside>` : ''}

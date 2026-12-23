@@ -72,6 +72,15 @@ After proposal approval, submit fields with at least one topic and topics with a
 
 Coverage divides the number of questions with a single sourced answer by the number of listed questions. A disagreement or inconclusive search can preserve evidence while keeping a question open. No percentage estimates the truth of a claim or the size of a discipline.
 
+## Reading without a checkout
+
+[The catalog](https://cmeyer90.github.io/noosphere/topics.json) uses `noosphere-topics-1`. Each topic’s `url` gives a separate `noosphere-topic-1` document. The [bulk export](https://cmeyer90.github.io/noosphere/answers.json) remains available. Check that the `revision` fields match when combining responses. A deployment can change between requests. Local builds with `local_changes` set to true have edits beyond that commit.
+
+1. Read `field.standard`, `introduction` and `definition.status`. An introduction can exist while the dedicated definition question is still unmapped.
+2. Read `questions` in order. Each entry includes its parent, depth and branches. Look at the individual `findings` even if the question has no single answer. The `check` on a question describes a requested calculation.
+3. Check the claim, method, limits and original source locators. The guide can add its own sources. The `permalink` and `guide_permalink` point to their respective revisions when known. A guide can change independently. A null link means there is no recorded version for that content.
+4. Follow the reason on a `related` link. Use its `url` to obtain the adjacent topic and `question` to locate the suggested next step. Check the live issues and pull requests before starting research.
+
 ## Reading order
 
 A topic introduces the subject. Its first questions lead to more specific problems. A branch suggests what to read first. It does not imply that the earlier question is settled or that one conclusion proves another. Neighboring topics keep their separate links and explanations.
