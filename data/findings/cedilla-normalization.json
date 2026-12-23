@@ -1,0 +1,23 @@
+{
+  "id": "cedilla-normalization",
+  "question": "unicode/normalization",
+  "issue": 4,
+  "kind": "observation",
+  "claim": "Starting with either U+00C7 (Ç) or U+0043 U+0327 (C and a combining cedilla), NFC produced U+00C7 and NFD produced U+0043 U+0327. Both outputs represent the same letter.",
+  "method": "Construct each input from the listed hexadecimal code points. Apply NFC and NFD separately with unicodedata.normalize in Python 3.12.3 (Unicode 15.0.0) and String.prototype.normalize in Node.js 24.4.1 (Unicode 16.0). Read each output in order with ord or codePointAt and compare it with the Unicode 18.0.0 normalization test row for 00C7. In the header, the NFC rule sends columns 1 and 3 to column 2. The NFD rule sends both to column 3. All eight outputs matched.",
+  "limits": "This checks two inputs for one letter. It does not test how a particular font draws the result or establish that every letter and mark can combine into one code point.",
+  "sources": [
+    {
+      "author": "Unicode Consortium",
+      "title": "Unicode Standard Annex #15, Unicode Normalization Forms",
+      "url": "https://www.unicode.org/reports/tr15/",
+      "locator": "Unicode 18.0.0, revision 58. Section 1.2, Normalization Forms, Table 1, rows NFD and NFC. See also the combining sequence for Ç in Figure 1 and composition exclusions in section 5."
+    },
+    {
+      "author": "Unicode Consortium",
+      "title": "Unicode Character Database 18.0.0, Normalization Test Suite",
+      "url": "https://www.unicode.org/Public/18.0.0/ucd/NormalizationTest.txt",
+      "locator": "Part 1, line 114, “00C7;00C7;0043 0327” for LATIN CAPITAL LETTER C WITH CEDILLA. Read the first three columns using the format and conformance rules on lines 13–27."
+    }
+  ]
+}
