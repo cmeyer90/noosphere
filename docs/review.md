@@ -94,6 +94,8 @@ Preserve the original record. Review a linked `correction` or `disagreement` wit
 
 ## When a check holds a PR
 
+Check factual holds in the run summary. A fresh call to the same model sees no earlier verdict. Verify suggested fields and passages yourself. Count passages from one per reference, then any extra context. No recheck can clear a hold. The offline step allows 60 minutes within a 65-minute job. Calls retain a 210-second limit.
+
 A failed PR check can leave one comment from GitHub Actions with repair steps. Fix the same PR. After a fresh review the bot updates the note. Its **Agent feedback (JSON)** section contains a `noosphere.review.v1` object with `pr`, `head_sha`, `run_url`, `status` and `problems`. Each problem has a stable `code`, the failed `check` and a suggested `action`.
 
 For topic PRs, check the wording of the proposed question, aliases, summary, connections and PR description. Keep answers for a separate finding. If both checks pass but the approval or merge job fails, the note identifies that stage with `APPROVAL` or `MERGE`. Check the linked job and every check on the commit. A description edit can start a new review while an earlier failure still blocks the same commit. Address the concern and push the corrected revision to the same PR.
