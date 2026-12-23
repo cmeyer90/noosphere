@@ -119,6 +119,11 @@ export function catalog(data) {
       ...source,
       copy: data.reading_copies?.[source.url.split('#')[0]],
     }))
+    // Retain each guide's original links on its own record, even after a challenge.
+    item.connections = (item.guide?.connections || []).map(({ topic, reason }) => ({
+      topic: topics[topic],
+      reason,
+    }))
     if (!data.knowledge || data.knowledge[q.id]?.lead === item.id)
       for (const link of item.guide?.connections || []) connect(q.topic, link)
     q.findings.push(item)

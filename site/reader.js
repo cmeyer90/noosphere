@@ -14,7 +14,16 @@ import {
   relatedItem,
   taskDetail,
 } from './views.js'
-import { pathTag, answerRow, gapRow, resultText, reviewLabel, fieldName, picture } from './library.js'
+import {
+  pathTag,
+  answerRow,
+  gapRow,
+  resultText,
+  reviewLabel,
+  fieldName,
+  picture,
+  questionStatus,
+} from './library.js'
 
 const jump = (id, text, cls = 'text-link') => `<button class="${cls}" data-jump="${id}">${text}</button>`
 const share = `<button class="quiet" data-do="share">${icon('link', 16)} Copy link</button>`
@@ -25,19 +34,14 @@ const section = (title, content, id = '') =>
 const pending = (q) => q.tasks.map(taskBlock).join('') + q.pending.map(pendingBlock).join('')
 const trail = (q) =>
   `<div class="topic-meta">${pathTag(q.topic)}<a href="#graph/${q.topic.id}/questions/${q.id.split('/')[1]}">${icon('network', 16)}Question map</a></div>`
-function connected(t, guide) {
-  const custom = (guide?.connections || [])
-    .map((link) => ({
-      topic: t.related.find((e) => e.topic.id === link.topic)?.topic,
-      reason: link.reason,
-    }))
-    .filter((link) => link.topic)
-  const links = [...custom, ...t.related.filter((e) => !custom.some((l) => l.topic === e.topic))]
+function connected(t, record) {
+  const original = record?.connections.length
+  const links = original ? record.connections : t.related
   if (!links.length) return ''
   return section(
-    'How this connects',
+    original ? 'Connections in this guide' : 'How this connects',
     `<div class="relations">${links.map(relatedItem).join('')}</div>
-   <a href="#graph/${t.id}" class="text-link">${icon('graph', 17)} See these connections on the graph</a>`,
+   <a href="#graph/${t.id}" class="text-link">${icon('graph', 17)} View the current topic graph</a>`,
     'connections'
   )
 }
@@ -164,7 +168,7 @@ function moreQuestions(q) {
   const t = q.topic
   const peers = q.parent ? q.parent.branches : t.roots
   const row = (o, label) =>
-    `<a class="next-question" href="#question/${o.id}"><span><small>${label} · ${o.answer ? 'Answered' : o.pending.length ? 'In progress' : o.tasks.length ? 'Open task' : 'Open question'}</small>${h(o.text)}</span>${icon('arrow', 17)}</a>`
+    `<a class="next-question" href="#question/${o.id}"><span><small>${label} · ${questionStatus(o)}</small>${h(o.text)}</span>${icon('arrow', 17)}</a>`
   const html =
     q.branches.map((o) => row(o, 'Go deeper')).join('') +
     peers
@@ -190,7 +194,7 @@ function rail(q, f) {
   ${f?.guide ? jump('background-' + f.id, 'Background') + jump('why-' + f.id, 'Why it matters') : ''}
   ${f?.id === 'gw150914-detection' ? jump('signal', 'Compare the signals') : ''}
   ${f ? jump('evidence-' + f.id, 'Evidence and limits') + jump('sources-' + f.id, plural(f.references.length, 'source')) : ''}
-  ${t.related.length ? jump('connections', 'Connections') : ''}
+  ${t.related.length || f?.connections.length ? jump('connections', 'Connections') : ''}
   ${t.questions.length > 1 ? jump('related-questions', 'Related questions') : ''}</nav>
   ${picture(t.id, true)}${terms(f?.guide)}
  </aside>`
@@ -223,7 +227,7 @@ export function questionPage(view) {
    ${openWork(q)}
    ${moreQuestions(q)}
    ${out(areaForm(t, q), 'Propose a follow-up question')}
-   ${f && f !== q.lead ? connected(t, f.guide) : neighbors(t, q)}
+   ${f && f !== q.lead ? connected(t, f) : neighbors(t, q)}
    <div class="article-footer">${back('#topic/' + t.id, t.title)}
    ${q.pending.length && !q.tasks.length ? reviewAction(q.pending[0]) : q.findings.length || q.tasks.length ? contribute(q.tasks.length ? 'Get agent prompt' : 'Contribute') : ''}</div>
   </article>${rail(q, f)}</div>
