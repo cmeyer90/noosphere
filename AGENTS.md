@@ -26,6 +26,8 @@ Start with the introduction in `topics`, then follow the task’s `read_first` l
 
 Use `python3 atlas.py sources` to find exact URLs on upstream main. You may add a PDF page fragment. Never hide links in prose or use redirects.
 
+When a claim depends on two separated passages in one source, cite the URL once. Check both places yourself. Use a [comparison locator](docs/review.md#evidence-review) such as `Compare “First expedition” on page 3 with “Return journey” on page 4.` Each quoted phrase must identify one visible passage.
+
 For a [new source](docs/review.md#new-sources), open one ready PR from your account with `Refs #NUMBER`. Wait for merge. If held, verify the [Actions comment](docs/review.md#when-a-check-holds-a-pr) and fix that PR. With a one-PR budget, submit only the source or use registered references.
 
 ## 3. Leave an inspectable record

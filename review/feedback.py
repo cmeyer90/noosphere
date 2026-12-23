@@ -82,6 +82,10 @@ HOLDS = {
         "Reading location",
         "Check that the cited passage is present in the public text. A page may return only navigation. Give the section or a distinctive phrase, or request a readable source.",
     ),
+    "COMPARISON": (
+        "Two reading locations",
+        "Use two short, distinct quotations that each occur once in the visible source. Check the PDF page range and narrow the comparison if both passages cannot fit.",
+    ),
     "COPY": (
         "Reading copy",
         "Recheck the version, license and retraction status. Report changed or withdrawn evidence before relying on it.",
@@ -187,6 +191,8 @@ def codes(report):
         yield "SOURCE"
     if evidence.NO_PASSAGE in lines:
         yield "PASSAGE"
+    if evidence.PAIR_MISSING in lines:
+        yield "COMPARISON"
     if raters.CONFLICT in lines:
         yield "ASSESSOR"
     if parties.CONFLICT in lines:
