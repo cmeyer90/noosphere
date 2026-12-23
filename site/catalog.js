@@ -262,7 +262,7 @@ export async function githubRows(endpoint, paginate = false) {
     for (const row of response) {
       if (row.user?.login === 'cmeyer90') rows.push(row)
       else if (paginate && row.pull_request) {
-        // Keep only numerical references. Never display outside PR text or treat it as a claim.
+        // Outside PR text stays out of the queue.
         const { number, state, updated_at } = row
         const refs = mentions(row)
         if (refs.length) rows.push({ number, state, updated_at, pull_request: {}, mentions: refs })

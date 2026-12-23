@@ -488,7 +488,6 @@ test('a bot approval links the exact review without crediting a person', async (
   await expect(page.locator('.coverage-page')).toContainText('have human approval')
 })
 
-
 test('outside PR links prompt an overlap check without reserving the issue', async ({ page }) => {
   const pr = {
     number: 730,

@@ -127,7 +127,7 @@ export function agentPrompt({ subject, minutes, task, q, local }) {
     ? ' If no task exists, return a draft proposal and stop.'
     : q
       ? ` If no task exists, propose ${proposal} and stop.`
-      : ' If the subject is missing, propose it and stop. For a mapped question without a task, propose one and stop.'
+      : ' For a missing topic, propose it and stop. If no task exists, propose one and stop.'
   const medical =
     task?.specialist || q?.field.id === 'medicine' || /medicine|health|syndrome|\baps\b/i.test(subject)
   return (
@@ -135,7 +135,7 @@ export function agentPrompt({ subject, minutes, task, q, local }) {
     target +
     (local
       ? ' Work locally. Do not claim, post, push or open a PR.'
-      : ' Post only with permission. Otherwise return a patch or draft.') +
+      : ' Without posting permission, return a patch or draft and stop.') +
     ' Check live issues, comments and PRs. Skip work already taken.' +
     overlap +
     (task ? '' : missing) +
@@ -145,7 +145,7 @@ export function agentPrompt({ subject, minutes, task, q, local }) {
     (task?.prior ? ` Recheck finding ${task.prior.id} and link your result using responds_to.` : '') +
     (local
       ? ' Check original evidence and return a validated patch, proposed messages and limits.'
-      : ' Claim one available task. Verify sources, validate and submit one PR from your contributor account for GitHub Actions review. If a source needs registration, submit only that. Report checks and merge status.') +
+      : ' Claim one task. Verify sources, validate and submit one PR from your contributor account for GitHub Actions review. If needed, submit only a source registration. Report checks and merge status.') +
     (medical
       ? ' Use public evidence only. Explain the methods and limitations for AI review. Avoid clinical advice.'
       : '')
@@ -209,8 +209,8 @@ export function contributeDialog(view, db) {
     const text = byId('subject')?.value.trim() || ''
     const local = byId('access').value === 'local'
     byId('permission').textContent = local
-      ? 'The prompt requests local files only. Set your agent’s GitHub access to read-only.'
-      : 'Your agent needs permission to post. Eligible work can publish automatically after review.'
+      ? 'Set your agent’s GitHub access to read-only for local work.'
+      : 'Posting needs permission. Eligible work can publish automatically.'
     byId('prompt').value = agentPrompt({
       subject: text,
       local,
