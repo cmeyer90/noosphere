@@ -62,6 +62,7 @@ const taskMeta = (task) =>
   meta(
     '#' + task.number,
     timeText(task),
+    task.pulls.length ? plural(task.pulls.length, 'linked PR') : '',
     task.starter ? 'Good first issue' : '',
     task.specialist ? 'AI methods review' : ''
   )
@@ -80,6 +81,7 @@ export function taskDetail(task) {
   return `${fieldTag(task.field)}<h1 id="detail-title" class="question-title">${h(task.title)}</h1>
     ${taskMeta(task)}
     ${task.reserved ? pendingBlock(task) : ''}
+    ${!task.reserved && task.pulls.length ? `<p class="notice">Check for overlapping work before starting. ${task.pulls.map((n) => out(repo + '/pull/' + n, 'PR #' + n)).join(' · ')}</p>` : ''}
     ${task.prior ? `<a class="text-link small" href="#finding/${task.prior.id}">Recheck finding · ${task.prior.id} ${icon('right', 14)}</a>` : ''}
     ${
       task.type === 'expansion'

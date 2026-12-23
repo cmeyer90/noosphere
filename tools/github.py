@@ -186,6 +186,14 @@ def open_work():
     """Include triaged work and open PRs in the static queue snapshot."""
     for item in pages("issues?state=open&per_page=100"):
         if not (owned(item) or screened(item)):
+            if "pull_request" in item and item.get("state") == "open":
+                links = re.findall(
+                    r"(?im)^(?:closes|fixes|resolves|refs)[ \t]+#([1-9][0-9]{0,8})\b",
+                    item.get("body") or "",
+                )
+                if links:
+                    hint = {k: item[k] for k in ("number", "updated_at", "state")}
+                    yield dict(hint, pull_request={}, mentions=sorted(set(map(int, links))))
             continue
         labels = {label["name"] for label in item["labels"]}
         if (

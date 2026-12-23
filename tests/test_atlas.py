@@ -274,6 +274,13 @@ class GitHubTests(unittest.TestCase):
             self.assertEqual(list(github.open_work()), [])
             self.assertEqual(github.tasks(), [])
 
+    def test_external_pr_numbers_only(self):
+        row = dict(number=8, pull_request={}, state="open", updated_at="", body="Refs #7\ntext")
+        with patch("tools.github.pages", return_value=[row]):
+            (hint,) = github.open_work()
+        self.assertEqual(hint["mentions"], [7])
+        self.assertNotIn("body", hint)
+
     def test_issue_form_variants(self):
         for text in (
             "### Question ID\n\ntriangular-numbers/hundred\n\n",
