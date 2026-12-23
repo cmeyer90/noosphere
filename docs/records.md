@@ -78,6 +78,12 @@ In [answers.json](https://cmeyer90.github.io/noosphere/answers.json), read `path
 
 The [reading order for older questions](../tools/branches.json) is separate from the permanent records. A new question without a parent starts a separate branch. Use `topic/definition` for the question that defines the subject itself. Leave **Builds on** blank for this question. Readers see it first even when the question was added later. The agent brief follows each branch in the same order as the topic page. Run `python3 atlas.py validate` to check every branch.
 
+### Agent brief
+
+Run `python3 -m tools.brief aps --offline` to see the topic at the local commit. The introduction is in `topics.aps.introduction` and the ordered questions are in `questions`. A direct search such as `python3 -m tools.brief aps/populations --offline` adds `read_first` to the single matched question. It lists the definition question, if present, and each earlier step with its evidence status.
+
+Omit `--offline` for upstream main and the live queue. A task in `tasks` has its own `read_first` even when selected with `--issue NUMBER`. Check `flags`, comments and linked PRs before choosing work. Among tasks with comparable availability, definitions come first, then tasks with shorter reading paths. An unanswered parent can help explain the next question. Never assume its answer.
+
 ### Introductions
 
 Each path has an `introduction`. The short editorial explanations in [introductions.json](../tools/introductions.json) help a reader understand the subject before tackling a particular study or problem. They never increase coverage. Check the source before relying on a statement.

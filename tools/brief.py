@@ -48,7 +48,10 @@ def tasks(data, rows, matches, term, issue, minutes):
             text = section(body, "Research question")
             path = section(body, "Approved path")
             parent = section(body, "Builds on") or None
-            if parent and not any(q["id"] == parent for q in (topic or {}).get("questions", [])):
+            if parent and (
+                key.endswith("/definition")
+                or not any(q["id"] == parent for q in (topic or {}).get("questions", []))
+            ):
                 continue
             if not (
                 origin
@@ -58,9 +61,10 @@ def tasks(data, rows, matches, term, issue, minutes):
                 and path == f"data/topics/{key.split('/')[0]}.json"
             ):
                 continue
-            if not any(
-                term in search_key(s) for s in [key, text, field, data["fields"][field]["title"]]
-            ):
+            terms = [key, text, field, data["fields"][field]["title"]]
+            if topic:
+                terms.extend([topic["title"], *topic["aliases"]])
+            if not any(term in search_key(s) for s in terms):
                 continue
         elif key in matches:
             field, text = topic["field"], matches[key]["text"]
@@ -106,16 +110,11 @@ def tasks(data, rows, matches, term, issue, minutes):
         )
 
 
-def reading(data, task, registrations):
+def reading(data, task, registrations, paths):
     field, question = task["field"], task["question"]
     topic = question.split("/")[0]
     sources = {x["source"]["url"]: x["source"] for x in registrations if x["task"] == task["issue"]}
-    related = {link["topic"] for link in data["topics"].get(topic, {}).get("links", [])}
-    related.update(
-        t["id"]
-        for t in data["topics"].values()
-        if any(link["topic"] == topic for link in t["links"])
-    )
+    related = {link["topic"] for link in paths.get(topic, {}).get("related", [])}
     for key, record in data["findings"].items():
         if record["question"].startswith(topic + "/"):
             for item in [record, data["guides"].get(key, {})]:
@@ -129,18 +128,17 @@ def reading(data, task, registrations):
     )
 
 
-def route(paths, questions, status, task):
-    """Show the material leading to a task, even on a direct issue lookup."""
-    key = task["question"].split("/")[0]
+def route(paths, questions, status, question, parent):
+    """Show the material leading to a task or a direct question lookup."""
+    key = question.split("/")[0]
     if key not in paths:
         return []
-    parent = task["builds_on"]
     before = []
     while parent:
         before.append(parent)
         parent = paths[key]["questions"][parent]["builds_on"]
     definition = key + "/definition"
-    if definition in questions and definition != task["question"] and definition not in before:
+    if definition in questions and definition != question and definition not in before:
         before.append(definition)
     return [
         dict(
@@ -158,7 +156,6 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), re
     matches = dict(questions(data, subject))
     active = [r for r in rows or [] if r["state"] == "open"]
     candidates = list(tasks(data, active, matches, search_key(subject), issue, minutes))
-    candidates.sort(key=lambda t: (bool(t["flags"]), bool(t["comments"]), t["issue"]))
     status = knowledge.index(data)
     selected = {t["question"] for t in candidates}
     paths = outlines(data, status, read)
@@ -167,7 +164,20 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), re
         if task["type"] != "expansion":
             topic = task["question"].split("/")[0]
             task["builds_on"] = paths[topic]["questions"][task["question"]]["builds_on"]
-        task["read_first"] = route(paths, all_questions, status, task)
+        task["read_first"] = route(
+            paths, all_questions, status, task["question"], task["builds_on"]
+        )
+    # Keep overlap and availability ahead of reading order. Among equivalent
+    # options prefer a definition, then tasks with fewer earlier questions.
+    candidates.sort(
+        key=lambda t: (
+            bool(t["flags"]),
+            bool(t["comments"]),
+            not t["question"].endswith("/definition"),
+            len(t["read_first"]),
+            t["issue"],
+        )
+    )
     mapped = [
         dict(
             id=k,
@@ -180,6 +190,9 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), re
         for k, node in paths[topic]["questions"].items()
         if k in matches and (not issue or k in selected)
     ]
+    if subject and not issue and len(mapped) == 1:
+        item = mapped[0]
+        item["read_first"] = route(paths, all_questions, status, item["id"], item["builds_on"])
     if rows is None:
         action = "offline"
     elif candidates:
@@ -211,7 +224,7 @@ def brief(data, rows, subject="", issue=None, minutes=None, registrations=(), re
         if related:
             result.update(next="inspect_issues", issues=related)
     if len(candidates) == 1:
-        result["reading"] = reading(data, candidates[0], registrations)
+        result["reading"] = reading(data, candidates[0], registrations, paths)
     return result
 
 
