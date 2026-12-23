@@ -23,8 +23,8 @@ const readerHead = (from, label) => `<div class="reader-bar">${back(from, label)
 const section = (title, content, id = '') =>
   `<section class="reader-block" ${id ? 'id="' + id + '"' : ''}><h2>${h(title)}</h2>${content}</section>`
 const pending = (q) => q.tasks.map(taskBlock).join('') + q.pending.map(pendingBlock).join('')
-const trail = (t) =>
-  `<div class="topic-meta">${pathTag(t)}<a href="#graph/${t.id}">${icon('graph', 16)}View in graph</a></div>`
+const trail = (q) =>
+  `<div class="topic-meta">${pathTag(q.topic)}<a href="#graph/${q.topic.id}/questions/${q.id.split('/')[1]}">${icon('network', 16)}Question map</a></div>`
 function connected(t, guide) {
   const custom = (guide?.connections || [])
     .map((link) => ({
@@ -155,19 +155,27 @@ function openWork(q) {
   )
 }
 function moreQuestions(q) {
-  const t = q.topic,
-    more = t.questions.filter((i) => i !== q)
-  if (!more.length) return ''
-  return section(
-    'More on ' + t.title,
-    more
-      .map(
-        (o) =>
-          `<a class="next-question" href="#question/${o.id}"><span><small>${o.answer ? 'Answered' : o.pending.length ? 'In progress' : o.tasks.length ? 'Open task' : 'Open question'}</small>${h(o.text)}</span>${icon('arrow', 17)}</a>`
-      )
-      .join(''),
-    'related-questions'
-  )
+  const t = q.topic
+  const peers = q.parent ? q.parent.branches : t.roots
+  const row = (o, label) =>
+    `<a class="next-question" href="#question/${o.id}"><span><small>${label} · ${o.answer ? 'Answered' : o.pending.length ? 'In progress' : o.tasks.length ? 'Open task' : 'Open question'}</small>${h(o.text)}</span>${icon('arrow', 17)}</a>`
+  const html =
+    q.branches.map((o) => row(o, 'Go deeper')).join('') +
+    peers
+      .filter((o) => o !== q)
+      .map((o) => row(o, 'Another branch'))
+      .join('') +
+    (q.parent ? row(q.parent, 'Builds on') : '')
+  return html ? section('More on ' + t.title, html, 'related-questions') : ''
+}
+
+function context(q) {
+  const intro = q.topic.intro
+  if (!intro || q.id.endsWith('/definition')) return ''
+  return `<details class="primer context" ${q.parent && !q.findings.length ? 'open' : ''}><summary>Introduction to ${h(q.topic.title)} ${icon('down', 17)}</summary>
+    <p>${h(intro.text)}</p>
+    <a class="text-link" href="#topic/${q.topic.id}">Read the introduction ${icon('arrow', 15)}</a>
+    ${q.parent ? `<a class="next-question" href="#question/${q.parent.id}"><span><small>This question builds on</small>${h(q.parent.text)}</span>${icon('arrow', 17)}</a>` : ''}</details>`
 }
 function rail(q, f) {
   const t = q.topic
@@ -191,7 +199,7 @@ export function questionPage(view) {
    ${readerHead(view.from || '#library', view.fromText || 'Back to library')}
    <div class="reader-layout">
    <article class="prose" id="article-top">
-   ${trail(t)}
+   ${trail(q)}
    <h1>${h(q.text)}</h1>
    ${conflict ? `<div class="response-warning">${icon('info', 17)} The evidence is contested or a recheck failed. ${jump('other-results', 'Compare findings')}</div>` : ''}
    ${q.lead?.kind === 'correction' ? `<div class="response-warning">${icon('info', 17)} ${f === q.lead ? 'A follow-up check supported this correction.' : `A correction is now the current answer. <a href="#question/${q.id}">Read the correction</a>`} ${jump('other-results', 'Compare findings')}</div>` : ''}
@@ -203,11 +211,12 @@ export function questionPage(view) {
    ${f?.responds_to ? `<a href="#finding/${f.responds_to}">Reply to ${h(f.responds_to)}</a>` : ''}
    </div>
    ${q.field.id === 'medicine' ? '<p class="notice clinical"><strong>Medical research only.</strong> AI checks can miss errors and do not establish clinical approval. This page cannot determine anyone’s diagnosis, treatment or eligibility for a study.</p>' : ''}
+   ${context(q)}
    ${f ? notes(f) + explanation(f) : ''}
    ${otherFindings(q, f)}
    ${openWork(q)}
-   ${connected(t, f?.guide)}
    ${moreQuestions(q)}
+   ${connected(t, f?.guide)}
    <div class="article-footer">${back('#topic/' + t.id, t.title)}
    ${q.pending.length && !q.tasks.length ? reviewAction(q.pending[0]) : q.findings.length || q.tasks.length ? contribute(q.tasks.length ? 'Get agent prompt' : 'Contribute') : ''}</div>
   </article>${rail(q, f)}</div>
