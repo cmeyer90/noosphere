@@ -603,6 +603,9 @@ test('prompt distinguishes a recheck proposal and local work on a phone', async 
 // and responses have since been published. Leave all other topics intact.
 async function earlyTopic(page) {
   const data = await (await page.request.get('./atlas.json')).json()
+  // This fixture represents the original three questions, before any task.
+  // A build with --github can already have real issues queued for these IDs.
+  data.github.tasks = []
   const topic = data.topics.aps
   const path = data.paths.aps
   const keep = ['aps/purpose', 'aps/populations', 'aps/comparison']
@@ -1021,6 +1024,28 @@ test('a definition and every earlier step stay in order across map, task and que
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
+test('a saved task leaves the map when the queue closes it without an answer', async ({ page }) => {
+  const data = await earlyTopic(page)
+  data.github.tasks = [fixture]
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  let release
+  const ready = new Promise((resolve) => (release = resolve))
+  await page.route('https://api.github.com/**', async (r) => {
+    await ready
+    await r.fulfill({ json: [] })
+  })
+  await open(page, 'graph/aps/questions/populations')
+  const selected = page.locator('.question-map [aria-current]')
+  await expect(selected).toContainText('Open task')
+  await expect(page.locator('.graph-card > small')).toHaveText('Open task')
+  release()
+  await expect(selected).toContainText('Open question')
+  await expect(page.locator('.graph-card > small')).toHaveText('Open question')
+  await expect(selected).toBeFocused()
+  await page.locator('.graph-card a[href="#question/aps/populations"]').click()
+  await expect(page.locator('.task-card')).toHaveCount(0)
+})
+
 test('a screened follow-up is visible beside its parent until the task closes', async ({ page }) => {
   const task = screenedBranch()
   task.assignees = [{ login: 'someone' }]
@@ -1225,7 +1250,6 @@ test('definition proposals and agent prompts follow the selected branch', async 
 
 test('a late proposal updates an open draft and search without making a claim', async ({ page }) => {
   const data = await earlyTopic(page)
-  data.github.tasks = []
   await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
   const example = screenedBranch()
   const body = example.body
