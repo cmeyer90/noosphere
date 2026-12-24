@@ -838,6 +838,46 @@ textarea {
   margin-bottom: 36px;
   min-height: 28px;
   gap: 15px;
+  flex-wrap: wrap;
+}
+.reader-order {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.7rem, 2vw, 1.5rem);
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.reader-order a {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--green);
+  font-weight: 550;
+}
+.reader-order a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .reader-bar:has(.reader-order) {
+    gap: 8px;
+  }
+  .reader-order {
+    order: 1;
+    width: 100%;
+    font-size: 13px;
+    justify-content: space-between;
+    border-block: 1px solid var(--line);
+    padding-block: 3px;
+    gap: 6px;
+  }
+  .reader-order a {
+    min-height: 40px;
+  }
+  .reader-order > span {
+    text-align: center;
+  }
 }
 .reader-layout {
   display: grid;

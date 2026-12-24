@@ -205,6 +205,17 @@ export function catalog(data) {
       q.answer = entry ? entry.answer : q.lead?.claim
     }
     topic.roots = topic.path?.roots.map((id) => questions[id]) || topic.questions
+    // The path is already in reading order. Keep the original record order intact.
+    const sequence = topic.path
+      ? Object.keys(topic.path.questions)
+          .map((id) => questions[id])
+          .filter(Boolean)
+      : topic.questions
+    sequence.forEach((q, i) => {
+      q.step = i + 1
+      q.previous = sequence[i - 1]
+      q.next = sequence[i + 1]
+    })
     topic.anchor = findings[topic.intro?.finding]
     topic.neighbors = (topic.path?.related || []).map(neighbor)
   }
