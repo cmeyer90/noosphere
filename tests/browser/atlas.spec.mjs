@@ -580,6 +580,35 @@ test('outside PR links prompt an overlap check without reserving the issue', asy
     /Do not claim.*#730.*validated patch.*Avoid clinical advice/
   )
   await expect(page.locator('#prompt')).not.toHaveValue(/Outside text|submit|#731/)
+  await page.keyboard.press('Escape')
+  await page.goto('./#topic/aps')
+  await expect(page.locator('.gap-row a[href="#task/701"]')).toHaveText('Check for overlap')
+  await page.goto('./#graph/aps/questions/populations')
+  await expect(page.locator('.graph-card > small')).toHaveText('Check for overlap')
+  await page.goto('./#question/aps/populations')
+  await expect(page.locator('.lede')).toContainText('A pull request mentions')
+  await expect(page.locator('#research')).toContainText('1 linked PR')
+  await expect(page.locator('#research')).not.toContainText('in progress')
+  await page.locator('.lede a').click()
+  await expect(page.locator('.methods-note')).toContainText('automated')
+  await expect(page.getByText('PR #730')).toHaveAttribute('href', /pull\/730$/)
+})
+
+test('open questions put context and a checkable next step before the research request', async ({
+  page,
+}) => {
+  const data = await earlyTopic(page)
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  await open(page, 'question/aps/populations')
+  await expect(page.locator('.lede')).toContainText('about 45 minutes')
+  await expect(page.locator('.lede a')).toHaveAttribute('href', '#task/701')
+  await expect(page.locator('.context p')).toContainText('autoimmune')
+  await expect(page.locator('.context .next-question')).toHaveAttribute('href', '#question/aps/purpose')
+  await page.goto('./#question/aps/comparison')
+  await expect(page.locator('.lede')).toContainText('identify a source')
+  await expect(page.locator('.lede')).not.toContainText(data.topics.aps.summary)
+  await expect(page.locator('#research')).toContainText(data.fields.medicine.standard)
+  await expect(page.locator('#research a').first()).toHaveAttribute('href', /aps%2Fcomparison/)
 })
 
 test('agent briefs use a known topic ID, including when a reader changes focus', async ({ page }) => {
