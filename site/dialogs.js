@@ -532,41 +532,66 @@ export function search(db) {
     'lookup',
     `<div class="search-head">${icon('search', 21)}
     <label id="dialog-title" for="query" class="sr-only">Search the library</label>
-    <input id="query" placeholder="Search topics, questions, findings, sources…" type="search" autocomplete="off" aria-controls="results" autofocus>
+    <input id="query" placeholder="Search the library" type="text" inputmode="search" enterkeyhint="go" autocomplete="off" autocapitalize="none" autofocus
+      role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="search-options">
+    <button id="clear-query" class="quiet" aria-label="Clear search" hidden>Clear</button>
     ${closeButton}</div>
     <div class="search-meta" id="result-label" aria-live="polite"></div>
-    <div id="results"></div>
+    <div id="results">
+      <div id="search-options" role="listbox" aria-label="Search results" hidden></div>
+      <div id="search-empty" class="empty-state" hidden><p>Can’t find this subject?</p>${out(proposal, 'Propose a new area')}</div>
+    </div>
     <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Open</span><span><kbd>Esc</kbd> Close</span></div>`
   )
   const input = byId('query'),
-    results = byId('results')
+    results = byId('search-options'),
+    clear = byId('clear-query')
   let items = searchEntries(db)
-  let cursor = 0
+  let cursor = 0,
+    revision = 0
   function mark(index, scroll = false) {
-    const rows = results.querySelectorAll('.result')
+    const rows = results.children
     if (!rows.length) return
     cursor = (index + rows.length) % rows.length
-    rows.forEach((r, i) => r.classList.toggle('current', i === cursor))
-    if (scroll) rows[cursor].scrollIntoView({ block: 'nearest' })
+    const previous = results.querySelector('.current')
+    const next = rows[cursor]
+    if (previous !== next) {
+      previous?.classList.remove('current')
+      previous?.setAttribute('aria-selected', 'false')
+      next.classList.add('current')
+      next.setAttribute('aria-selected', 'true')
+      input.setAttribute('aria-activedescendant', next.id)
+    }
+    if (scroll) next.scrollIntoView({ block: 'nearest' })
   }
   function update() {
     const matches = matchesFor(db, items, input.value)
     byId('result-label').textContent = fold(input.value)
       ? matches.length + ' result' + (matches.length === 1 ? '' : 's')
       : 'Suggested topics'
-    results.innerHTML = matches.length
-      ? matches
-          .map(
-            (row) => `<a href="#${row.route}" class="result">
+    clear.hidden = !input.value
+    input.removeAttribute('aria-activedescendant')
+    results.hidden = !matches.length
+    input.setAttribute('aria-expanded', String(!results.hidden))
+    byId('search-empty').hidden = !results.hidden
+    revision++
+    results.innerHTML = matches
+      .map(
+        (row, index) => `<a href="#${row.route}" class="result" id="hit-${revision}-${index}"
+       role="option" aria-selected="false" tabindex="-1">
       ${fieldIcon(row.field, 18)}<span><b>${h(row.title)}</b><small>${h(row.description)}</small></span>
       <span class="result-type">${row.type}</span></a>`
-          )
-          .join('')
-      : `<div class="empty-state"><p>Can’t find this subject?</p>${out(proposal, 'Propose a new area')}</div>`
+      )
+      .join('')
     results.scrollTop = 0
     mark(0)
   }
   input.oninput = update
+  clear.onclick = () => {
+    input.value = ''
+    update()
+    input.focus()
+  }
   syncQueue = () => {
     const current = results.querySelector('.current')?.href
     items = searchEntries(db)
@@ -586,7 +611,11 @@ export function search(db) {
       mark(cursor + (e.key === 'ArrowDown' ? 1 : -1), true)
     }
   }
+  // Scrolling to a keyboard selection can move rows under a stationary pointer.
+  let pointer
   results.onpointermove = (e) => {
+    if (e.pointerType === 'touch' || (pointer?.x === e.clientX && pointer.y === e.clientY)) return
+    pointer = { x: e.clientX, y: e.clientY }
     const row = e.target.closest('.result')
     if (row) mark([...results.children].indexOf(row))
   }
