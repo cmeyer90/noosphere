@@ -1802,6 +1802,31 @@ textarea {
 .task-notes .text-link {
   margin-top: 14px;
 }
+.reading-leads {
+  margin: 30px 0 18px;
+}
+.reading-leads h2 {
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+.source-leads {
+  list-style: none;
+  padding: 0;
+}
+.source-leads li {
+  border-bottom: 1px solid var(--line);
+  padding-block: 18px;
+}
+.source-leads li > small {
+  display: block;
+  font-weight: 560;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.reading-leads .source-leads .source-card {
+  padding: 0;
+  border: 0;
+}
 .intro {
   padding: 15px 0 30px;
 }
