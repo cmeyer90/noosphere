@@ -7,29 +7,53 @@ const examples = [
 const number = (value) => value.toLocaleString('en-US')
 
 // A round dash every unit draws a row of dots without thousands of DOM nodes.
-function diagram(rows, double) {
+// Extend each line just past the final center to include its dash, even for one dot.
+const row = (x, y, length) => `M${x + 0.5} ${y + 0.5}h${length - 1 + 0.01}`
+
+function diagram(rows, method) {
+  const double = method === 'triangle-double'
+  const paired = method === 'triangle-pair' && rows > 1
   const width = rows + 1
-  const dots = Array.from({ length: rows }, (_, i) => `M.5 ${i + 0.5}h${i + 0.01}`).join('')
-  const alt = double
+  const count = paired ? Math.floor(rows / 2) : rows
+  const single = paired && rows % 2 === 1
+  let dots = Array.from({ length: count }, (_, i) => row(0, i, i + 1)).join('')
+  // The middle row sits below the pairs, with a line of space to show it stands alone.
+  if (single) dots += row(0, count + 1, count + 1)
+  const rings = paired ? Array.from({ length: count }, (_, i) => row(i + 1, i, rows - i)).join('') : dots
+  let alt = double
     ? `Two triangles form a rectangle ${rows} high and ${width} across.`
     : `A triangle with ${plural(rows, 'row')}, starting with one dot.`
-  const second = `<g transform="translate(${width} ${rows}) rotate(180)">
-    <path d="${dots}" stroke="#945412"/>
-    <path d="${dots}" stroke="var(--soft)" stroke-width=".38"/>
+  if (paired)
+    alt = `${plural(count, 'pair')} of rows${single ? ', with row ' + (count + 1) + ' on its own' : ''}.`
+  const transform = double ? `translate(${width} ${rows}) rotate(180)` : ''
+  const second = `<g transform="${transform}">
+    <path d="${rings}" stroke="#945412"/>
+    <path d="${rings}" stroke="var(--soft)" stroke-width=".38"/>
   </g>`
   // Allow two pixels per dot on the longest rows. Offset their centers from pixel boundaries.
   const size = Math.max(4, width)
-  const top = (rows - size) / 2 + (size >= 98 ? 0.25 : 0)
-  const left = top - (double ? 0 : 0.5)
+  const offset = size >= 98 ? 0.25 : 0
+  const top = (count + (single ? 2 : 0) - size) / 2 + offset
+  const left = (rows - size) / 2 + offset - (double || paired ? 0 : 0.5)
   return `<svg role="img" aria-label="${alt}" viewBox="${left} ${top} ${size + 1} ${size}"
     height="${Math.max(196, size * 2)}" fill="none" stroke-linecap="round" stroke-width=".68" stroke-dasharray="0 1">
     <path d="${dots}" stroke="var(--teal)"/>
-    ${double ? second : ''}
+    ${double || paired ? second : ''}
   </svg>`
 }
 
-function explain(rows, double) {
-  if (double) {
+function explain(rows, method) {
+  if (method === 'triangle-pair') {
+    if (rows === 1) return '<strong>1 = 1</strong>The only row has one dot and no partner.'
+    const pairs = Math.floor(rows / 2)
+    const width = rows + 1
+    const middle = rows % 2 ? pairs + 1 : 0
+    const total = number(pairs * width + middle)
+    return `<strong>1 + ${rows} = ${width}<br>${pairs} × ${width}${middle ? ' + ' + middle : ''} = ${total}</strong>
+      Pair the shortest row with the longest, then work inward.
+      ${middle ? `Row ${middle} has no partner. Add its ${middle} dots once.` : `Each pair has ${width} dots.`}`
+  }
+  if (method === 'triangle-double') {
     const area = rows * (rows + 1)
     return `<strong>${rows} × ${rows + 1} = ${number(area)}<br>${number(area)} ÷ 2 = ${number(area / 2)}</strong>
       Turn a copy upside down to complete a rectangle. The original triangle holds half the dots.`
@@ -58,10 +82,11 @@ export function mountTriangle({ topic, question, record, unmapped }) {
       <h2 id="triangle-title">Count the dots</h2>
       <div class="mode-tabs" role="group" aria-label="Counting method">
         <button id="triangle-add">Add rows</button>
+        <button id="triangle-pair">Pair rows</button>
         <button id="triangle-double">Double up</button>
       </div>
       <label for="triangle-rows">Rows <b aria-hidden="true"></b></label>
-      <input id="triangle-rows" type="range" min="1" max="100" value="${example?.rows || 3}">
+      <input id="triangle-rows" type="range" min="1" max="101" value="${example?.rows || 3}">
       <p role="status" aria-atomic="true"></p>
     </div>
     <footer>Published findings
@@ -72,11 +97,10 @@ export function mountTriangle({ topic, question, record, unmapped }) {
   let method = buttons[0]
   function draw() {
     const rows = input.valueAsNumber
-    const double = method.id === 'triangle-double'
     buttons.forEach((button) => button.setAttribute('aria-pressed', button === method))
     box.querySelector('b').textContent = rows
-    box.querySelector('.triangle-plot').innerHTML = diagram(rows, double)
-    box.querySelector('p').innerHTML = explain(rows, double)
+    box.querySelector('.triangle-plot').innerHTML = diagram(rows, method.id)
+    box.querySelector('p').innerHTML = explain(rows, method.id)
   }
   input.oninput = draw
   buttons.forEach((button) => {

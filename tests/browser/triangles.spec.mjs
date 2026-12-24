@@ -57,3 +57,68 @@ test('the large example fits on a narrow screen and exposes its controls', async
   )
   expect(issues).toEqual([])
 })
+
+test('pairing covers even, odd and single row counts without changing the finding', async ({ page }) => {
+  await page.goto('./#finding/hundred-row-pairing')
+  const box = page.locator('.triangles')
+  const rows = box.getByRole('slider')
+  const proof = box.getByRole('status')
+  await box.getByRole('button', { name: 'Pair rows' }).click()
+  await expect(proof).toContainText('50 × 101 = 5,050')
+  await rows.press('ArrowRight')
+  await expect(proof).toContainText('50 × 102 + 51 = 5,151')
+  await expect(box.getByRole('img')).toHaveAccessibleName(/50 pairs of rows, with row 51 on its own/)
+  await expect(page.locator('.lede')).toContainText('5,050')
+  await rows.press('Home')
+  await expect(proof).toContainText('1 = 1')
+  await expect(proof).toContainText('no partner')
+})
+
+test('open and contested questions keep their status without an illustration', async ({ page }) => {
+  const data = await (await page.request.get('./atlas.json')).json()
+  data.knowledge['triangular-numbers/ten'] = {
+    status: 'contested',
+    lead: null,
+    answer: null,
+    findings: ['ten-rows'],
+  }
+  data.knowledge['triangular-numbers/hundred'] = {
+    status: 'open',
+    lead: null,
+    answer: null,
+    findings: [],
+  }
+  delete data.findings['hundred-row-pairing']
+  await page.route('**/atlas.json', (route) => route.fulfill({ json: data }))
+  await page.goto('./#finding/ten-rows')
+  await expect(page.locator('.response-warning')).toContainText('contested')
+  await expect(page.locator('.triangles')).toHaveCount(0)
+  await page.goto('./#question/triangular-numbers/hundred')
+  await expect(page.locator('.lede')).toContainText('This question is open.')
+  await expect(page.locator('.triangles')).toHaveCount(0)
+  await page.goto('./#topic/triangular-numbers')
+  await expect(page.locator('.question-tree')).toBeVisible()
+  await expect(page.locator('.triangles')).toHaveCount(0)
+})
+
+test('each method agrees with direct addition across the whole slider', async ({ page }) => {
+  await page.goto('./#topic/triangular-numbers')
+  const box = page.locator('.triangles')
+  const totals = await box.evaluate((el) => {
+    const input = el.querySelector('input')
+    return Array.from(el.querySelectorAll('.mode-tabs button'), (method) => {
+      method.click()
+      return Array.from({ length: 101 }, (_, i) => {
+        input.value = i + 1
+        input.dispatchEvent(new Event('input'))
+        return el.querySelector('strong').textContent.split(' = ').at(-1)
+      })
+    })
+  })
+  let sum = 0
+  const expected = Array.from({ length: 101 }, (_, i) => {
+    sum += i + 1
+    return sum.toLocaleString('en-US')
+  })
+  expect(totals).toEqual([expected, expected, expected])
+})
