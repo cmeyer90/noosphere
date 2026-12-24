@@ -156,7 +156,7 @@ def finding(record, lead):
     key = slug(record["id"])
     link = record.get("permalink")
     history = record["provenance"] or {}
-    raw = f'<a href="{h(link)}">Finding on GitHub</a>' if link else h(key)
+    raw = f'<a href="{h(link)}">Finding on GitHub</a>' if link else "Finding"
     raw += " · " + approvals(history)
     if guide:
         url = record.get("guide_permalink")
@@ -167,6 +167,7 @@ def finding(record, lead):
     return f"""{note}
 <section id="finding-{key}">
 <h3>Finding · {h(record["kind"])}</h3>
+<div class="meta">Finding ID · <code>{h(key)}</code></div>
 <p>{h(record["claim"])}</p>
 <p><strong>Method</strong> · {h(record["method"])}</p>
 <p><strong>Limits</strong> · {h(record["limits"])}</p>
@@ -227,6 +228,7 @@ def question(q, index, rows, titles):
 <article id="{key}" class="question">
 <a class="label" href="#{key}">Question {index}</a> · {status}
 <h2>{h(q["question"])}</h2>
+<div class="meta">Question ID · <code>{key}</code></div>
 <div class="meta">{back}</div>
 {answer}{evidence}
 {forward}

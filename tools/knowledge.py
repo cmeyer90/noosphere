@@ -99,6 +99,8 @@ def export(data):
                     "field": data["fields"][topic["field"]]["title"],
                     "topic": topic["title"],
                     "question": q["text"],
+                    "check": q.get("check"),
+                    "html": PAGES + "topics/" + topic["id"] + "/#" + q["id"],
                     **entry,
                     "findings": records,
                 }
@@ -137,10 +139,18 @@ def write_topics(site, data, answers):
         "license": f"https://github.com/{REPO}#reuse",
     }
 
-    def write(file, value):
-        file.write_text(
-            json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
-        )
+    def write(file, value, collection):
+        # Keep a valid JSON object while allowing line-oriented tools to retrieve
+        # a single topic or question together with its identifiers and links.
+        def compact(item):
+            return json.dumps(item, ensure_ascii=False, separators=(",", ":"))
+
+        pieces = [
+            compact(key) + ":" + compact(item) for key, item in value.items() if key != collection
+        ]
+        rows = ",\n".join(map(compact, value[collection]))
+        pieces.append(compact(collection) + ":[\n" + rows + "\n]")
+        file.write_text("{\n" + ",\n".join(pieces) + "\n}\n", encoding="utf-8")
 
     def link(key):
         return PAGES + "topics/" + slug(key) + ".json"
@@ -155,7 +165,6 @@ def write_topics(site, data, answers):
         path = answers["paths"][key]
         field = data["fields"][topic["field"]]
         order = path["questions"]
-        prompts = {q["id"]: q for q in topic["questions"]}
         questions = []
         addresses = set()
         for qid, node in order.items():
@@ -164,7 +173,6 @@ def write_topics(site, data, answers):
                 {
                     **row,
                     **node,
-                    "check": prompts[qid].get("check"),
                     "related": neighbors(node),
                     "url": PAGES + "#question/" + qid,
                 }
@@ -206,7 +214,7 @@ def write_topics(site, data, answers):
             "related": neighbors(path),
             "reading_copies": {url: copies[url] for url in sorted(addresses) if url in copies},
         }
-        write(folder / (slug(key) + ".json"), packet)
+        write(folder / (slug(key) + ".json"), packet, "questions")
         packets.append(packet)
     pages.directory(site, packets)
     write(
@@ -218,4 +226,5 @@ def write_topics(site, data, answers):
             "topics": index,
             "answers": PAGES + "answers.json",
         },
+        "topics",
     )
