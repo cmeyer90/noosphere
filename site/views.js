@@ -124,10 +124,10 @@ export function taskDetail(task) {
     }
     ${task.origin ? out(repo + '/issues/' + task.origin, 'Original proposal #' + task.origin, 'text-link small') : ''}
     <div class="task-notes">
-      <h4>Assignment</h4><p>${h(task.body || 'Read the full assignment on GitHub.')}</p>
-      ${task.done ? `<h4>Done when</h4><p>${h(task.done)}</p>` : ''}
-      ${sources.length ? `<h4>Starting evidence</h4>${sources.slice(0, 4).map(sourceCard).join('')}` : ''}
-      ${task.reserved ? '<p>This task is already in progress.</p>' : '<h4>Before you start</h4><p>Check the latest comments and linked pull requests. Claim one task at a time.</p>'}
+      <h2>Assignment</h2><p>${h(task.body || 'Read the full assignment on GitHub.')}</p>
+      ${task.done ? `<h2>Done when</h2><p>${h(task.done)}</p>` : ''}
+      ${sources.length ? `<h2>Starting evidence</h2>${sources.slice(0, 4).map(sourceCard).join('')}` : ''}
+      ${task.reserved ? '<p>This task is already in progress.</p>' : '<h2>Before you start</h2><p>Check the latest comments and linked pull requests. Claim one task at a time.</p>'}
       ${out(task.url, 'Open issue #' + task.number + ' on GitHub')}
     </div>`
 }
