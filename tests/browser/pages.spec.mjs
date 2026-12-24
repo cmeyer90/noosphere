@@ -57,3 +57,16 @@ test('a question link from JSON opens at the copyable identifiers without script
   await expect(article.locator('#finding-ten-rows code').first()).toHaveText('ten-rows')
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBeTruthy()
 })
+
+test('follow a worked proof to its source and distinguish the next question', async ({ page }) => {
+  await page.goto('./topics/triangular-numbers/')
+  const question = page.locator('[id="triangular-numbers/ten"]')
+  await expect(question.getByRole('heading', { name: 'A proof you can draw' })).toBeVisible()
+  await question.getByRole('link', { name: 'Source 1', exact: true }).click()
+  await expect(page.locator('li:target')).toContainText('Equations (1) and (2)')
+  await expect(page.locator('li:target')).toBeInViewport()
+  await expect(question).toContainText('Sum of the integers from 1 through 10 = 55')
+  const more = page.locator('#finding-hundred-row-pairing')
+  await expect(more).toContainText('Suggested follow-up')
+  await expect(more).toContainText('101 rows')
+})

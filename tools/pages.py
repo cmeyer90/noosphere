@@ -2,7 +2,7 @@
 
 from html import escape as h
 
-from .records import reference, slug
+from .records import calculation, reference, slug
 
 
 def document(title, summary, body, *, packet=None):
@@ -106,11 +106,13 @@ def citation(source):
     )
 
 
-def sources(label, items):
+def sources(key, label, items, start=1):
     if not items:
         return ""
-    rows = "".join(f"<li>{citation(s)}</li>" for s in items)
-    return f"<h4>{label}</h4><ol>{rows}</ol>"
+    rows = "".join(
+        f'<li id="source-{key}-{i}">{citation(s)}</li>' for i, s in enumerate(items, start)
+    )
+    return f'<h4>{label}</h4><ol start="{start}">{rows}</ol>'
 
 
 def approvals(history):
@@ -144,16 +146,48 @@ def glossary(guide):
     return f"<details><summary>Key terms</summary><dl>{rows}</dl></details>"
 
 
+def guide_sections(key, guide):
+    sections = []
+    for row in guide.get("sections", []):
+        refs = " · ".join(f'<a href="#source-{key}-{i}">Source {i}</a>' for i in row["cite"])
+        sections.append(
+            f'<h3>{h(row["heading"])}</h3><p>{h(row["text"])}</p><div class="meta">{refs}</div>'
+        )
+    return "".join(sections)
+
+
+def details(record):
+    def link(key):
+        return f'<a href="#finding-{slug(key)}">{h(key)}</a>'
+
+    notes = []
+    if prior := record.get("responds_to"):
+        notes.append(f"<p>Responds to {link(prior)}</p>")
+    if resolved := record.get("resolves"):
+        refs = ", ".join(map(link, resolved))
+        notes.append(f"<p>This verification addresses these findings · {refs}</p>")
+    if check := record.get("check"):
+        result = calculation(check)
+        if result is None:
+            result = f"Sum of the integers from {check['start']} through {check['end']} = {check['result']:,}"
+        notes.append(f'<p class="standard"><strong>Calculation checked</strong> · {h(result)}</p>')
+    if follow := record.get("follow_up"):
+        notes.append(f"<p><strong>Suggested follow-up</strong> · {h(follow)}</p>")
+    return "".join(notes)
+
+
 def finding(record, lead):
     guide = record["guide"] or {}
+    key = slug(record["id"])
+    label = "Current answer" if key == lead else "Finding"
     note = ""
-    if record["id"] == lead and guide:
+    if key == lead and guide:
         note = f"""
 {glossary(guide)}
 <p>{h(guide["background"])}</p>
 <p><strong>Why it matters</strong> · {h(guide["why"])}</p>
-<p><strong>What to check</strong> · {h(guide["evidence"])}</p>"""
-    key = slug(record["id"])
+<p><strong>What to check</strong> · {h(guide["evidence"])}</p>
+{guide_sections(key, guide)}"""
     link = record.get("permalink")
     history = record["provenance"] or {}
     raw = f'<a href="{h(link)}">Finding on GitHub</a>' if link else "Finding"
@@ -166,13 +200,14 @@ def finding(record, lead):
         raw += " · " + approvals(history.get("guide", history))
     return f"""{note}
 <section id="finding-{key}">
-<h3>Finding · {h(record["kind"])}</h3>
+<h3>{label} · {h(record["kind"])}</h3>
 <div class="meta">Finding ID · <code>{h(key)}</code></div>
 <p>{h(record["claim"])}</p>
 <p><strong>Method</strong> · {h(record["method"])}</p>
 <p><strong>Limits</strong> · {h(record["limits"])}</p>
-{sources("Finding sources", record["sources"])}
-{sources("Reader guide sources", guide.get("sources"))}
+{details(record)}
+{sources(key, "Finding sources", record["sources"])}
+{sources(key, "Reader guide sources", guide.get("sources"), len(record["sources"]) + 1)}
 <div class="meta">{raw}</div>
 </section>"""
 
