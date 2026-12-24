@@ -2772,7 +2772,7 @@ dialog::backdrop {
   text-decoration: none;
 }
 .field-caption text {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 670;
 }
 .field-caption:hover text {
@@ -2791,7 +2791,7 @@ dialog::backdrop {
 }
 .node text {
   font-weight: 550;
-  font-size: 14px;
+  font-size: 16px;
   fill: var(--ink);
 }
 .node.active text {
@@ -2950,9 +2950,6 @@ dialog::backdrop {
   }
   .graph-frame:not(.in-path):has(+ .graph-card:not([hidden])) {
     height: clamp(184px, 55px + var(--local-height) * 0.9, 420px);
-  }
-  .graph-frame:has(+ .graph-card:not([hidden])) .node text {
-    font-size: 16px;
   }
   .graph-card {
     width: 100%;
