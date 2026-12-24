@@ -70,3 +70,19 @@ test('follow a worked proof to its source and distinguish the next question', as
   await expect(more).toContainText('Suggested follow-up')
   await expect(more).toContainText('101 rows')
 })
+
+test('a reader without scripts can check the queue from a question with no findings', async ({ page }) => {
+  const catalog = await (await page.request.get('./answers.json')).json()
+  const row = catalog.questions.find((q) => q.status === 'open')
+  if (!row) return
+  await page.goto('./' + row.html.split('/noosphere/')[1])
+  const article = page.locator('article:target')
+  await expect(article).toContainText('Before starting work')
+  for (const path of ['issues', 'pulls']) {
+    const link = article.locator('a[href*="/noosphere/' + path + '?"]')
+    const url = new URL(await link.getAttribute('href'))
+    expect(url.searchParams.get('q')).toContain('"' + row.id + '"')
+    expect(url.searchParams.get('q')).toContain('is:open')
+  }
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBeTruthy()
+})

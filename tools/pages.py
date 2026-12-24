@@ -1,6 +1,7 @@
 """Small, script-free reading pages built from the public topic packets."""
 
 from html import escape as h
+from urllib.parse import urlencode
 
 from .records import calculation, reference, slug
 
@@ -238,6 +239,35 @@ def connections(edges, titles, level):
     return f'<h{level}>Related problems</h{level}><ul class="near">{"".join(items)}</ul>'
 
 
+def investigate(q):
+    def search(kind, path, title):
+        query = urlencode({"q": f'is:{kind} is:open "{q["id"]}"'})
+        return f'<a href="https://github.com/cmeyer90/noosphere/{path}?{h(query)}">{title}</a>'
+
+    leads = []
+    for entry in q["reading_leads"]:
+        origin = entry["from"]
+        back = (
+            "From the introduction"
+            if origin == "introduction"
+            else f'From <a href="#{h(origin)}">{h(origin)}</a>'
+        )
+        leads.append(f'<li><div class="meta">{back}</div>{citation(entry["source"])}</li>')
+    sections = ""
+    if leads:
+        sections = f"""
+<h3>Where to look</h3>
+<p>These are starting points. Check how each passage bears on this question.</p>
+<ul>{"".join(leads)}</ul>"""
+    return f"""
+<p>No finding has been published for this question yet.</p>
+{sections}
+<h3>Before starting work</h3>
+<p>This page shows published records. Search for the question ID in
+{search("issue", "issues", "open issues")} and {search("pr", "pulls", "open pull requests")}.
+Check comments and linked work on the issue too. Some contributions mention only the issue number.</p>"""
+
+
 def question(q, index, rows, titles):
     status = STATUS[q["status"]]
     parent = q["builds_on"]
@@ -248,7 +278,7 @@ def question(q, index, rows, titles):
     if q["answer"]:
         answer = f'<p class="lead">{h(q["answer"])}</p>'
     elif not q["findings"]:
-        answer = "<p>No finding has been published for this question yet.</p>"
+        answer = investigate(q)
     else:
         answer = "<p>There is no single answer. Compare the records below.</p>"
     evidence = "".join(finding(f, q["lead"]) for f in q["findings"])

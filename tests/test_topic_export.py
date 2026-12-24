@@ -188,6 +188,24 @@ class TopicExport(unittest.TestCase):
         self.assertIn('Responds to <a href="#finding-aps-criteria-purpose">', page)
         self.assertIn('id="finding-response"', page)
         self.assertIn('id="finding-aps-criteria-purpose"', page)
+        self.assertFalse(second["reading_leads"])
+        self.assertFalse(packet["questions"][-1]["reading_leads"])
+
+    def test_open_questions_offer_a_live_search_and_labeled_reading_leads(self):
+        self.build()
+        packet = self.read("topics/aps")
+        root, child = packet["questions"][:2]
+        self.assertFalse(root["reading_leads"])
+        self.assertIsNone(child["answer"])
+        lead = child["reading_leads"][0]
+        self.assertEqual(lead["from"], root["id"])
+        self.assertEqual(lead["finding"], root["lead"])
+        self.assertEqual(lead["source"], root["findings"][0]["sources"][0])
+        page = (self.site / "topics/aps/index.html").read_text(encoding="utf-8")
+        self.assertIn("Where to look", page)
+        self.assertIn('From <a href="#aps/purpose">', page)
+        for kind, path in (("issue", "issues"), ("pr", "pulls")):
+            self.assertIn(f"/{path}?q=is%3A{kind}+is%3Aopen+%22aps%2Fpopulations%22", page)
 
     def test_lead_and_resolution_are_separate_from_original_work(self):
         records = self.data["findings"]
