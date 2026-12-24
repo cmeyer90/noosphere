@@ -91,6 +91,8 @@ In [answers.json](https://cmeyer90.github.io/noosphere/answers.json), read `path
 
 The [reading order for older questions](../tools/branches.json) is separate from the permanent records. A new question without a parent starts a separate branch. Use `topic/definition` for the question that defines the subject itself. Leave **Builds on** blank for this question. Readers see it first even when the question was added later. The agent brief follows each branch in the same order as the topic page. Run `python3 atlas.py validate` to check every branch.
 
+When a link names a topic only, its suggested question can come from a matching [editorial suggestion](../tools/suggestions.json), a guide linking back or the first question in reading order. The `suggestion` values are `editorial`, `reciprocal` and `first`, respectively. A key such as `topic/light-fronts` can narrow a link in that topic record. A finding ID can narrow a link in its guide. These suggestions neither create new links nor override a question explicitly named by a guide.
+
 ### Agent brief
 
 An exact `topic/question` lookup matches only that ID. For example, `python3 -m tools.brief aps/definition --offline` returns the APS introduction, field and starting questions even before a dedicated definition is mapped. In `topics.aps.definition`, `unmapped` means only that the ID is absent. Search the full topic for comparable questions with other names. Online, `definition.issues` lists matching open issue numbers as hints, including proposals awaiting screening. Inspect them before starting work.

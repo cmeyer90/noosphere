@@ -31,6 +31,26 @@ test('follow a whole topic in the exported order, independent of answer status',
   await expect(page).toHaveURL(/#topic\/aps$/)
 })
 
+test('the reason for a topic connection leads to the specific problem it describes', async ({
+  page,
+}) => {
+  const data = await (await page.request.get('./atlas.json')).json()
+  const source = data.paths['light-fronts']
+  const edge = source.related.find((e) => e.topic === 'gravitational-waves')
+  await page.goto('./#topic/light-fronts')
+  const neighbor = page.locator('.neighbor').filter({ hasText: edge.reason })
+  await expect(neighbor.locator('a[href^="#question/"]')).toHaveAttribute(
+    'href',
+    '#question/' + edge.question
+  )
+  if (edge.suggestion === 'editorial') await expect(neighbor).toContainText('Chosen for this connection')
+  await neighbor.locator('a[href^="#question/"]').click()
+  await expect(page).toHaveURL(new RegExp('#question/' + edge.question + '$'))
+  await expect(page.locator('h1')).toHaveText(
+    data.topics[edge.topic].questions.find((q) => q.id === edge.question).text
+  )
+})
+
 test('a branch ending on a phone leads into the next root when one exists', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 660 })
   const data = await (await page.request.get('./atlas.json')).json()

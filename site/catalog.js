@@ -181,12 +181,21 @@ export function catalog(data) {
     q.field.findings.push(item)
   }
   function neighbor(edge) {
+    const basis = {
+      editorial: 'Chosen for this connection',
+      reciprocal: 'Its guide links back',
+      first: 'First in reading order',
+    }[edge.suggestion]
     return {
       topic: topics[edge.topic],
       question: questions[edge.question],
       reason: edge.reason,
       finding: edge.finding,
-      label: edge.incoming ? 'Links here from' : edge.direct ? 'Linked question' : 'Suggested question',
+      label: edge.incoming
+        ? 'Links here from'
+        : edge.direct
+          ? 'Linked question'
+          : 'Suggested question' + (basis ? ' · ' + basis : ''),
     }
   }
   for (const topic of values(topics)) {

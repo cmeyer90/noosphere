@@ -184,6 +184,14 @@ def connections(edges, titles, level):
         label = "Suggested question"
         if edge.get("direct"):
             label = "Links here" if edge.get("incoming") else "Named in the guide"
+        else:
+            basis = {
+                "editorial": "Chosen for this connection",
+                "reciprocal": "Its guide links back",
+                "first": "First in reading order",
+            }
+            if hint := basis.get(edge.get("suggestion")):
+                label += " · " + hint
         items.append(f"""
 <li><a href="../{topic}/">{h(edge["title"])}</a>
 <p>{h(edge["reason"])}</p>

@@ -101,12 +101,17 @@ def outlines(data, knowledge, read=local_file):
     # A suggestion can narrow an existing link. It cannot create a new one
     # or displace a destination named by the guide.
     suggestions = parse(read("tools/suggestions.json"))
-    for fid, choices in suggestions.items():
-        require(fid in data["findings"] and type(choices) is dict, "invalid reading suggestion")
+    for origin, choices in suggestions.items():
+        known = (
+            origin.removeprefix("topic/") in topics
+            if origin.startswith("topic/")
+            else origin in data["findings"]
+        )
+        require(known and type(choices) is dict, "invalid reading suggestion")
         for target, qid in choices.items():
             require(
                 target in result and type(qid) is str and qid in result[target]["questions"],
-                f"invalid destination for {fid}",
+                f"invalid destination for {origin}",
             )
 
     # Keep the original explanation on each edge, even when two guides link
@@ -127,11 +132,11 @@ def outlines(data, knowledge, read=local_file):
                 if "question" in link:
                     backlinks.append((link["topic"], link["question"], reverse))
 
-    def destination(key, link, fid=None):
+    def destination(key, link, origin=None):
         if "question" in link:
             return dict(link, direct=True)
         target = link["topic"]
-        if qid := suggestions.get(fid, {}).get(target):
+        if qid := suggestions.get(origin, {}).get(target):
             return dict(link, question=qid, suggestion="editorial")
         reciprocal = incoming[key].get(target)
         question = reciprocal["question"] if reciprocal else result[target]["roots"][0]
@@ -149,7 +154,7 @@ def outlines(data, knowledge, read=local_file):
         for target, edge in incoming[key].items():
             edges[key].setdefault(target, dict(edge, suggestion="reciprocal"))
         for link in topics[key]["links"]:
-            edges[key].setdefault(link["topic"], destination(key, link))
+            edges[key].setdefault(link["topic"], destination(key, link, "topic/" + key))
     for key, topic in topics.items():
         for link in topic["links"]:
             back = dict(topic=key, reason=link["reason"])

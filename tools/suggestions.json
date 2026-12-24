@@ -8,6 +8,12 @@
   "satellite-sea-level": {
     "ice-cores": "ice-cores/age"
   },
+  "topic/light-fronts": {
+    "gravitational-waves": "gravitational-waves/arrival"
+  },
+  "topic/poincare-light": {
+    "spectroscopy": "spectroscopy/sodium"
+  },
   "transit-light-curve": {
     "gravitational-waves": "gravitational-waves/strain"
   },
