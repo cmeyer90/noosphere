@@ -102,13 +102,17 @@ function publication(f) {
   const guideUnconfirmed =
     guide &&
     !guide.local &&
+    !guide.review_lookup &&
     !guide.reviews.some((r) => r.reviewers?.length || (r.approved_by_ai && r.automation))
   if (f.history.local) labels.push('Local finding')
+  else if (f.history.review_lookup) labels.push('This copy has incomplete review information')
   else if (!f.reviewed && !f.aiReviewed)
     labels.push(
       'No independent approval recorded for this finding' + (guideUnconfirmed ? ' or its guide' : '')
     )
   if (guide?.local) labels.push('Local reader guide')
+  else if (guide?.review_lookup && !f.history.review_lookup)
+    labels.push('Guide review history unavailable')
   else if (guideUnconfirmed && (f.reviewed || f.aiReviewed || f.history.local))
     labels.push('No independent approval recorded for the guide revision')
   return `<div class="publication">
@@ -137,13 +141,15 @@ function record(f) {
   const run = f.history.reviews.find((item) => item.automation)?.automation
   const receipt = f.history.local
     ? 'Local copy. Previous approvals do not cover this change.'
-    : f.reviewed
-      ? out(repo + '/pull/' + f.reviewed.pr, 'Reviewed in PR #' + f.reviewed.pr)
-      : f.aiReviewed
-        ? 'No human approval recorded.'
-        : f.issue
-          ? 'No confirmed approval on this revision.'
-          : 'Part of the initial collection. No independent approval recorded.'
+    : f.history.review_lookup
+      ? 'This copy lacks a complete review history. Check the original record on GitHub.'
+      : f.reviewed
+        ? out(repo + '/pull/' + f.reviewed.pr, 'Reviewed in PR #' + f.reviewed.pr)
+        : f.aiReviewed
+          ? 'No human approval recorded.'
+          : f.issue
+            ? 'No confirmed approval on this revision.'
+            : 'Part of the initial collection. No independent approval recorded.'
   const bot = f.aiReviewed
     ? out(repo + '/pull/' + f.aiReviewed.pr, 'AI approved in PR #' + f.aiReviewed.pr)
     : ''
@@ -168,7 +174,9 @@ function record(f) {
     .join(' · ')
   const guideLink = guide?.local
     ? 'Local reader guide. Prior approval does not cover these changes.'
-    : guideReview || 'No independent approval recorded for this guide revision.'
+    : guide?.review_lookup
+      ? 'Guide review history unavailable in this copy.'
+      : guideReview || 'No independent approval recorded for this guide revision.'
   return `<details class="record" id="record-${f.id}">
   <summary>${icon('document', 18)}Research record<span>${h(f.kind)}</span>${icon('down', 17)}</summary>
   <dl><dt>Finding</dt><dd class="claim">${h(f.claim)}</dd>
@@ -180,7 +188,7 @@ function record(f) {
   ${file('findings', 'Original finding', f.history)}
   ${f.guide ? file('guides', 'Reader guide', guide || f.history) : ''}
   ${f.issue ? out(repo + '/issues/' + f.issue, 'Task #' + f.issue) : ''}
-  ${f.history.sha ? out(repo + '/commit/' + f.history.sha, 'Publication commit') : ''}</div></details>
+  ${f.history.sha ? out(repo + '/commit/' + f.history.sha, f.history.review_lookup === 'shallow' ? 'Snapshot commit' : 'Publication commit') : ''}</div></details>
   <div class="more-links recheck">${out(verification, 'Recheck this finding')}${out(dispute, 'Challenge finding')}</div>`
 }
 function calculation(c) {
