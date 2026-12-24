@@ -186,14 +186,34 @@ function details(t) {
   <h3>${plural(t.related.length, 'connection')}</h3>
   ${t.related.map((link) => `<a href="#graph/${link.topic.id}" class="graph-related">${fieldIcon(link.topic.field, 17)}<span><b>${h(link.topic.title)} ${icon('arrow', 14)}</b>${h(link.reason)}</span></a>`).join('')}`
 }
+const byTitle = (a, b) => a.title.localeCompare(b.title)
+function topicIndex(db) {
+  return values(db.fields)
+    .sort(byTitle)
+    .map((field) => {
+      const rows = field.topics
+        .slice()
+        .sort(byTitle)
+        .map(
+          (t) =>
+            `<a href="#graph/${t.id}"><span>${h(t.title)}<small>${plural(t.related.length, 'connection')}</small></span>${icon('arrow', 16)}</a>`
+        )
+      return `<details><summary>${fieldIcon(field)}<b>${h(field.title)}</b><small>${plural(rows.length, 'topic')}</small>${icon('down', 16)}</summary>
+        ${rows.join('')}</details>`
+    })
+    .join('')
+}
 export function createGraph(container, db) {
-  const topics = values(db.topics).sort((a, b) => a.title.localeCompare(b.title))
+  const topics = values(db.topics).sort(byTitle)
+  const totals = `${plural(topics.length, 'topic')} · ${plural(db.links.length, 'connection')}`
   container.innerHTML = `<div class="graph-page">
  <div class="graph-head"><div><h1>Topic graph</h1>
- <p>${plural(topics.length, 'topic')} · ${plural(db.links.length, 'connection')} · Select a topic to see how it relates to others.</p>
+ <p></p>
  <div class="map-intro"></div></div>
  <div class="graph-filters">${dropdown('jump-topic', 'Find a topic', [['', 'All topics'], ...topics.map((t) => [t.id, t.title])])}
+ <button class="secondary" id="graph-mode"></button>
  <a href="#library/topics" class="secondary">${icon('list', 17)}Topic list</a></div></div>
+ <nav class="graph-index" aria-label="Topics by field" hidden></nav>
  <div class="graph-body">
  <div class="graph-frame">
   <nav class="question-map" aria-label="Questions in reading order" hidden></nav>
@@ -213,8 +233,39 @@ export function createGraph(container, db) {
   const heading = $('.graph-head h1')
   const caption = $('.graph-head p')
   const intro = $('.map-intro')
-  const overview = caption.textContent
-  let graph, focus, fit, width, height, fitView, scale
+  const compact = matchMedia('(max-width: 800px)')
+  const mode = $('#graph-mode')
+  const index = $('.graph-index')
+  let graph, focus, fit, width, height, fitView, scale, listing
+  function chooseView() {
+    const browse = !focus && (listing ?? compact.matches)
+    if (browse && !index.childElementCount) index.innerHTML = topicIndex(db)
+    index.hidden = !browse
+    $('.graph-body').hidden = browse
+    $('.graph-filters a').hidden = !focus
+    mode.hidden = !!focus
+    mode.setAttribute('aria-label', browse ? 'Show network' : 'Browse by field')
+    mode.innerHTML = browse ? icon('graph', 17) + 'Network' : icon('list', 17) + 'By field'
+    caption.textContent = !map.hidden
+      ? 'Follow a branch to read a question or return to the topic.'
+      : totals +
+        (browse
+          ? ' · Choose a field, then a topic to explore its connections.'
+          : ' · Select a topic to see how it relates to others.')
+  }
+  mode.onclick = () => {
+    listing = index.hidden
+    chooseView()
+    if (index.hidden) draw()
+  }
+  function resizeOverview() {
+    if (focus || listing != null) return
+    const current = index.contains(document.activeElement) ? document.activeElement : activeLink()
+    chooseView()
+    if (index.hidden) draw()
+    if (current) focusLink(current.getAttribute('href'))
+  }
+  compact.addEventListener('change', resizeOverview)
   const camera = zoom()
     .scaleExtent([0.16, 5])
     .on('zoom', (e) => {
@@ -248,7 +299,9 @@ export function createGraph(container, db) {
     if (event.target.matches(':focus-visible')) reveal()
   })
   function focusLink(href) {
-    const link = [...svg.node().querySelectorAll('a')].find((node) => node.getAttribute('href') === href)
+    const root = index.hidden ? svg.node() : index
+    const link = [...root.querySelectorAll('a')].find((node) => node.getAttribute('href') === href)
+    if (link && !index.hidden) link.closest('details').open = true
     const target = link || $('#jump-topic')
     target.focus()
   }
@@ -272,7 +325,7 @@ export function createGraph(container, db) {
     highlight(focus)
   }
   function draw() {
-    if (!map.hidden) return
+    if (!map.hidden || !index.hidden) return
     const previous = activeLink()?.getAttribute('href')
     width = frame.clientWidth
     height = frame.clientHeight
@@ -373,7 +426,7 @@ export function createGraph(container, db) {
   return {
     show(t, branch = null) {
       const previous = focus
-      const exploring = !!graph && previous !== t
+      const exploring = (!!graph || !index.hidden) && previous !== t
       focus = t
       $('#jump-topic').value = t?.id || ''
       card.hidden = !t
@@ -384,9 +437,7 @@ export function createGraph(container, db) {
       card.setAttribute('aria-live', map.hidden ? 'off' : 'polite')
       frame.classList.toggle('in-path', !map.hidden)
       heading.textContent = map.hidden ? 'Topic graph' : 'Question map'
-      caption.textContent = map.hidden
-        ? overview
-        : 'Follow a branch to read a question or return to the topic.'
+      chooseView()
       intro.replaceChildren()
       if (!map.hidden) {
         const next = questionMap(t, branch)
@@ -443,6 +494,7 @@ export function createGraph(container, db) {
       }
     },
     key(e) {
+      if (!index.hidden) return
       if (!map.hidden) {
         if (e.key === 'Escape') location.hash = 'graph/' + focus.id
         return
@@ -456,6 +508,7 @@ export function createGraph(container, db) {
       if (cmd) change(cmd)
     },
     destroy() {
+      compact.removeEventListener('change', resizeOverview)
       observer.disconnect()
       svg.on('.zoom', null)
     },
