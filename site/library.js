@@ -102,7 +102,9 @@ export function reviewLabel(q) {
     )
   if (q.lead?.aiReviewed)
     return out(q.lead.aiReviewed.automation, icon('check', 15) + 'AI reviewed', 'reviewed', '')
-  const checked = q.findings.some((f) => f.kind === 'verification' && f.reviewed)
+  const checked = q.findings.some(
+    (f) => f.kind === 'verification' && f.responds_to === q.lead?.id && f.reviewed
+  )
   const label = checked
     ? 'Reviewed follow-up'
     : q.lead?.issue

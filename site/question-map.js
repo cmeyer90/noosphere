@@ -2,7 +2,14 @@
 import { escape as h, plural } from './catalog.js'
 import { icon } from './icons.js'
 import { fieldIcon, select, earlierQuestions } from './views.js'
-import { resultText, questionAction, questionStatus as status, introLabel, proposed } from './library.js'
+import {
+  resultText,
+  questionAction,
+  questionStatus as status,
+  introLabel,
+  proposed,
+  reviewLabel,
+} from './library.js'
 
 export function questionMap(t, selected) {
   const state = (q) => `<span data-map-status="${q.id}">${status(q)}</span>`
@@ -76,6 +83,13 @@ export function questionMap(t, selected) {
       <small>${active ? state(active) : introLabel(t)}</small>
       <p>${!active ? h(t.intro?.text || t.summary) : unfinished ? context : resultText(active)}</p>
       <a href="#${target}" class="text-link">${action} ${icon('arrow', 16)}</a>
+      ${
+        active?.answer
+          ? `<div class="map-review">
+        ${reviewLabel(active)}<a href="#${target}/sources">${icon('book', 15)} Check sources</a>
+      </div>`
+          : ''
+      }
       ${earlierQuestions(active, true)}
       <div id="map-proposals">${proposed(active || t, true)}</div>
       ${related ? '<h3>Related problems</h3>' + related : ''}`,

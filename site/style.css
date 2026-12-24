@@ -894,6 +894,32 @@ textarea {
   padding-bottom: 21px;
   border-bottom: 1px solid var(--line);
 }
+.publication,
+.map-review {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 14px;
+}
+.publication {
+  width: 100%;
+}
+.publication .text-link,
+.map-review a,
+.map-review button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  min-height: 30px;
+  margin: 0;
+  color: var(--green);
+}
+.map-review {
+  margin-top: 10px;
+}
 .reader-block,
 .signal-box {
   margin: 34px 0;

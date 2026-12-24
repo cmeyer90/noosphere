@@ -120,6 +120,12 @@ function readView() {
 function scrollToPart(id) {
   const part = el(id)
   if (!part) return
+  if (part.matches('details')) {
+    part.open = true
+    part.scrollIntoView({ block: 'start' })
+    part.querySelector('summary')?.focus({ preventScroll: true })
+    return
+  }
   part.scrollIntoView({ block: 'start' })
   part.setAttribute('tabindex', '-1')
   part.focus({ preventScroll: true })

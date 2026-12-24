@@ -96,6 +96,27 @@ function sources(f) {
     'sources-' + f.id
   )
 }
+function publication(f) {
+  const guide = f.history.guide
+  const labels = []
+  const guideUnconfirmed =
+    guide &&
+    !guide.local &&
+    !guide.reviews.some((r) => r.reviewers?.length || (r.approved_by_ai && r.automation))
+  if (f.history.local) labels.push('Local finding')
+  else if (!f.reviewed && !f.aiReviewed)
+    labels.push(
+      'No independent approval recorded for this finding' + (guideUnconfirmed ? ' or its guide' : '')
+    )
+  if (guide?.local) labels.push('Local reader guide')
+  else if (guideUnconfirmed && (f.reviewed || f.aiReviewed || f.history.local))
+    labels.push('No independent approval recorded for the guide revision')
+  return `<div class="publication">
+    ${labels.length ? `<span>${labels.join(' · ')}</span>` : ''}
+    ${jump('record-' + f.id, icon('document', 15) + ' Method and review')}
+  </div>`
+}
+
 function record(f) {
   const verification =
     issueForm(f.question.id) +
@@ -133,19 +154,27 @@ function record(f) {
         ? 'Local finding'
         : 'Local reader guide'
       : out(sourcePath('data/' + path + '/' + f.id + '.json', entry.sha), label)
-  const guideReview = guide?.reviews.find((item) => item.automation || item.reviewers?.length)
-  const guideLink = guideReview
-    ? out(
-        repo + '/pull/' + guideReview.pr,
-        (guideReview.approved_by_ai ? 'AI approved in PR #' : 'View PR #') + guideReview.pr
-      )
-    : ''
+  const guideReview = guide?.reviews
+    .filter((r) => r.reviewers?.length || (r.approved_by_ai && r.automation))
+    .map((r) => {
+      const by =
+        r.approved_by_ai && r.automation
+          ? r.reviewers?.length
+            ? 'AI and a human reviewer'
+            : 'AI'
+          : 'A human reviewer'
+      return out(repo + '/pull/' + r.pr, by + ' approved in PR #' + r.pr)
+    })
+    .join(' · ')
+  const guideLink = guide?.local
+    ? 'Local reader guide. Prior approval does not cover these changes.'
+    : guideReview || 'No independent approval recorded for this guide revision.'
   return `<details class="record" id="record-${f.id}">
   <summary>${icon('document', 18)}Research record<span>${h(f.kind)}</span>${icon('down', 17)}</summary>
   <dl><dt>Finding</dt><dd class="claim">${h(f.claim)}</dd>
   <dt>Method</dt><dd>${h(f.method)}</dd><dt>Review</dt><dd>${bot} ${receipt}</dd>
   ${run ? `<dt>Automated checks</dt><dd>${out(run, 'Read the AI and integrity review')} for this finding.</dd>` : ''}
-  ${guideLink ? `<dt>Guide revision</dt><dd>${guideLink} for the current explanation.</dd>` : ''}
+  ${guide && f.guide ? `<dt>Guide revision</dt><dd>${guideLink}</dd>` : ''}
   <dt>Permanent ID</dt><dd><code>${h(f.id)}</code></dd></dl>
   <div class="more-links">
   ${file('findings', 'Original finding', f.history)}
@@ -298,6 +327,7 @@ export function questionPage(view) {
    ${f ? jump('sources-' + f.id, icon('book', 16) + plural(f.references.length, 'source'), 'source-count') : ''}${f && q.lead && f !== q.lead ? '' : reviewLabel(q)}
     ${f?.guide?.terms?.length ? jump('terms', 'Key terms', 'text-link term-jump') : ''}
    ${f?.responds_to ? `<a href="#finding/${f.responds_to}">Reply to ${h(f.responds_to)}</a>` : ''}
+   ${f ? publication(f) : ''}
    </div>
    ${q.field.id === 'medicine' ? '<p class="notice clinical"><strong>Medical research only.</strong> AI checks can miss errors and do not establish clinical approval. This page cannot determine anyone’s diagnosis, treatment or eligibility for a study.</p>' : ''}
    ${context(q)}
