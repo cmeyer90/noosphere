@@ -2,7 +2,7 @@ import { catalog, repo, githubRows, escape as h, questionLookup } from './catalo
 import { loadIcons } from './icons.js'
 import { libraryPage, libraryState, bindLibrary, filterLibrary } from './library.js'
 import { topicPage, questionPage, coveragePage, taskPage, citation } from './reader.js'
-import { tasksPage, filterTasks, activityPage, aboutPage, out } from './views.js'
+import { tasksPage, filterTasks, activityPage, aboutPage, out, status } from './views.js'
 import {
   menu,
   howItWorks,
@@ -139,6 +139,10 @@ function taskCount() {
   node.textContent = db.tasks.length
   node.hidden = !db.tasks.length
 }
+function queueStatus() {
+  const label = el('queue-status')
+  if (label) label.innerHTML = status(db, db.live)
+}
 function showActivity() {
   page.innerHTML = activityPage(db, view.filter)
   if (activityRequest) return
@@ -222,6 +226,7 @@ async function layout({ restore = false, refresh = false } = {}) {
     page.innerHTML = `<div class="content empty-state"><h1>${h(title)}</h1><p>${view.issue ? 'This task may already be closed.' : 'No record matches this link.'}</p><div class="actions">${view.issue ? out(repo + '/issues/' + view.issue, 'Check on GitHub', 'secondary') : ''}<a class="primary" href="#library">Browse the library</a></div></div>`
   if (base === 'library' && topic?.id === 'triangular-numbers')
     mountTriangle(view, refresh ? prior?.triangle : history.state?.triangle)
+  queueStatus()
   mountSignals()
   lastURL = location.href
   if (open)
@@ -379,6 +384,7 @@ async function refreshIssues() {
     db.setTasks(rows)
     db.github.tasks = rows
     db.live = true
+    db.checkedAt = new Date().toISOString()
     taskCount()
     if (view.issue && [...db.tasks, ...db.pending].some((t) => String(t.number) === view.issue))
       return layout()
@@ -392,6 +398,7 @@ async function refreshIssues() {
   } catch {
     db.live = false
   }
+  queueStatus()
   if (el('filter-tasks')) filterTasks(db)
 }
 async function boot() {
