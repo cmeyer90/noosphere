@@ -36,7 +36,12 @@ export function lookupTopic(topics, text) {
     /^(?:what is|what s|what are|define|meaning of) (.+)$/.exec(query)?.[1] ||
     /^what (?:does|do) (.+) mean$/.exec(query)?.[1]
   if (!subject) return
-  return topicMatch(topics, subject) || topicMatch(topics, subject.replace(/^(?:the|a|an) /, ''))
+  const noun = subject.replace(/^(?:the|a|an) /, '')
+  const named = topicMatch(topics, subject) || topicMatch(topics, noun)
+  if (named) return named
+  // A singular request can match one plural title. Do not pluralize IDs or abbreviations.
+  const matches = topics.filter((t) => noun.length > 3 && fold(t.title) === noun + 's')
+  if (matches.length === 1) return matches[0]
 }
 
 export function questionLookup(db, text) {

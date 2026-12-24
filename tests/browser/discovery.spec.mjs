@@ -39,6 +39,53 @@ test('task instructions follow the title at the next heading level', async ({ pa
   await expect(page.getByRole('heading', { level: 2, name: 'Assignment' })).toBeVisible()
 })
 
+test('definition searches work in all three library tabs and keep the requested subject', async ({
+  page,
+}) => {
+  await open(page, 'library')
+  const input = page.locator('#library-query')
+  for (const query of ['Define APS', 'What does Hughes syndrome mean?', 'What is APS?']) {
+    await input.fill(query)
+    const row = page.locator('.topic-row')
+    await expect(row).toHaveCount(1)
+    await expect(row.locator('h2 a')).toHaveAttribute('href', '#topic/aps')
+    await expect(row.locator('.answer-meta')).toContainText(/introduction|definition|scope/i)
+  }
+  await page.locator('[data-tab=open]').click()
+  await expect(page.locator('#topic-match [data-exact]')).toHaveAttribute('href', '#topic/aps')
+  const packet = await (await page.request.get('./answers.json')).json()
+  const available = new Set(packet.questions.filter((q) => q.status !== 'answered').map((q) => q.id))
+  const expected = Object.keys(packet.paths.aps.questions).filter((id) => available.has(id))
+  const links = page.locator('#results-list h2 a[href^="#question/"]')
+  expect(await links.evaluateAll((list) => list.map((a) => a.hash.slice(10)))).toEqual(expected)
+  await page.locator('[data-tab=answers]').click()
+  await expect(input).toHaveValue('What is APS?')
+  await expect(page.locator('#topic-match a').first()).toHaveAttribute('href', '#topic/aps')
+  await input.press('Enter')
+  await expect(page).toHaveURL(/#topic\/aps$/)
+  await page.goBack()
+  await expect(input).toHaveValue('What is APS?')
+  await input.fill('aps/purpose')
+  await input.press('Enter')
+  await expect(page).toHaveURL(/#question\/aps\/purpose$/)
+})
+
+test('an introduction query preserves field filtering and does not match extra words', async ({
+  page,
+}) => {
+  await open(page, 'field/medicine')
+  const input = page.locator('#library-query')
+  await input.fill('What is an exoplanet?')
+  await expect(page.locator('.topic-row')).toHaveCount(0)
+  await input.fill('What are exoplanets?')
+  await expect(page.locator('.topic-row')).toHaveCount(0)
+  await expect(page.locator('[data-field=physics] .field-count')).toHaveText('1')
+  await page.locator('[data-field=physics]').click()
+  await expect(page.locator('.topic-row h2 a')).toHaveAttribute('href', '#topic/exoplanets')
+  await input.fill('Define exoplanets and unrelated stars')
+  await expect(page.locator('.topic-row')).toHaveCount(0)
+})
+
 test('quick search starts exact topics and definition questions with their introduction', async ({
   page,
 }) => {
@@ -51,6 +98,8 @@ test('quick search starts exact topics and definition questions with their intro
     ['What is APS?', 'aps'],
     ['What does Hughes syndrome mean?', 'aps'],
     ['Define photosynthesis', 'photosynthesis'],
+    ['What is an exoplanet?', 'exoplanets'],
+    ['Define a prime number', 'primes'],
     ['What are exoplanets?', 'exoplanets'],
     ['Meaning of Ren', 'ren'],
   ]) {
@@ -63,6 +112,8 @@ test('quick search starts exact topics and definition questions with their intro
   await expect(page.locator('#results')).not.toContainText('Spectroscopy')
   await input.fill('What does an unknown term mean?')
   await expect(page.locator('#results')).toContainText('Propose a new area')
+  await input.fill('What is an AP?')
+  await expect(page.locator('.result[href="#topic/aps"]')).toHaveCount(0)
   await input.fill('aps/populations')
   await input.press('Enter')
   await expect(page).toHaveURL(/#question\/aps\/populations$/)
