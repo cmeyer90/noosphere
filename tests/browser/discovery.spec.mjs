@@ -151,3 +151,45 @@ test('the small graph starts with named topics and can switch to the complete ne
   await expect(item).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
+
+test('small screens show nearby labels and scroll from the definition to every connection', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await open(page, 'graph/dataset-documentation')
+  const card = page.locator('.graph-card')
+  const nodes = page.locator('.network a.node')
+  const links = card.locator('.graph-related')
+  const count = await links.count()
+  for (const width of [320, 768]) {
+    await page.setViewportSize({ width, height: 640 })
+    await expect(nodes).toHaveCount(count + 1)
+    await expect(nodes.locator('text:visible')).toHaveCount(count + 1)
+    expect(await card.evaluate((el) => el.clientHeight === el.scrollHeight)).toBe(true)
+    const last = links.last()
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport()
+    expect(await card.evaluate((el) => el.scrollTop)).toBe(0)
+  }
+  const target = await links.last().getAttribute('href')
+  await links.last().click()
+  await expect(page.locator('.network a.node.active')).toHaveAttribute('href', target)
+  await expect(card.locator('h2')).toBeInViewport()
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.evaluate(() => scrollTo(0, 0))
+  await page.selectOption('#jump-topic', 'dataset-documentation')
+  await expect(page.locator('.network .node.active')).toHaveAttribute(
+    'href',
+    '#graph/dataset-documentation'
+  )
+  await expect(page.locator('.graph-frame')).toBeInViewport({ ratio: 0.97 })
+  const top = (await page.locator('.topbar').boundingBox()).height
+  expect((await page.locator('.graph-frame').boundingBox()).y).toBeGreaterThanOrEqual(top)
+  await expect(card.locator('h2')).toBeInViewport()
+  const questions = card.locator('.explore-path')
+  await questions.click()
+  await expect(page.locator('.question-map')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(questions).toBeFocused()
+  await expect(questions).toBeInViewport({ ratio: 0.99 })
+})
