@@ -126,7 +126,7 @@ export function readingLeads(q, task) {
     rows.length > 2
       ? `<details class="expand-branch"><summary>More reading (${rows.length - 2})</summary>${list(rows.slice(2))}</details>`
       : ''
-  return `<section class="reading-leads"><h2>Where to look</h2>
+  return `<section class="reading-leads" id="reading-leads"><h2>Where to look</h2>
     <p>These passages are starting points. Check what each one supports and look for evidence that might change the answer.</p>
     ${list(rows.slice(0, 2))}${more}</section>`
 }

@@ -58,5 +58,44 @@ test('unanswered questions offer context without borrowing a contested answer', 
   disputed = true
   await page.reload()
   await expect(page.locator('.lede')).toContainText('This question is open')
+  await expect(page.locator('.lede')).toContainText('identify a source')
+  await expect(page.locator('[data-jump="reading-leads"]')).toHaveCount(0)
   await expect(leads).toHaveCount(0)
+})
+
+test('an open definition puts the credited introduction and source shortcuts first', async ({
+  page,
+}) => {
+  const data = await (await page.request.get('./atlas.json')).json()
+  const key = 'aps/definition'
+  const intro = { kind: 'guide', text: 'An editorial introduction to the topic.' }
+  data.github.tasks = []
+  data.paths.aps.introduction = { ...intro, source: data.findings['aps-criteria-purpose'].sources[0] }
+  data.knowledge[key] = { status: 'open', lead: null, findings: [], answer: null }
+  for (const [id, f] of Object.entries(data.findings)) if (f.question === key) delete data.findings[id]
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ json: [] }))
+  await page.route('**/atlas.json', (r) => r.fulfill({ json: data }))
+  await page.goto('./#question/' + key)
+  const rail = page.locator('.reader-aside .contents')
+  await expect(rail.locator('button')).toHaveText([
+    'Question',
+    'Where to look',
+    'Help answer',
+    'Related questions',
+    'Connections',
+  ])
+  await rail.getByText('Help answer').click()
+  await expect(page.locator('#research')).toBeFocused()
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.reload()
+  const text = page.locator('.lede')
+  await expect(text).toContainText('Editorial introduction')
+  await expect(text).toContainText(intro.text)
+  await expect(text).toContainText('No finding has been published yet')
+  await expect(page.locator('.context')).toHaveCount(0)
+  await expect(page.locator('.intro-credit')).toBeInViewport()
+  await page.locator('.answer-meta [data-jump="reading-leads"]').click()
+  await expect(page.locator('#reading-leads')).toBeFocused()
+  await expect(page.locator('.reading-leads h2')).toBeInViewport()
+  await expect(page.locator('.clinical')).toBeVisible()
 })

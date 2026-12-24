@@ -923,6 +923,29 @@ textarea {
   text-decoration: underline;
   text-underline-offset: 0.16em;
 }
+.lede .intro-credit,
+.lede .open-detail {
+  display: block;
+  font: 450 14px/1.5 Geist, system-ui, sans-serif;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+.lede .intro-credit {
+  margin-bottom: 10px;
+}
+.lede .open-detail {
+  margin-top: 10px;
+}
+.answer-meta .open-jump {
+  font-size: 14px;
+  color: var(--teal);
+  font-weight: 580;
+  min-height: 38px;
+}
+.answer-meta .open-jump:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .methods-note {
   max-width: 58ch;
   font-size: 14px;
