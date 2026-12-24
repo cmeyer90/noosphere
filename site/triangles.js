@@ -65,7 +65,8 @@ function explain(rows, method) {
     Start with one dot. Each new row has one more dot than the row above it.`
 }
 
-export function mountTriangle({ topic, question, record, unmapped }) {
+export function mountTriangle(view, saved) {
+  const { topic, question, record, unmapped } = view
   const current = examples.filter((e) =>
     topic.questions.some((q) => q.state === 'answered' && q.lead?.id === e.id)
   )
@@ -85,24 +86,54 @@ export function mountTriangle({ topic, question, record, unmapped }) {
         <button id="triangle-pair">Pair rows</button>
         <button id="triangle-double">Double up</button>
       </div>
-      <label for="triangle-rows">Rows <b aria-hidden="true"></b></label>
-      <input id="triangle-rows" type="range" min="1" max="101" value="${example?.rows || 3}">
+      <div class="triangle-count">
+        <label for="triangle-rows">Rows <b aria-hidden="true"></b></label>
+        <button id="triangle-reset">Reset example</button>
+      </div>
+      <div class="triangle-range">
+        <button id="triangle-less" aria-label="Remove one row">−</button>
+        <input id="triangle-rows" type="range" min="1" max="101" value="${example?.rows || 3}">
+        <button id="triangle-more" aria-label="Add one row">+</button>
+      </div>
       <p role="status" aria-atomic="true"></p>
     </div>
     <footer>Published findings
       ${current.map((e) => `<a href="#finding/${e.id}">${e.rows} rows</a>`).join(' ')}
     </footer>`
   const input = box.querySelector('input')
-  const buttons = box.querySelectorAll('button')
-  let method = buttons[0]
+  const buttons = [...box.querySelectorAll('.mode-tabs button')]
+  const less = box.querySelector('#triangle-less')
+  const more = box.querySelector('#triangle-more')
+  const reset = box.querySelector('#triangle-reset')
+  if (Number.isInteger(saved?.rows)) input.value = saved.rows
+  let method = buttons.find((button) => button.id === saved?.method) || buttons[0]
   function draw() {
     const rows = input.valueAsNumber
+    // Save with the current visit. Dragging the slider never writes a history entry.
+    view.triangle = { rows, method: method.id }
     buttons.forEach((button) => button.setAttribute('aria-pressed', button === method))
+    less.setAttribute('aria-disabled', input.value === input.min)
+    more.setAttribute('aria-disabled', input.value === input.max)
     box.querySelector('b').textContent = rows
     box.querySelector('.triangle-plot').innerHTML = diagram(rows, method.id)
     box.querySelector('p').innerHTML = explain(rows, method.id)
   }
   input.oninput = draw
+  less.onclick = () => {
+    if (input.value === input.min) return
+    input.stepDown()
+    draw()
+  }
+  more.onclick = () => {
+    if (input.value === input.max) return
+    input.stepUp()
+    draw()
+  }
+  reset.onclick = () => {
+    method = buttons[0]
+    input.value = input.defaultValue
+    draw()
+  }
   buttons.forEach((button) => {
     button.onclick = () => {
       method = button
