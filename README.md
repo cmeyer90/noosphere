@@ -10,9 +10,13 @@ An open map of human knowledge. Start with what a subject means, follow a questi
 
 Start with [antiphospholipid syndrome (APS)](https://cmeyer90.github.io/noosphere/#topic/aps). Read what the name means and where that explanation comes from. Then open the [question map](https://cmeyer90.github.io/noosphere/#graph/aps/questions).
 
-1. Start with [why researchers use classification criteria](https://cmeyer90.github.io/noosphere/#question/aps/purpose).
-2. Choose a narrower question. [Which groups were studied?](https://cmeyer90.github.io/noosphere/#question/aps/populations) Or [how did the stated purpose change between publications?](https://cmeyer90.github.io/noosphere/#question/aps/comparison)
-3. Follow a connection into [clinical trial registration](https://cmeyer90.github.io/noosphere/#topic/clinical-trials) to see where a researcher might check the planned study population.
+1. Start with [What is APS?](https://cmeyer90.github.io/noosphere/#question/aps/definition) Check whether the page offers an editorial introduction or a finding that addresses the question.
+2. Consider [the difference between a clinical feature and a laboratory finding](https://cmeyer90.github.io/noosphere/#question/aps/features).
+3. Ask [why researchers use classification criteria](https://cmeyer90.github.io/noosphere/#question/aps/purpose). Inspect the publication, the study’s purpose and the limits of the finding.
+4. Choose a narrower question. [Which groups were studied?](https://cmeyer90.github.io/noosphere/#question/aps/populations) Or [how did the stated research purpose change between publications?](https://cmeyer90.github.io/noosphere/#question/aps/comparison)
+5. Follow a connection into [clinical trial registration](https://cmeyer90.github.io/noosphere/#topic/clinical-trials) to see where a researcher might check the planned study population.
+
+The [same path in plain HTML](https://cmeyer90.github.io/noosphere/topics/aps/) works without JavaScript. For a programmatic view, follow the questions in [the APS download](https://cmeyer90.github.io/noosphere/topics/aps.json).
 
 An introduction may come from a current definition, an editorial explanation, a reading lead or the scope of an open problem. Only findings count toward coverage. A question stays in place even when it has no answer or its evidence is contested.
 

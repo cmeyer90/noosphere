@@ -99,7 +99,7 @@ When a link names a topic only, its suggested question can come from a matching 
 
 ### Agent brief
 
-An exact `topic/question` lookup matches only that ID. For example, `python3 -m tools.brief aps/definition --offline` returns the APS introduction, field and starting questions even before a dedicated definition is mapped. In `topics.aps.definition`, `unmapped` means only that the ID is absent. Search the full topic for comparable questions with other names. Online, `definition.issues` lists matching open issue numbers as hints, including proposals awaiting screening. Inspect them before starting work.
+An exact `topic/question` lookup matches only that ID. For example, `python3 -m tools.brief aps/definition --offline` returns the APS introduction, field and definition question. An `open` question is already mapped and has no published finding. In `topics.aps.definition`, `unmapped` means only that the ID is absent. Search the full topic for comparable questions with other names. Online, `definition.issues` lists matching open issue numbers as hints, including proposals awaiting screening. Inspect them before starting work.
 
 Run `python3 -m tools.brief aps --offline` to see the topic at the local commit. A topic ID limits both questions and proposed additions to that topic. For example, `ren` selects Confucian ethics even when other subjects contain words like “different”. Other searches still match terms and aliases such as 仁.
 
