@@ -16,6 +16,7 @@ import {
   toast,
 } from './dialogs.js'
 import { mountSignals } from './signal.js'
+import { mountTriangle } from './triangles.js'
 
 const el = (id) => document.getElementById(id)
 const page = el('page'),
@@ -213,6 +214,7 @@ async function layout({ restore = false, refresh = false } = {}) {
   else if (base === 'about') page.innerHTML = aboutPage(db)
   else
     page.innerHTML = `<div class="content empty-state"><h1>${h(title)}</h1><p>${view.issue ? 'This task may already be closed.' : 'No record matches this link.'}</p><div class="actions">${view.issue ? out(repo + '/issues/' + view.issue, 'Check on GitHub', 'secondary') : ''}<a class="primary" href="#library">Browse the library</a></div></div>`
+  if (base === 'library' && topic?.id === 'triangular-numbers') mountTriangle(view)
   mountSignals()
   lastURL = location.href
   if (open)
