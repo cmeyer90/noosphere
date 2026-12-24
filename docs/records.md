@@ -83,6 +83,8 @@ Coverage divides the number of questions with a single sourced answer by the num
 
 An empty review list can mean that a lookup was unavailable. Check `provenance.review_lookup` on the finding and on any separate `provenance.guide`. Values include `offline` for a build without GitHub, `unavailable` for a failed request and `shallow` when earlier Git history is missing. For a shallow entry the permalink points to a snapshot containing the file. Its first publication and approvals remain unknown. Use a full checkout for publication history.
 
+If `review_lookup` is `partial`, the listed human approvals are still available. A review with `automation_lookup` set to `unavailable` is missing the result of the automated checks. Check that pull request directly before drawing conclusions about AI approval.
+
 ## Reading order
 
 A topic introduces the subject. Its first questions lead to more specific problems. A branch suggests what to read first. It does not imply that the earlier question is settled or that one conclusion proves another. Neighboring topics keep their separate links and explanations.

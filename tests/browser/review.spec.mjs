@@ -59,6 +59,25 @@ test('a shallow checkout identifies a snapshot and discloses the missing review 
   await expect(page.locator('.coverage-page')).toContainText('counts may be incomplete')
 })
 
+test('a partial lookup keeps confirmed reviewers and explains the missing automation', async ({
+  page,
+}) => {
+  const partial = { review_lookup: 'partial', reviews: [{ ...pr, automation_lookup: 'unavailable' }] }
+  await prepare(page, {
+    ...partial,
+    guide: { ...partial, reviews: [{ ...partial.reviews[0], pr: 903 }] },
+  })
+  await page.goto('./#finding/' + id)
+  await expect(page.locator('.publication')).toContainText('incomplete review information')
+  await page.locator('.publication button').click()
+  const record = page.locator('.record')
+  await expect(record).toContainText('Automated review history incomplete')
+  await expect(record.locator('[href$="/pull/901"]')).toBeVisible()
+  await expect(record.locator('[href$="/pull/903"]')).toBeVisible()
+  await expect(record).not.toContainText('No independent approval')
+  await expect(record).not.toContainText('AI approved')
+})
+
 test('separate guide approvals keep human and automated review identifiable', async ({ page }) => {
   await prepare(page, {
     reviews: [{ ...automated, approved_by_ai: true }],
