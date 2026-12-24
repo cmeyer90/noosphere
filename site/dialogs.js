@@ -1,4 +1,13 @@
-import { escape as h, values, fold, repo, proposal, questionLookup, topicMatch } from './catalog.js'
+import {
+  escape as h,
+  values,
+  fold,
+  repo,
+  proposal,
+  questionLookup,
+  topicMatch,
+  lookupTopic,
+} from './catalog.js'
 import { icon } from './icons.js'
 import { out, fieldIcon, issueForm, sourcePath, reviewCounts } from './views.js'
 
@@ -408,45 +417,90 @@ export function contributeDialog(view, db) {
 
 function searchEntries(db) {
   const items = []
-  function add(type, title, field, route, description, other = []) {
+  function add(type, title, field, route, description, other, topic) {
     items.push({
       type,
       title,
       field,
       route,
       description,
-      exact: type === 'Topic' ? other.slice(0, -1).map(fold) : [],
+      topic,
       name: fold(title),
-      words: fold([title, description, ...other].join(' ')),
+      words: fold([title, description, ...other].join(' ')).split(' '),
     })
   }
   for (const f of values(db.fields))
     add('Field', f.title, f, 'field/' + f.id, f.topics.length + ' topics', [f.summary])
-  for (const t of values(db.topics))
-    add('Topic', t.title, t.field, 'topic/' + t.id, t.field.title, [
-      ...t.aliases,
-      [t.summary, t.intro?.text].join(' '),
-    ])
+  for (const t of values(db.topics)) {
+    add(
+      'Topic',
+      t.title,
+      t.field,
+      'topic/' + t.id,
+      t.field.title,
+      [t.id, ...t.aliases, t.summary, t.intro?.text],
+      t
+    )
+    const append = (q) => {
+      add(
+        'Question',
+        q.text,
+        q.field,
+        'question/' + q.id,
+        q.topic.title,
+        [q.id, ...q.topic.aliases],
+        q.topic
+      )
+      q.branches.forEach(append)
+    }
+    t.roots.forEach(append)
+  }
   for (const t of db.tasks)
-    add('Task', t.title, t.field, 'task/' + t.number, '#' + t.number + ' · ' + t.topic.title, [
-      t.body,
-      ...t.topic.aliases,
-    ])
-  for (const q of values(db.questions))
-    add('Question', q.text, q.field, 'question/' + q.id, q.topic.title, [q.id, ...q.topic.aliases])
+    add(
+      'Task',
+      t.title,
+      t.field,
+      'task/' + t.number,
+      '#' + t.number + ' · ' + t.topic.title,
+      [t.body, ...t.topic.aliases],
+      t.topic
+    )
   for (const f of values(db.findings)) {
     for (const source of f.references)
-      add('Source', source.title, f.question.field, 'finding/' + f.id, source.author, [
-        source.locator,
-        f.claim,
-        f.guide?.answer,
-        f.guide?.background,
-        f.guide?.why,
-        f.id,
-      ])
+      add(
+        'Source',
+        source.title,
+        f.question.field,
+        'finding/' + f.id,
+        source.author,
+        [source.locator, f.claim, f.guide?.answer, f.guide?.background, f.guide?.why, f.id],
+        f.question.topic
+      )
   }
   return items
 }
+function matchesFor(db, items, text) {
+  const q = fold(text)
+  if (!q) {
+    const picked = ['gravitational-waves', 'aps', 'p-vs-np', 'timbuktu', 'graph-theory', 'unicode']
+    return picked.map((id) => items.find((x) => x.route === 'topic/' + id)).filter(Boolean)
+  }
+  const direct = questionLookup(db, text)
+  if (direct) return [direct]
+  const topic = lookupTopic(values(db.topics), text)
+  if (topic) return items.filter((item) => item.topic === topic)
+  const tokens = q.split(' ')
+  function rank(item) {
+    if (item.name === q) return 0
+    if (item.name.startsWith(q)) return 1
+    if (item.name.includes(q)) return 2
+    return item.type === 'Topic' ? 3 : 4
+  }
+  return items
+    .filter((item) => tokens.every((v) => item.words.some((word) => word.startsWith(v))))
+    .sort((a, b) => rank(a) - rank(b))
+}
+
 export function search(db) {
   show(
     'lookup',
@@ -470,31 +524,8 @@ export function search(db) {
     if (scroll) rows[cursor].scrollIntoView({ block: 'nearest' })
   }
   function update() {
-    const q = fold(input.value)
-    const tokens = q.split(' ')
-    const picked = ['gravitational-waves', 'aps', 'p-vs-np', 'timbuktu', 'graph-theory', 'unicode']
-    const direct = questionLookup(db, input.value)
-    const matches = direct
-      ? [direct]
-      : q
-        ? items
-            .filter((item) => tokens.every((v) => item.words.includes(v)))
-            .map((item) => {
-              const rank =
-                item.name === q || item.exact.includes(q)
-                  ? 0
-                  : item.name.startsWith(q)
-                    ? 1
-                    : item.name.includes(q)
-                      ? 2
-                      : item.type === 'Topic'
-                        ? 3
-                        : 4
-              return { ...item, rank }
-            })
-            .sort((a, b) => a.rank - b.rank)
-        : picked.map((id) => items.find((x) => x.route === 'topic/' + id)).filter(Boolean)
-    byId('result-label').textContent = q
+    const matches = matchesFor(db, items, input.value)
+    byId('result-label').textContent = fold(input.value)
       ? matches.length + ' result' + (matches.length === 1 ? '' : 's')
       : 'Suggested topics'
     results.innerHTML = matches.length

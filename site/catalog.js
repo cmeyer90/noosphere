@@ -25,6 +25,20 @@ export function topicMatch(topics, text) {
   if (exact.length === 1) return exact[0]
 }
 
+// Recognize a request for the introduction only when the entire subject
+// names a known topic. Preserve literal titles before removing any words.
+export function lookupTopic(topics, text) {
+  const id = text.trim().toLowerCase()
+  const topic = topics.find((t) => t.id === id) || topicMatch(topics, text)
+  if (topic) return topic
+  const query = fold(text)
+  const subject =
+    /^(?:what is|what s|what are|define|meaning of) (.+)$/.exec(query)?.[1] ||
+    /^what (?:does|do) (.+) mean$/.exec(query)?.[1]
+  if (!subject) return
+  return topicMatch(topics, subject) || topicMatch(topics, subject.replace(/^(?:the|a|an) /, ''))
+}
+
 export function questionLookup(db, text) {
   const id = text.trim().toLowerCase()
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id)) return
